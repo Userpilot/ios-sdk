@@ -316,11 +316,12 @@ extension TooltipPagingTests {
         deepLinkOnStep: Int? = nil,
         reentryWindow: TimeInterval = 0,
         presentations: [StepPresentation?]? = nil,
-        resolvable: Set<String> = []
+        resolvable: Set<String> = [],
+        stepThemes: [ExperienceTheme]? = nil
     ) -> UPExperienceTooltipController {
         harness = TooltipTestHarness(flow: TooltipFixture.flowContent(
             stepCount: stepCount, hasButtonLine: hasButtonLine,
-            deepLinkOnStep: deepLinkOnStep, stepPresentations: presentations))
+            deepLinkOnStep: deepLinkOnStep, stepThemes: stepThemes, stepPresentations: presentations))
         targeting = MockTooltipTargeting(owner: harness.userpilot)
         targeting.resolvableIdentifiers = resolvable
         harness.userpilot.container.registerLazy(
@@ -345,12 +346,13 @@ extension TooltipPagingTests {
         hasButtonLine: Bool = true,
         deepLinkOnStep: Int? = nil,
         reentryWindow: TimeInterval = 0,
-        presentations: [StepPresentation?]? = nil
+        presentations: [StepPresentation?]? = nil,
+        stepThemes: [ExperienceTheme]? = nil
     ) -> UPExperienceTooltipController {
         let controller = makeController(
             stepCount: stepCount, hasButtonLine: hasButtonLine, deepLinkOnStep: deepLinkOnStep,
             reentryWindow: reentryWindow, presentations: presentations,
-            resolvable: Set((0..<stepCount).map { "tooltip-target-\($0)" }))
+            resolvable: Set((0..<stepCount).map { "tooltip-target-\($0)" }), stepThemes: stepThemes)
         present(controller)
         controller.targetCoordinator.start(retryIntervals: controller.retryIntervals)
         XCTAssertTrue(controller.viewModel.isCurrentStepShown)

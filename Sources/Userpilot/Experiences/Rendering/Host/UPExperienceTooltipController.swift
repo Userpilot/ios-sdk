@@ -245,7 +245,7 @@ internal final class UPExperienceTooltipController: UIViewController {
         if returnsFromPark {
             fadeInFromPark()
         } else if !hasRevealed {
-            wrapperView.animateReveal()
+            revealForTheFirstTime()
         }
 
         guard !hasRevealed else { viewModel.onStepRevealed(); return }
@@ -301,7 +301,7 @@ internal final class UPExperienceTooltipController: UIViewController {
     }
 
     /// Close button: always a dismissal, never a completion. A step's close counts once it was seen.
-    private func onClose() {
+    func onClose() {
         guard canTakeUserAction else { return }
         endAsDismissal(reason: .closeButton)
     }
