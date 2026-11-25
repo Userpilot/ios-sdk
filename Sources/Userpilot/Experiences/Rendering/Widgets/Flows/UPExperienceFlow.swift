@@ -46,10 +46,31 @@ internal struct UPExperienceFlow: View {
                 // A new step is a new view, so no state carries over from the previous one.
                 .id(index)
             }
-            if region == .footer, theme.isStepsProgressEnabled, model.carouselStepsCount > 1 {
-                UPExperienceProgress(
-                    count: model.carouselStepsCount, current: index)
+            if region == .footer, let progress = footerProgress {
+                UPExperienceProgress(count: progress.count, current: progress.current)
             }
         }
+    }
+
+    /// Dots, or a Flow step's counter, under the content. A standalone carousel counts its own pages; a Flow step
+    /// counts the whole Flow and is hidden when the Flow has one step. A Flow step's bar runs over the card's top
+    /// edge instead (`flowBarProgress`).
+    private var footerProgress: (count: Int, current: Int)? {
+        guard theme.isStepsProgressEnabled else { return nil }
+        if let flow = model.flowStepsProgress(index) {
+            guard flow.isShown, !theme.isStepsProgressBar else { return nil }
+            return (flow.stepsCount, flow.index)
+        }
+        return model.carouselStepsCount > 1 ? (model.carouselStepsCount, index) : nil
+    }
+}
+
+internal extension ExperienceViewModel {
+    /// A Flow step's bar over the card's top edge, numbered across the whole Flow, when the step's theme picks a
+    /// bar; nil for standalone content, a one-step Flow and every other progress style.
+    func flowBarProgress(page: Int, theme: ExperienceTheme) -> FlowStepsProgress? {
+        guard theme.isStepsProgressEnabled, theme.isStepsProgressBar,
+              let progress = flowStepsProgress(page), progress.isShown else { return nil }
+        return progress
     }
 }

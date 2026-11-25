@@ -32,7 +32,9 @@ extension ExperienceRenderState {
     /// its widgets (Android: `currentStyle`). Each carousel page puts its own page's style there instead.
     var currentStyle: UPExperienceStyle {
         switch content {
-        case .flow(let model): return flowTheme(model).experienceStyle
+        // A Flow step draws its theme's bar, counter or dots; standalone flows keep their dots.
+        case .flow(let model):
+            return model.isFlowSegment ? flowTheme(model).flowStepExperienceStyle : flowTheme(model).experienceStyle
         case .survey(let model): return model.surveyTheme?.experienceStyle ?? UPExperienceStyle()
         case .nps(let model): return model.npsTheme?.experienceStyle ?? UPExperienceStyle()
         case .thankYou(_, let theme): return theme.experienceStyle
@@ -54,6 +56,10 @@ extension ExperienceRenderState {
             guard let theme = model.npsTheme, theme.isStepsProgressEnabled,
                 !theme.isStepsProgressBallType, npsStep < 2 else { return nil }
             return UPExperienceProgress(count: 2, current: npsStep)
+        // A Flow slideout step's bar, numbered across the whole Flow. A carousel page draws its own.
+        case .flow(let model):
+            return model.flowBarProgress(page: model.currentStep, theme: flowTheme(model))
+                .map { UPExperienceProgress(count: $0.stepsCount, current: $0.index) }
         default: return nil
         }
     }
