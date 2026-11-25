@@ -294,12 +294,31 @@ A Flow is `mobile_contents` with `type: "flow"`: one object with `steps_count` (
 | FLOW-029 | Step progress | Each step's theme picks a bar along the top edge (`bar`), the `2 of 3` counter (`counter`) or dots (every other style). Progress shows `position` of `steps_count`, counted across the whole Flow, and is hidden when `steps_count` is 1 or less or the theme disables it. |
 | FLOW-030 | The SDK closes content itself: navigation to another screen, logout, a QR preview or the start of Builder capture | Every content type (carousel, slideout, NPS, survey and Flow steps) closes through one silent path: no dismissed event, no callback and no fake reload. The SDK waits 500 ms before closing and skips the close if the content changed meanwhile, so a Builder capture screenshot can come up to 500 ms later. An open Flow run pauses; the server sends its step again on the next real screen event. |
 | FLOW-031 | The host app calls `endExperience()` | Same as the user's own close for every content type: a dismissed event (with a Flow step's `state`), the callbacks and one fake reload (FLOW-013 to FLOW-015). A tooltip step that was never revealed closes silently. |
-| FLOW-032 | A second tap while a carousel or slideout is closing | The first tap reports once; later taps do nothing. This holds for modal and slideout Flow steps too. |
+| FLOW-032 | A second tap while a carousel or slideout is closing, or an action tap for a page that is no longer current | The first tap reports once; later taps do nothing. A tap drawn for a page that is no longer current (still sliding out, or a second tap before the next page shows) is ignored, so a carousel never pages twice. This holds for modal and slideout Flow steps too. |
 | FLOW-033 | A server push arrives while content shows | Hold it in one slot: the latest valid push wins, and content that fails to decode never takes the slot. It shows after the current content ends. If that content owed a fake reload, the held push takes the reload over, and the reload goes out when the held push ends. Navigation, logout, a QR preview, Builder capture and a completion link drop the held push. Other automatic content that arrives while content shows is dropped. |
 | FLOW-034 | A socket message's `payload.request_id` | The SDK treats a message as a server push only when `request_id` is missing or `null`; a present, non-null `request_id` marks a reply to an SDK request, which the push path ignores. |
 | FLOW-036 | Android only: another instance of the same Activity class opens while a tooltip step shows, with no new screen event | Known limit: the tooltip stays parked, out of view, on the first instance. A start of the same Activity class counts as a recreation, not navigation, so nothing closes it. It comes back when the first instance resumes; the next screen change closes it silently (FLOW-030), and destroying the first instance releases it with no dismissal event. iOS has no Activity host, so this row does not apply there. |
 
 Regression pointers (unit tests): `FlowContentDecodingTests`, `FlowContentStepsCountDecodingTests`, `FlowContentTooltipStepsTests`, `FlowWalkTests`, `FlowRunTests`, `FlowStepEventsTests`, `FlowStepsProgressTests`, `FlowThemeTests`, `FlowRendererEventOrderTests`, `ExperiencesPublisherFlowWalkTests`, `ExperiencesPublisherTooltipFlowTests`, `ExperiencesPublisherSilentCloseTests`, `ExperiencesPublisherEndExperienceTests`, `ExperiencesPublisherHeldPushTests`, `ExperiencesPublisherCaptureModeTests`, `TooltipFlowStepEventsTests`, `TooltipFlowPagingTests`, `TooltipManualCloseTests` and `FlowCheckpointFixtureTests`. Device and backend QA are separate.
+
+## Survey answers and validation
+
+These rules apply to step and list surveys on both platforms. Survey copy comes from the payload; the SDK adds no text of its own.
+
+| ID | Case | Expected behavior |
+| --- | --- | --- |
+| SURV-001 | A question has no `is_required` | Optional, whatever its type, multiple choice included. |
+| SURV-002 | A required date question | Valid only with the full `dd/MM/yyyy` date (10 characters). |
+| SURV-003 | A single input is typed or pasted into | Keeps `metadata.max_length` characters, else 100, for every input type, text included. Open text keeps 500 characters and a date 10, whatever `max_length` says. |
+| SURV-004 | A `text` single input receives other characters | Letters and the space character stay; digits, punctuation, tabs and line breaks are dropped. |
+| SURV-005 | A question is left blank | Nothing is submitted for it; a blank phone sends no lone country code. |
+| SURV-010 | A phone or number single input receives other characters | Digits stay; every other character is dropped, so a pasted `555-12 34` keeps `5551234`. |
+| SURV-006 | Submit is tapped on an incomplete page | The button keeps its dimmed look but stays tappable and enabled for VoiceOver and TalkBack. Nothing is submitted. Every invalid question on the page is outlined in `#E53935` (an input's own outline; a choice or rating group's 1 pt/dp outline, 4 pt/dp outside the group) until it is answered validly. A cleared mark returns only with the next refused submit. The first invalid question scrolls into view and takes screen-reader focus; a text question also takes keyboard focus. No text is shown. |
+| SURV-007 | An email input is left (another field, Next or Done, a tap elsewhere) holding text that isn't a valid address | The input shows the SURV-006 outline. Nothing shows while it is first typed in or when it is empty. Once shown, it is rechecked on every edit and clears when the question is valid and holds no invalid address, so emptying it clears an optional question but not a required one. An optional question can still be submitted with an invalid address. |
+| SURV-008 | The keyboard's return key | In a list survey, a one-line input (a single input, or a picked Other field) shows Next while a later one-line input is on the page, and Next moves focus to it; the last shows Done. Open text keeps its newline key and is skipped. Step surveys show Done. iPhone number and phone keyboards have no return key. |
+| SURV-009 | A second submit tap before the next question shows, or while a submit is in flight | Ignored: a tap counts only for the step it was drawn for, and only once until the next step shows. |
+
+Regression pointers (unit tests): `SurveyAnswerStateTests`, `SurveyValidationFeedbackTests`, `ExperienceRenderStateTests`, `FlowRendererEventOrderTests`.
 
 ## Native SwiftUI class identity (iOS opt-in)
 
