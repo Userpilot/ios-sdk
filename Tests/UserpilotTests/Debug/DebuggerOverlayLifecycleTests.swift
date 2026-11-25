@@ -28,12 +28,13 @@ final class DebuggerOverlayLifecycleTests: XCTestCase {
         let finished = expectation(description: "panel fades completed")
         let marker = UIView(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
         window.addSubview(marker)
-        UIView.animate(withDuration: DebuggerTheme.fadeDuration * 2, animations: {
+        UIView.animate(withDuration: DebuggerOverlayView.fadeDuration * 2, animations: {
             marker.alpha = 0
         }, completion: { _ in finished.fulfill() })
         wait(for: [finished], timeout: 2)
 
-        let panel = try XCTUnwrap(overlay.subviews.first { $0 is DebuggerPanelView })
+        let panel = overlay.panelView
+        XCTAssertTrue(panel.superview === overlay)
         XCTAssertTrue(panel.isUserInteractionEnabled)
         XCTAssertEqual(panel.alpha, 1)
         XCTAssertNotNil(overlay.hitTest(CGPoint(x: 8, y: 8), with: nil))
@@ -52,7 +53,7 @@ final class DebuggerOverlayLifecycleTests: XCTestCase {
         host.hide()
 
         XCTAssertTrue(store.observers.isEmpty)
-        XCTAssertNil(overlay.fabView.host)
+        XCTAssertFalse(overlay.isPillAttached)
         XCTAssertNil(host.debugWindow)
     }
 

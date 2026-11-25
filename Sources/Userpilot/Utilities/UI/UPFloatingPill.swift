@@ -22,6 +22,8 @@ internal struct UPFloatingPill: View {
     enum Glyph {
         /// A white ring around a white dot, the Builder capture control.
         case capture
+        /// The Userpilot logo filling the purple circle, the debugger's open and close control.
+        case debugger
     }
 
     /// The pill's colours. It stays dark in light and dark mode.
@@ -29,7 +31,7 @@ internal struct UPFloatingPill: View {
         /// Near-black pill — the border that separates the purple control from whatever host-app colour happens
         /// to sit underneath it.
         static let pill = UIColor(red: 16 / 255, green: 24 / 255, blue: 40 / 255, alpha: 1)
-        /// Userpilot purple (#6765E8), the sample apps' primary colour and `DebuggerTheme.brand`.
+        /// Userpilot purple (#6765E8), the sample apps' primary colour and the debugger's accent.
         static let brand = UIColor(red: 103 / 255, green: 101 / 255, blue: 232 / 255, alpha: 1)
     }
 
@@ -55,7 +57,8 @@ internal struct UPFloatingPill: View {
 
     let glyph: Glyph
     let primaryLabel: String
-    let primaryHint: String
+    /// Read after the primary label; `nil` adds no hint.
+    let primaryHint: String?
     let closeLabel: String
     /// Called on a tap of the primary control, on main.
     let onPrimary: () -> Void
@@ -74,7 +77,7 @@ internal struct UPFloatingPill: View {
             }
             .buttonStyle(PlainButtonStyle())
             .accessibility(label: Text(primaryLabel))
-            .accessibility(hint: Text(primaryHint))
+            .accessibilityHint(ifPresent: primaryHint)
 
             Button(action: onClose) {
                 Image(systemName: "xmark")
@@ -101,6 +104,26 @@ internal struct UPFloatingPill: View {
         case .capture:
             CaptureGlyphShape()
                 .fill(Color.white, style: FillStyle(eoFill: true))
+        case .debugger:
+            // The logo is a purple square; the circle crops it to the control.
+            if let logo = UIImage.userpilotImage(named: "userpilot_debugger_logo") {
+                Image(uiImage: logo)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .clipShape(Circle())
+            }
+        }
+    }
+}
+
+private extension View {
+
+    /// Adds `hint` for VoiceOver, or nothing when there is none.
+    @ViewBuilder func accessibilityHint(ifPresent hint: String?) -> some View {
+        if let hint {
+            accessibility(hint: Text(hint))
+        } else {
+            self
         }
     }
 }

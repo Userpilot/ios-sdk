@@ -49,9 +49,7 @@ internal final class DebugWindowHost {
 
     func hide() {
         if let overlay = debugWindow?.rootViewController?.viewIfLoaded as? DebuggerOverlayView {
-            overlay.hidePanel(animated: false)
-            overlay.fabView.host = nil
-            overlay.onExitRequested = nil
+            overlay.detach()
         }
         debugWindow?.isHidden = true
         debugWindow = nil

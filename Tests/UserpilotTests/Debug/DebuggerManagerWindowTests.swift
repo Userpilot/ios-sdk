@@ -60,13 +60,13 @@ final class DebuggerManagerWindowTests: XCTestCase {
 
     func testFloatingExitClearsEveryChannelAndStopsRecordingUntilReopened() throws {
         try assertExitClearsHistory { overlay in
-            try self.invokeButton(in: overlay.fabView, label: DebuggerStrings.exitAccessibility)
+            self.tapPillClose(overlay)
         }
     }
 
     func testPanelClosePreservesFloatingControlsAndRecording() throws {
         try assertPanelDismissPreservesHistory { overlay in
-            try self.invokeButton(in: overlay, label: DebuggerStrings.closeAccessibility)
+            overlay.panelHost.rootView.onClose()
         }
     }
 
@@ -80,7 +80,7 @@ final class DebuggerManagerWindowTests: XCTestCase {
 
     func testLogoTapOnOpenPanelPreservesFloatingControlsAndRecording() throws {
         try assertPanelDismissPreservesHistory { overlay in
-            try self.invokeButton(in: overlay.fabView, label: DebuggerStrings.fabAccessibility)
+            self.tapPillLogo(overlay)
         }
     }
 
@@ -103,14 +103,14 @@ final class DebuggerManagerWindowTests: XCTestCase {
 
         XCTAssertTrue(manager.debugWindow === window)
         XCTAssertFalse(window.isHidden)
-        XCTAssertTrue(overlay.fabView.host === overlay)
+        XCTAssertTrue(overlay.isPillAttached)
         XCTAssertNil(overlay.hitTest(CGPoint(x: 8, y: 8), with: nil))
-        XCTAssertNotNil(overlay.hitTest(overlay.fabView.center, with: nil))
+        XCTAssertNotNil(overlay.hitTest(overlay.pillView.center, with: nil))
         XCTAssertEqual(userpilot.debugEventStore.events(for: .manual).map(\.title), ["after", "before"])
         XCTAssertEqual(userpilot.debugEventStore.events(for: .autoCapture).count, 1)
         XCTAssertEqual(userpilot.debugEventStore.events(for: .internalSDK).count, 1)
 
-        try invokeButton(in: overlay.fabView, label: DebuggerStrings.fabAccessibility)
+        tapPillLogo(overlay)
         XCTAssertNotNil(overlay.hitTest(CGPoint(x: 8, y: 8), with: nil))
         XCTAssertTrue(manager.debugWindow === window)
     }
@@ -128,7 +128,7 @@ final class DebuggerManagerWindowTests: XCTestCase {
         overlay.showPanel(animated: false)
 
         try close(overlay)
-        try invokeButton(in: overlay.fabView, label: DebuggerStrings.fabAccessibility)
+        tapPillLogo(overlay)
         manager.onSceneActive()
         userpilot.debugEventStore.record(Event(type: .event("closed")))
 
@@ -136,7 +136,7 @@ final class DebuggerManagerWindowTests: XCTestCase {
         for channel in [DebugEventChannel.manual, .autoCapture, .internalSDK] {
             XCTAssertTrue(userpilot.debugEventStore.events(for: channel).isEmpty)
         }
-        XCTAssertNil(overlay.fabView.host)
+        XCTAssertFalse(overlay.isPillAttached)
         manager.show()
         XCTAssertNotNil(manager.debugWindow)
         for channel in [DebugEventChannel.manual, .autoCapture, .internalSDK] {
@@ -146,20 +146,18 @@ final class DebuggerManagerWindowTests: XCTestCase {
         XCTAssertEqual(userpilot.debugEventStore.events(for: .manual).map(\.title), ["new"])
     }
 
-    private func invokeButton(in view: UIView, label: String) throws {
-        let button = try XCTUnwrap(findButton(in: view, label: label))
-        let target = try XCTUnwrap(button.allTargets.first as? NSObject)
-        // SPM's hostless runner has no UIApplication action dispatcher. Exercise the registered target/action.
-        let action = try XCTUnwrap(button.actions(forTarget: target, forControlEvent: .touchUpInside)?.first)
-        XCTAssertTrue(target.responds(to: NSSelectorFromString(action)))
-        target.perform(NSSelectorFromString(action), with: button)
+    /// Taps the pill's close control through the SwiftUI pill's own callback, after checking its VoiceOver label.
+    private func tapPillClose(_ overlay: DebuggerOverlayView) {
+        let pill = overlay.pillHost.rootView
+        XCTAssertEqual(pill.closeLabel, DebuggerStrings.exitAccessibility)
+        pill.onClose()
     }
 
-    private func findButton(in view: UIView, label: String) -> UIButton? {
-        if let button = view as? UIButton, button.accessibilityLabel == label || button.currentTitle == label {
-            return button
-        }
-        return view.subviews.lazy.compactMap { self.findButton(in: $0, label: label) }.first
+    /// Taps the pill's logo through the SwiftUI pill's own callback, after checking its VoiceOver label.
+    private func tapPillLogo(_ overlay: DebuggerOverlayView) {
+        let pill = overlay.pillHost.rootView
+        XCTAssertEqual(pill.primaryLabel, DebuggerStrings.fabAccessibility)
+        pill.onPrimary()
     }
 
     func testResetClearsHistoryWithoutDisablingAnOpenDebugger() {
@@ -182,9 +180,10 @@ final class DebuggerManagerWindowTests: XCTestCase {
         let overlay = try XCTUnwrap(manager.debugWindow?.rootViewController?.view as? DebuggerOverlayView)
         overlay.layoutIfNeeded()
         overlay.showPanel(animated: false)
-        try invokeButton(in: overlay, label: DebuggerStrings.tabFlow)
-        let table = try XCTUnwrap(descendants(of: overlay).compactMap { $0 as? UITableView }.first)
-        XCTAssertEqual(table.numberOfRows(inSection: 0), 0)
+        let panel = overlay.panelModel
+        panel.select(.flow)
+        XCTAssertEqual(panel.selectedTab.title, DebuggerStrings.tabFlow)
+        XCTAssertEqual(shownItems(panel).count, 0)
 
         let payload = TooltipFixture.flowPayload(types: ["tooltip"])
         let flow = try XCTUnwrap(payload.toJSONString()?.toFlowContent()?.flowContent)
@@ -193,22 +192,28 @@ final class DebuggerManagerWindowTests: XCTestCase {
         let context = DebugFlowContext(flow: flow, isPreview: false, generation: UUID())
         userpilot.debugEventStore.recordFlow(context, outcome: FlowStepEvents.failed(segment, step, issue: "not_found"),
                                             screen: "Checkout")
-        XCTAssertEqual(table.numberOfRows(inSection: 0), 2)
-        overlay.layoutIfNeeded()
-        let labels = descendants(of: table).compactMap { ($0 as? UILabel)?.text }
+        XCTAssertEqual(shownItems(panel).count, 2)
+        let labels = shownItems(panel).flatMap { item -> [String] in
+            switch item {
+            case .header(let title): return [DebuggerHeaderRow.displayTitle(title)]
+            case .row(let key, let value): return [key, value]
+            }
+        }
         XCTAssertTrue(labels.contains("FLOW 40 · RUN 1 · COMPLETED"))
         XCTAssertTrue(labels.contains("Step 1 of 1 · Tooltip · #401"))
         XCTAssertTrue(labels.contains("Failed\nError: not_found on Checkout"))
 
         manager.reset()
-        XCTAssertEqual(table.numberOfRows(inSection: 0), 0)
-        let empty = descendants(of: overlay).compactMap { $0 as? UILabel }
-            .first { $0.text == DebuggerStrings.emptyFlows }
-        XCTAssertEqual(empty?.isHidden, false)
+        XCTAssertEqual(shownItems(panel).count, 0)
+        let shown = panel.content(for: panel.selectedTab)
+        XCTAssertTrue(shown.isEmpty)
+        XCTAssertEqual(shown.emptyText, DebuggerStrings.emptyFlows)
     }
 
-    private func descendants(of view: UIView) -> [UIView] {
-        view.subviews.flatMap { [$0] + descendants(of: $0) }
+    /// The property rows the panel shows for its selected tab.
+    private func shownItems(_ panel: DebuggerPanelModel) -> [DebugListItem] {
+        guard case .properties(let items, _) = panel.content(for: panel.selectedTab) else { return [] }
+        return items
     }
 
 }

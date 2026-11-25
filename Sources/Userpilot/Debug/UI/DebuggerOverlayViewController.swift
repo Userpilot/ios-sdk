@@ -53,6 +53,16 @@ internal final class DebuggerOverlayViewController: UIViewController {
         view = overlay
     }
 
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        guard let overlay = view as? DebuggerOverlayView else { return }
+        // The overlay places the SwiftUI hosts' views; this controller adopts them as children.
+        for host in [overlay.panelHost, overlay.pillHost] as [UIViewController] {
+            addChild(host)
+            host.didMove(toParent: self)
+        }
+    }
+
     override var prefersStatusBarHidden: Bool {
         false
     }

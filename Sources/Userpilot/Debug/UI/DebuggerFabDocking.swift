@@ -5,19 +5,22 @@
 //  Created by Userpilot on 13/10/2026.
 //  Copyright © 2026 Userpilot. All rights reserved.
 //
-//  Pure FAB placement: trailing + 72% down initially, snap to nearer edge, clamp to safe area.
+//  Pure FAB placement: trailing + halfway down initially, snap to nearer edge, clamp to safe area.
 //
 
 import UIKit
 
-/// Pure FAB placement: trailing + 72% down initially, snap to nearer edge, clamp to safe area.
+/// Pure FAB placement: trailing + halfway down initially, snap to nearer edge, clamp to safe area.
 internal enum DebuggerFabDocking {
-    static let size = DebuggerTheme.fabSize
-    static let margin = DebuggerTheme.fabMargin
+    /// The shared floating pill's size.
+    static let size = UPFloatingPill.size
+    static let margin: CGFloat = 16
+    // Keep the debugger clear of the capture pill's lower default position.
+    static let initialYFraction: CGFloat = 0.5
 
     static func initialOrigin(bounds: CGRect, safeArea: UIEdgeInsets) -> CGPoint {
         let box = clampBox(bounds: bounds, safeArea: safeArea)
-        let originY = (bounds.height * DebuggerTheme.fabInitialYFraction) - size.height
+        let originY = (bounds.height * initialYFraction) - size.height
         return CGPoint(x: box.maxX, y: min(max(originY, box.minY), box.maxY))
     }
 

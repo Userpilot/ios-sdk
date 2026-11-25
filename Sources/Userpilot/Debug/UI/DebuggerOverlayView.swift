@@ -8,21 +8,56 @@
 //  Full-screen passthrough overlay: dim + sheet + FAB as siblings so the FAB never jumps.
 //
 
-import UIKit
+import SwiftUI
 
 /// Full-screen passthrough overlay: dim + sheet + FAB as siblings so the FAB never jumps.
+///
+/// The panel and the floating pill are SwiftUI drawings in hosting controllers; their parent controller adopts
+/// them as children. This view owns their frames, the fades, the pill's drag and docking, and hit testing.
 internal final class DebuggerOverlayView: UIView {
+
+    // MARK: Nested Types
+
+    private enum Constants {
+        static let dim = UIColor(red: 0, green: 0, blue: 0, alpha: 0x99 / 255)
+        static let panelMargin: CGFloat = 12
+        static let panelHeightFraction: CGFloat = 0.92
+    }
+
+    /// The panel fade and the pill's docking slide.
+    static let fadeDuration: TimeInterval = 0.2
+
+    // MARK: Properties
 
     var onExitRequested: (() -> Void)?
 
-    let fabView = DebuggerFabView()
+    /// What the panel shows; it follows the store only while the panel is open.
+    let panelModel: DebuggerPanelModel
+    private(set) lazy var panelHost = UIHostingController(rootView: DebuggerPanel(
+        model: panelModel,
+        onClose: { [weak self] in self?.hidePanel(animated: true) }
+    ))
+    private(set) lazy var pillHost = UIHostingController(rootView: UPFloatingPill(
+        glyph: .debugger,
+        primaryLabel: DebuggerStrings.fabAccessibility,
+        primaryHint: nil,
+        closeLabel: DebuggerStrings.exitAccessibility,
+        onPrimary: { [weak self] in self?.onFabTapped() },
+        onClose: { [weak self] in self?.onFabExitRequested() }
+    ))
+    /// `false` once the window host releases the debugger, so a retained pill no longer reaches this overlay.
+    private(set) var isPillAttached = true
+
+    var panelView: UIView { panelHost.view }
+    var pillView: UIView { pillHost.view }
 
     private let dimView = UIView()
-    private let panelView: DebuggerPanelView
     private var expanded = false
     private var fabOrigin: CGPoint?
     private var dockedRight = true
     private var lastSize: CGSize = .zero
+
+    // MARK: Initialization
 
     init(
         frame: CGRect,
@@ -30,7 +65,7 @@ internal final class DebuggerOverlayView: UIView {
         configFactory: DebugConfigSnapshotMaking,
         userFactory: DebugUserSnapshotMaking
     ) {
-        self.panelView = DebuggerPanelView(
+        self.panelModel = DebuggerPanelModel(
             eventStore: eventStore,
             configFactory: configFactory,
             userFactory: userFactory
@@ -39,21 +74,21 @@ internal final class DebuggerOverlayView: UIView {
         backgroundColor = .clear
         isUserInteractionEnabled = true
 
-        dimView.backgroundColor = DebuggerTheme.dim
+        dimView.backgroundColor = Constants.dim
         dimView.alpha = 0
         dimView.isUserInteractionEnabled = false
         dimView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(dimTapped)))
 
+        panelHost.prepareAsSDKChild()
+        pillHost.prepareAsSDKChild()
         panelView.alpha = 0
         panelView.isUserInteractionEnabled = false
-        panelView.onDismissRequested = { [weak self] in
-            self?.hidePanel(animated: true)
-        }
+        // On the pill rather than on either control, so a drag cancels either control's tap.
+        pillView.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(pillDragged(_:))))
 
-        fabView.host = self
         addSubview(dimView)
         addSubview(panelView)
-        addSubview(fabView)
+        addSubview(pillView)
     }
 
     @available(*, unavailable)
@@ -61,11 +96,13 @@ internal final class DebuggerOverlayView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    // MARK: Panel
+
     func showPanel(animated: Bool) {
         expanded = true
         dimView.isUserInteractionEnabled = true
         panelView.isUserInteractionEnabled = true
-        panelView.onShown()
+        panelModel.onShown()
         let apply = {
             self.dimView.alpha = 1
             self.panelView.alpha = 1
@@ -75,7 +112,7 @@ internal final class DebuggerOverlayView: UIView {
 
     func hidePanel(animated: Bool) {
         expanded = false
-        panelView.onHidden()
+        panelModel.onHidden()
         let apply = {
             self.dimView.alpha = 0
             self.panelView.alpha = 0
@@ -86,10 +123,17 @@ internal final class DebuggerOverlayView: UIView {
         setPanelAlpha(animated: animated, apply: apply)
     }
 
+    /// Closes the panel and cuts the pill and exit callbacks, for when the window host releases the debugger.
+    func detach() {
+        hidePanel(animated: false)
+        isPillAttached = false
+        onExitRequested = nil
+    }
+
     private func setPanelAlpha(animated: Bool, apply: @escaping () -> Void) {
         if animated {
             UIView.animate(
-                withDuration: DebuggerTheme.fadeDuration,
+                withDuration: Self.fadeDuration,
                 delay: 0,
                 options: [.beginFromCurrentState, .allowUserInteraction],
                 animations: apply
@@ -97,16 +141,20 @@ internal final class DebuggerOverlayView: UIView {
         } else {
             dimView.layer.removeAllAnimations()
             panelView.layer.removeAllAnimations()
-            fabView.layer.removeAllAnimations()
+            pillView.layer.removeAllAnimations()
             apply()
         }
     }
 
+    // MARK: Pill
+
     func onFabExitRequested() {
+        guard isPillAttached else { return }
         onExitRequested?()
     }
 
     func onFabTapped() {
+        guard isPillAttached else { return }
         if expanded {
             hidePanel(animated: true)
         } else {
@@ -119,21 +167,37 @@ internal final class DebuggerOverlayView: UIView {
         origin.x += deltaX
         origin.y += deltaY
         fabOrigin = origin
-        fabView.frame.origin = origin
+        pillView.frame.origin = origin
     }
 
     func onFabDragEnded() {
         let snapped = DebuggerFabDocking.snappedOrigin(
-            current: fabOrigin ?? fabView.frame.origin,
+            current: fabOrigin ?? pillView.frame.origin,
             bounds: bounds,
             safeArea: safeAreaInsets
         )
         fabOrigin = snapped
         dockedRight = snapped.x + DebuggerFabDocking.size.width / 2 >= bounds.midX
-        UIView.animate(withDuration: DebuggerTheme.fadeDuration) {
-            self.fabView.frame.origin = snapped
+        UIView.animate(withDuration: Self.fadeDuration) {
+            self.pillView.frame.origin = snapped
         }
     }
+
+    @objc private func pillDragged(_ gesture: UIPanGestureRecognizer) {
+        guard isPillAttached else { return }
+        switch gesture.state {
+        case .began, .changed:
+            let delta = gesture.translation(in: self)
+            gesture.setTranslation(.zero, in: self)
+            onFabDragged(deltaX: delta.x, deltaY: delta.y)
+        case .ended, .cancelled:
+            onFabDragEnded()
+        default:
+            break
+        }
+    }
+
+    // MARK: Layout and Hit Testing
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -143,11 +207,9 @@ internal final class DebuggerOverlayView: UIView {
     }
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        if fabView.frame.contains(point) {
-            let local = convert(point, to: fabView)
-            if let hit = fabView.hitTest(local, with: event) {
-                return hit
-            }
+        if pillView.frame.contains(point) {
+            // The whole pill frame takes the touch, so the drag starts anywhere on it.
+            return pillView.hitTest(convert(point, to: pillView), with: event) ?? pillView
         }
         guard expanded else { return nil }
         let hit = super.hitTest(point, with: event)
@@ -161,10 +223,10 @@ internal final class DebuggerOverlayView: UIView {
 
     private func layoutPanel() {
         let inset = safeAreaInsets
-        let left = DebuggerTheme.panelMargin + inset.left
-        let right = DebuggerTheme.panelMargin + inset.right
-        let bottom = DebuggerTheme.panelMargin + inset.bottom
-        let height = max((bounds.height - bottom) * DebuggerTheme.panelHeightFraction, 0)
+        let left = Constants.panelMargin + inset.left
+        let right = Constants.panelMargin + inset.right
+        let bottom = Constants.panelMargin + inset.bottom
+        let height = max((bounds.height - bottom) * Constants.panelHeightFraction, 0)
         panelView.frame = CGRect(
             x: left,
             y: bounds.height - bottom - height,
@@ -174,7 +236,6 @@ internal final class DebuggerOverlayView: UIView {
     }
 
     private func layoutFab() {
-        let size = DebuggerTheme.fabSize
         if fabOrigin == nil {
             fabOrigin = DebuggerFabDocking.initialOrigin(bounds: bounds, safeArea: safeAreaInsets)
             dockedRight = true
@@ -189,7 +250,7 @@ internal final class DebuggerOverlayView: UIView {
         }
         lastSize = bounds.size
         if let origin = fabOrigin {
-            fabView.frame = CGRect(origin: origin, size: size)
+            pillView.frame = CGRect(origin: origin, size: DebuggerFabDocking.size)
         }
     }
 }
