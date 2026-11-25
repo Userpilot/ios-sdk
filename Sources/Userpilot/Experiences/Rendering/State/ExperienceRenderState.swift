@@ -34,6 +34,8 @@ internal final class ExperienceRenderState: ObservableObject {
     private(set) var hasStarted = false
     private(set) var hasAppeared = false
     private(set) var isClosing = false
+    /// A survey page is being handed to the survey: further submits are ignored until it shows the next step.
+    private(set) var isSubmitting = false
     private var answerModels: [Int: SurveyAnswerModel] = [:]
     /// Per image and decode size; kept here so iOS 13 `@ObservedObject` recreation can't reload or flicker.
     private var imageModels: [String: UPImageModel] = [:]
@@ -72,7 +74,10 @@ internal final class ExperienceRenderState: ObservableObject {
             model.onStart()
         case .survey(let model):
             model.bindData = { [weak self] in self?.didBind($0) }
-            model.bindNextSurveyStep = { [weak self] in self?.refresh() }
+            model.bindNextSurveyStep = { [weak self] in
+                self?.isSubmitting = false
+                self?.refresh()
+            }
             model.closeSurvey = { [weak self] in self?.close() }
             model.onStart()
         case .nps(let model):
@@ -165,8 +170,10 @@ internal final class ExperienceRenderState: ObservableObject {
         refresh()
     }
 
-    func flowAction() {
-        guard !isClosing, case .flow(let model) = content,
+    /// `expectedStep` is the step the tapped action was drawn for; a tap landing once it is no longer current, such as
+    /// on a neighbouring page still sliding out, is ignored.
+    func flowAction(expectedStep: Int? = nil) {
+        guard !isClosing, case .flow(let model) = content, (expectedStep ?? model.currentStep) == model.currentStep,
             let flow = model.flowContent,
             let action = flow.steps[safe: model.currentStep]?.buttonAction
         else { return }
@@ -181,12 +188,15 @@ internal final class ExperienceRenderState: ObservableObject {
         }
     }
 
-    /// An incomplete page submits nothing; its invalid questions are marked instead (`refuseSubmit`).
-    func submitSurvey() {
-        guard !isClosing, case .survey(let model) = content, let survey = model.surveyContent else { return }
+    /// An incomplete page submits nothing; its invalid questions are marked instead (`refuseSubmit`). A tap for a step
+    /// no longer current (`expectedStep`), or one arriving while a submit is in flight, is ignored.
+    func submitSurvey(expectedStep: Int? = nil) {
+        guard !isClosing, !isSubmitting, case .survey(let model) = content, let survey = model.surveyContent,
+            (expectedStep ?? model.currentStep) == model.currentStep else { return }
         let questions = pageQuestions
         let invalid = questions.filter { !answer(for: $0).isValid(for: $0) }
         guard invalid.isEmpty else { return refuseSubmit(invalid) }
+        isSubmitting = true
         if survey.type == .list {
             model.onSurveyListSubmitted(answersPayload: questions.compactMap { answer(for: $0).payload(for: $0) })
             close(continueSurvey: true)

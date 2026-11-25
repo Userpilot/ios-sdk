@@ -35,13 +35,11 @@ internal struct UPExperienceFlow: View {
                     action: state.userClose)
             }
             if region != .header, let step = model.flowContent?.steps[safe: index] {
+                // A tap on a neighbouring page that is still sliding out is ignored (`flowAction(expectedStep:)`).
+                let shownStep = index
                 UPExperienceSections(
                     state: state, step: step, theme: theme, loader: model.imageLoader,
-                    width: width, region: region, action: {
-                        // Ignore a tap on a neighbouring page that is still sliding out.
-                        guard index == model.currentStep else { return }
-                        state.flowAction()
-                    }
+                    width: width, region: region, action: { state.flowAction(expectedStep: shownStep) }
                 )
                 // A new step is a new view, so no state carries over from the previous one.
                 .id(index)

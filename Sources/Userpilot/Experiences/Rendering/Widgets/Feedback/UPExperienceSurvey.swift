@@ -43,9 +43,11 @@ internal struct UPExperienceSurvey: View {
                     // Dimmed while the page is incomplete, but tappable and enabled for VoiceOver: a tap then marks
                     // the invalid questions instead of submitting.
                     if region == .footer {
+                        // A tap landing after this step has gone is ignored rather than taken for the next one.
+                        let shownStep = model.currentStep
                         UPExperienceButton(
-                            title: buttonTitle(survey),
-                            dimmed: !state.canSubmit, action: state.submitSurvey)
+                            title: buttonTitle(survey), dimmed: !state.canSubmit,
+                            action: { state.submitSurvey(expectedStep: shownStep) })
                     }
                     // Dot progress sits under the button; the bar style is drawn at the top of the card.
                     if region == .footer, survey.type == .step, theme.isStepsProgressEnabled,

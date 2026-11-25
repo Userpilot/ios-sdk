@@ -139,6 +139,18 @@ final class FlowRendererEventOrderTests: XCTestCase {
         XCTAssertEqual(calls, ["dismissed_mobile_content", "dismissal completed"])
     }
 
+    /// A second tap on the action the user saw on page 0 lands after page 1 is current: it is ignored, so the
+    /// carousel doesn't page twice.
+    func testAnActionTapForAPageNoLongerCurrent_isIgnored() {
+        let sut = renderState(type: .carousel, isFlowStep: false, stepCount: 3, action: Self.next)
+
+        sut.flowAction(expectedStep: 0)
+        sut.flowAction(expectedStep: 0)
+
+        guard case .flow(let model) = sut.content else { return XCTFail("Expected flow content") }
+        XCTAssertEqual(model.currentStep, 1)
+    }
+
     func testAnSDKClose_dismissesTheCarouselSilently() {
         for isFlowStep in [true, false] {
             calls = []

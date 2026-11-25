@@ -16,6 +16,8 @@ import XCTest
 
 final class ExperienceRenderStateTests: XCTestCase {
     private var userpilot: MockUserpilot!
+    /// Survey step outcomes (submitted or skipped) reported so far (`recordStepOutcome`).
+    private var stepEvents: [String] = []
 
     override func setUp() {
         super.setUp()
@@ -28,6 +30,7 @@ final class ExperienceRenderStateTests: XCTestCase {
 
     override func tearDown() {
         userpilot = nil
+        stepEvents = []
         super.tearDown()
     }
 
@@ -249,6 +252,59 @@ extension ExperienceRenderStateTests {
         let state = ExperienceRenderState(.survey(SurveyViewModel(container: userpilot.container)))
         state.start()
         return (state, survey)
+    }
+}
+
+// MARK: - Stale taps
+
+extension ExperienceRenderStateTests {
+    /// A second tap on the Next the user saw for step 0 lands after step 1 is on screen: it is ignored, not taken as
+    /// an answer to step 1.
+    func testASubmitTapForAStepNoLongerCurrent_isIgnored() throws {
+        let (state, model) = try startedStepSurvey()
+
+        state.submitSurvey(expectedStep: 0)
+        state.submitSurvey(expectedStep: 0)
+
+        XCTAssertEqual(model.currentStep, 1)
+        XCTAssertEqual(stepEvents.count, 1)
+    }
+
+    /// A submit arriving while one is still being handed to the survey (here from inside its own event) is ignored.
+    func testASubmitWhileOneIsInFlight_isIgnored() throws {
+        let (state, model) = try startedStepSurvey()
+        var reentered = false
+        userpilot.experiencesPublisher.onPublishInternalSDKEvent = { [weak self] event in
+            self?.recordStepOutcome(event)
+            guard !reentered else { return }
+            reentered = true
+            state.submitSurvey()
+        }
+
+        state.submitSurvey()
+
+        XCTAssertEqual(model.currentStep, 1)
+        XCTAssertEqual(stepEvents.count, 1)
+        state.submitSurvey()
+        XCTAssertEqual(model.currentStep, 2, "The next step submits once the survey has moved on")
+    }
+
+    /// Three optional open-text steps; `stepEvents` records each submitted or skipped step.
+    private func startedStepSurvey() throws -> (ExperienceRenderState, SurveyViewModel) {
+        let survey = try MockContentFactory.makeSurvey(type: .step, modules: (1...3).map {
+            ["id": $0, "type": "open_text", "is_required": false]
+        })
+        userpilot.experiencesPublisher.onGetActiveMobileContent = { .survey(content: survey) }
+        userpilot.experiencesPublisher.onPublishInternalSDKEvent = { [weak self] in self?.recordStepOutcome($0) }
+        let model = SurveyViewModel(container: userpilot.container)
+        let state = ExperienceRenderState(.survey(model))
+        state.start()
+        return (state, model)
+    }
+
+    private func recordStepOutcome(_ event: SDKEvent) {
+        let outcomes = [SDKEventsName.surveyExperienceStepSubmitted, .surveyExperienceStepSkipped].map(\.rawValue)
+        if outcomes.contains(event.eventName) { stepEvents.append(event.eventName) }
     }
 }
 
