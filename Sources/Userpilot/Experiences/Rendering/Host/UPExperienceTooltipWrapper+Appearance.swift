@@ -1,5 +1,5 @@
 //
-//  TooltipWrapperView+Appearance.swift
+//  UPExperienceTooltipWrapper+Appearance.swift
 //  Userpilot SDK
 //
 //  Created by Userpilot on 25/11/2026.
@@ -17,7 +17,7 @@
 
 import UIKit
 
-internal extension TooltipWrapperView {
+internal extension UPExperienceTooltipWrapper {
 
     private enum AppearanceValues {
         static let cardRevealDuration: TimeInterval = 0.25

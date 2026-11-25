@@ -203,7 +203,7 @@ final class TooltipFlowPagingTests: XCTestCase {
     }
 
     /// Waits for the card/dim fade, then UIKit removal.
-    private func waitForRemoval(of sut: TooltipViewController) {
+    private func waitForRemoval(of sut: UPExperienceTooltipController) {
         let removed = expectation(for: NSPredicate { _, _ in sut.hasCompletedDismissal }, evaluatedWith: nil)
         wait(for: [removed], timeout: 2)
     }
@@ -219,7 +219,7 @@ final class TooltipFlowPagingTests: XCTestCase {
         fallbacks: [Int: String] = [:],
         resolvable: Set<String>,
         isAtEnd: Bool = true
-    ) throws -> TooltipViewController {
+    ) throws -> UPExperienceTooltipController {
         let experience = try XCTUnwrap(TooltipFixture.flowSegment(TooltipFixture.flowPayload(
             types: types, stepsCount: stepsCount, positions: positions, fallbacks: fallbacks)))
         harness = TooltipTestHarness(flow: TooltipFixture.flowContent(stepCount: 1))
@@ -235,7 +235,7 @@ final class TooltipFlowPagingTests: XCTestCase {
         targeting.isAtEnd = isAtEnd
         harness.userpilot.container.registerLazy(ElementTargeting.self, initializer: { [targeting] in targeting! })
 
-        let sut = TooltipViewController(viewModel: harness.makeViewModel())
+        let sut = UPExperienceTooltipController(viewModel: harness.makeViewModel())
         XCTAssertNotNil(sut.admitTargetHost())
         sut.loadViewIfNeeded()
         sut.advanceReentryWindow = 0

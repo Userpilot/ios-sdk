@@ -69,6 +69,8 @@ internal struct UPExperienceRootView: View {
         case .nps(let model): UPExperienceNPS(state: state, model: model, width: contentWidth, region: region)
         case .thankYou(let survey, let theme):
             UPExperienceThankYou(state: state, survey: survey, theme: theme, region: region)
+        // An anchored host mounts the tooltip's own controller instead of this root.
+        case .tooltip: EmptyView()
         }
     }
 }

@@ -293,7 +293,7 @@ extension ExperiencesPublisherTests {
 
         try presentScheduled()
 
-        XCTAssertTrue(host.presentedExperience is TooltipViewController)
+        XCTAssertNotNil((host.presentedExperience as? UPExperienceHostingController)?.tooltipController)
         XCTAssertEqual(publisher.activeExperience?.asFlowContent()?.steps.map(\.id), [9001])
         XCTAssertNotNil(publisher.activeExperience?.flowSegment())
     }

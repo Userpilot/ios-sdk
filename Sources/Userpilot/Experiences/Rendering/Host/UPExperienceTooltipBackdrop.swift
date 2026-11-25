@@ -1,5 +1,5 @@
 //
-//  UPTooltipBackdropView.swift
+//  UPExperienceTooltipBackdrop.swift
 //  Userpilot SDK
 //
 //  Created by Userpilot on 15/10/2026.
@@ -12,11 +12,11 @@
 
 import UIKit
 
-// MARK: - UPTooltipBackdropView
+// MARK: - UPExperienceTooltipBackdrop
 
 /// Draws a dim with an even-odd rounded keyhole around the tooltip target. A tap inside the keyhole runs
 /// `onTargetTapped`; a tap on the dim is consumed without acting on it.
-internal final class UPTooltipBackdropView: UIView {
+internal final class UPExperienceTooltipBackdrop: UIView {
 
     // MARK: Nested Types
 

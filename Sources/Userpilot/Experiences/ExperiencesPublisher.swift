@@ -695,7 +695,10 @@ extension ExperiencesPublisher {
         case .tooltip:
             guard flow.tooltipSteps != nil else { finish(operation); return }
             showExperience(operation, makeViewModel: TooltipViewModel.init,
-                           makeViewController: TooltipViewController.init, style: .anchored)
+                           makeViewController: {
+                UPExperienceHostingController(
+                    state: ExperienceRenderState(.tooltip($0), textScaling: textScaling), style: .anchored)
+            }, style: .anchored)
         case .flow:
             startFlowWalk(flow, operation)
         }
@@ -831,7 +834,7 @@ extension ExperiencesPublisher {
             didDismissOnMain(shown)
             return
         }
-        if let tooltip = controller as? TooltipViewController {
+        if let tooltip = (controller as? UPExperienceHostingController)?.tooltipController {
             guard let targetWindow = tooltip.admitTargetHost() else {
                 didDismissOnMain(shown)
                 return

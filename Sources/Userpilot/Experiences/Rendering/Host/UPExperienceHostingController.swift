@@ -14,10 +14,12 @@ import SwiftUI
 
 /// Native presentation remains separate from model-to-component rendering.
 internal final class UPExperienceHostingController: UIViewController, UPExperienceDelegate {
-    enum Style { case fullScreen, dialog, bottomSheet }
+    enum Style { case fullScreen, dialog, bottomSheet, anchored }
 
     let state: ExperienceRenderState
     let style: Style
+    /// The tooltip an `.anchored` host carries. It places, reveals, pages and closes itself.
+    let tooltipController: UPExperienceTooltipController?
     private(set) var contentController: UIHostingController<UPExperienceRootView>?
     private(set) var carouselController: UPExperienceCarouselController?
     private var transitionAnimator: UIViewPropertyAnimator?
@@ -47,6 +49,8 @@ internal final class UPExperienceHostingController: UIViewController, UPExperien
     init(state: ExperienceRenderState, style: Style) {
         self.state = state
         self.style = style
+        // Built before presentation, so the publisher can admit its target host first.
+        tooltipController = Self.tooltipController(for: state.content)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -54,11 +58,16 @@ internal final class UPExperienceHostingController: UIViewController, UPExperien
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        // Only the experience closes itself: no swipe-to-dismiss, and VoiceOver stays inside it.
+        // Only the experience closes itself: no swipe-to-dismiss.
         isModalInPresentation = true
-        view.accessibilityViewIsModal = true
         // Keep screen autocapture from reporting the experience as a host-app screen.
         objc_setAssociatedObject(self, &ScreenNameTracker.untrackedScreenKey, true, .OBJC_ASSOCIATION_RETAIN)
+        if let tooltipController {
+            mountTooltip(tooltipController)
+            return
+        }
+        // VoiceOver stays inside the experience.
+        view.accessibilityViewIsModal = true
         // The state never touches UIKit; it asks this controller to dismiss or refresh.
         state.dismiss = { [weak self] completion in self?.dismissExperience(completion: completion) }
         state.didChange = { [weak self] in self?.updateAppearance() }
@@ -91,6 +100,8 @@ internal final class UPExperienceHostingController: UIViewController, UPExperien
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        // A tooltip reports seen, moves VoiceOver and animates in when its target resolves.
+        guard tooltipController == nil else { return }
         // Content or theme failed to bind: close instead of showing an empty card.
         if !state.isReady {
             state.close()
@@ -104,6 +115,7 @@ internal final class UPExperienceHostingController: UIViewController, UPExperien
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        guard tooltipController == nil else { return }
         updateSize()
     }
 
@@ -301,9 +313,15 @@ internal final class UPExperienceHostingController: UIViewController, UPExperien
         let lowest = scrollView.contentSize.height + scrollView.contentInset.bottom - scrollView.bounds.height
         scrollView.setContentOffset(CGPoint(x: 0, y: min(max(0, top), max(0, lowest))), animated: false)
     }
+}
 
+extension UPExperienceHostingController {
     /// Multiple close requests share one UIKit completion; callers are never told dismissal finished early.
     func triggerCloseExperience(manualClose: Bool, completion: (() -> Void)?) {
+        if let tooltipController {
+            tooltipController.triggerCloseExperience(manualClose: manualClose, completion: completion)
+            return
+        }
         if let completion { dismissalCompletions.append(completion) }
         if hasFinishedDismissing {
             drainDismissalCompletions()
@@ -312,9 +330,6 @@ internal final class UPExperienceHostingController: UIViewController, UPExperien
         state.cancel(manualClose: manualClose)
     }
 
-}
-
-extension UPExperienceHostingController {
     @objc func contentSizeCategoryChanged() {
         if !state.isClosing { view.setNeedsLayout() }
     }
@@ -323,7 +338,8 @@ extension UPExperienceHostingController {
     /// dismissal is reported. Nothing happens when the experience shows no close control, or while a
     /// picker sheet is open (the sheet handles its own escape).
     override func accessibilityPerformEscape() -> Bool {
-        guard state.showsCloseControl, !state.isClosing, presentedViewController == nil else { return false }
+        guard tooltipController == nil, state.showsCloseControl, !state.isClosing, presentedViewController == nil
+        else { return false }
         state.userClose()
         return true
     }
@@ -547,7 +563,8 @@ private extension UPExperienceHostingController {
         }
         let top: CGFloat
         switch style {
-        case .fullScreen: top = safe.minY
+        // An anchored host has no card of its own and never sizes one.
+        case .fullScreen, .anchored: top = safe.minY
         case .dialog: top = safe.minY + (availableHeight - height) / 2
         case .bottomSheet: top = safe.minY + availableHeight - height
         }
@@ -562,7 +579,7 @@ private extension UPExperienceHostingController {
             let fraction = safe.width > safe.height
                 ? UPExperienceLayout.dialogLandscapeWidthFraction : UPExperienceLayout.dialogWidthFraction
             return min(safe.width * fraction, UPExperienceLayout.dialogMaxWidth)
-        case .bottomSheet, .fullScreen: return safe.width
+        case .bottomSheet, .fullScreen, .anchored: return safe.width
         }
     }
 

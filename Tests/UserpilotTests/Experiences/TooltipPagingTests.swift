@@ -301,7 +301,7 @@ extension TooltipPagingTests {
     /// transition and `dismiss`'s completion — where the terminal events are
     /// emitted — would never run. A presented controller forwards `dismiss` to its
     /// presenter, so the host stands in for the transition.
-    func present(_ sut: TooltipViewController) {
+    func present(_ sut: UPExperienceTooltipController) {
         XCTAssertNotNil(sut.admitTargetHost())
         let host = ImmediateDismissHost()
         host.present(sut, animated: false)
@@ -317,7 +317,7 @@ extension TooltipPagingTests {
         reentryWindow: TimeInterval = 0,
         presentations: [StepPresentation?]? = nil,
         resolvable: Set<String> = []
-    ) -> TooltipViewController {
+    ) -> UPExperienceTooltipController {
         harness = TooltipTestHarness(flow: TooltipFixture.flowContent(
             stepCount: stepCount, hasButtonLine: hasButtonLine,
             deepLinkOnStep: deepLinkOnStep, stepPresentations: presentations))
@@ -325,7 +325,7 @@ extension TooltipPagingTests {
         targeting.resolvableIdentifiers = resolvable
         harness.userpilot.container.registerLazy(
             ElementTargeting.self, initializer: { [targeting] in targeting! })
-        let controller = TooltipViewController(viewModel: harness.makeViewModel())
+        let controller = UPExperienceTooltipController(viewModel: harness.makeViewModel())
         XCTAssertNotNil(controller.admitTargetHost())
         controller.loadViewIfNeeded()   // runs viewDidLoad -> bindViewModel -> onStart
         // Off by default so tests can page back to back; the double-tap tests opt in.
@@ -346,7 +346,7 @@ extension TooltipPagingTests {
         deepLinkOnStep: Int? = nil,
         reentryWindow: TimeInterval = 0,
         presentations: [StepPresentation?]? = nil
-    ) -> TooltipViewController {
+    ) -> UPExperienceTooltipController {
         let controller = makeController(
             stepCount: stepCount, hasButtonLine: hasButtonLine, deepLinkOnStep: deepLinkOnStep,
             reentryWindow: reentryWindow, presentations: presentations,

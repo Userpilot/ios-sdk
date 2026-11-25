@@ -1,5 +1,5 @@
 //
-//  TooltipViewController.swift
+//  UPExperienceTooltipController.swift
 //  Userpilot SDK
 //
 //  Created by Userpilot on 15/10/2026.
@@ -10,17 +10,17 @@
 //
 //  The segment's steps are **one presentation**. The action button advances by
 //  index and closes the overlay after the segment's last step or the Flow's last
-//  step, which may also record a deep link (see `TooltipViewController+Paging`).
+//  step, which may also record a deep link (see `UPExperienceTooltipController+Paging`).
 //  The view model owns which step is showing.
 //
 
 import UIKit
 
-// MARK: - TooltipViewController
+// MARK: - UPExperienceTooltipController
 
 /// Owns a Flow tooltip segment's native overlay, target recovery and terminal intent on main.
 /// Target resolution gates reveal; only UIKit's completed dismissal releases the publisher's presentation.
-internal final class TooltipViewController: UIViewController {
+internal final class UPExperienceTooltipController: UIViewController {
 
     // MARK: Properties
 
@@ -28,8 +28,8 @@ internal final class TooltipViewController: UIViewController {
     internal let viewModel: TooltipViewModel
 
     /// The tooltip's view. Typed so the controller does not re-cast constantly.
-    /// Non-private so `TooltipViewController+Paging` can rebind the card.
-    lazy var wrapperView = TooltipWrapperView()
+    /// Non-private so `UPExperienceTooltipController+Paging` can rebind the card.
+    lazy var wrapperView = UPExperienceTooltipWrapper()
 
     /// Guards the terminal path: the overlay ends once, by **either** a close or
     /// the last step's action, never both. A close-then-action race would otherwise
@@ -98,7 +98,7 @@ internal final class TooltipViewController: UIViewController {
         // keyhole backdrop is ours and must not be doubled.
         modalPresentationStyle = .overFullScreen
         // The overlay is still hidden while this runs. The card and dim animate
-        // in once the target resolves (`TooltipWrapperView+Appearance`).
+        // in once the target resolves (`UPExperienceTooltipWrapper+Appearance`).
         modalTransitionStyle = .crossDissolve
     }
 
@@ -202,7 +202,7 @@ internal final class TooltipViewController: UIViewController {
             }
 
             // Per-step, and re-run on every advance — see
-            // `applyStepConfiguration` in `TooltipViewController+Paging`.
+            // `applyStepConfiguration` in `UPExperienceTooltipController+Paging`.
             self.applyStepConfiguration()
             self.bindCard(step: step)
         }
@@ -354,7 +354,7 @@ internal final class TooltipViewController: UIViewController {
 
 // MARK: - UPExperience
 
-extension TooltipViewController: UPExperienceDelegate {
+extension UPExperienceTooltipController: UPExperienceDelegate {
 
     /// Closes the tooltip from outside. The host app's close (`manualClose`) of a seen step dismisses it
     /// like a modal step. A step never revealed, and every SDK-driven close (navigation, logout, QR

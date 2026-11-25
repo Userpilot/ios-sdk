@@ -1,5 +1,5 @@
 //
-//  TooltipViewController+Paging.swift
+//  UPExperienceTooltipController+Paging.swift
 //  Userpilot SDK
 //
 //  Created by Userpilot on 15/10/2026.
@@ -8,7 +8,7 @@
 //  Paging for a Flow tooltip segment: what the action button does, and how the
 //  card and the target coordinator are re-pointed at the next step.
 //
-//  A separate file purely to keep `TooltipViewController.swift` under the
+//  A separate file purely to keep `UPExperienceTooltipController.swift` under the
 //  SwiftLint file-length limit. It is part of the same controller.
 //
 //  The whole segment is **one presentation**. Advancing rebinds the card and
@@ -24,7 +24,7 @@ import UIKit
 
 // MARK: - Paging
 
-internal extension TooltipViewController {
+internal extension UPExperienceTooltipController {
 
     /// The segment's steps, in author order.
     var tooltipSteps: [Step] {
@@ -146,7 +146,7 @@ internal extension TooltipViewController {
     /// card. The card's own content is already per-step via `bindCard`; the
     /// backdrop drawn around it has to agree with it.
     ///
-    /// Lives here rather than in `TooltipViewController.swift` only because that
+    /// Lives here rather than in `UPExperienceTooltipController.swift` only because that
     /// file is at its SwiftLint `file_length` limit — it is part of the same
     /// controller, and `bindViewModel` calls it for step 0.
     func applyStepConfiguration(dimFadeDuration: TimeInterval = 0) {
@@ -182,7 +182,7 @@ internal extension TooltipViewController {
 
 // MARK: - Flow Segment
 
-internal extension TooltipViewController {
+internal extension UPExperienceTooltipController {
 
     /// Taps on a step's card before it was seen come from the outgoing card and do nothing.
     var canTakeUserAction: Bool {

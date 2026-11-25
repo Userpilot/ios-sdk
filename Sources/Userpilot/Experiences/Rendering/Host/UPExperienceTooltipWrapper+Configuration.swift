@@ -1,5 +1,5 @@
 //
-//  TooltipWrapperView+Configuration.swift
+//  UPExperienceTooltipWrapper+Configuration.swift
 //  Userpilot SDK
 //
 //  Created by Userpilot on 15/10/2026.
@@ -15,7 +15,7 @@ import UIKit
 
 // MARK: - Configuration
 
-internal extension TooltipWrapperView {
+internal extension UPExperienceTooltipWrapper {
 
     /// Applies everything the renderer needs from the payload and the theme.
     ///

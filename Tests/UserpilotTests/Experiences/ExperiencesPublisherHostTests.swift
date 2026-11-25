@@ -42,7 +42,7 @@ extension ExperiencesPublisherTests {
         try displayDelay.fire()
         wait(for: [shown], timeout: 2)
         host.onPresent = nil
-        XCTAssertTrue(host.presentedExperience is TooltipViewController)
+        XCTAssertNotNil((host.presentedExperience as? UPExperienceHostingController)?.tooltipController)
     }
 
     func testPreviewWithoutHostWaitsAndPresentsOnceAfterLifecycleRecovery() throws {

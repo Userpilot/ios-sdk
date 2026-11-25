@@ -1,5 +1,5 @@
 //
-//  TooltipHitTestingViews.swift
+//  UPExperienceTooltipMaskedView.swift
 //  Userpilot SDK
 //
 //  Created by Userpilot on 15/10/2026.
@@ -17,21 +17,6 @@
 
 import UIKit
 
-// MARK: - Passthrough Wrapper
-
-/// A view that never claims a touch for itself — only its subviews can.
-///
-/// Wraps the masked card, so a tap the card's outline rejected falls through to
-/// the backdrop instead of being absorbed by the shadow wrapper's rectangle.
-/// Without it the mask produces dead zones rather than passthrough.
-internal final class TooltipPassthroughView: UIView {
-
-    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        let result = super.hitTest(point, with: event)
-        return result === self ? nil : result
-    }
-}
-
 // MARK: - Masked Hit Testing
 
 /// A view whose touchable area is its mask, not its bounds.
@@ -39,7 +24,7 @@ internal final class TooltipPassthroughView: UIView {
 /// The card's bounds are a rectangle, but its visible shape is the tooltip
 /// outline — so without this the transparent corners beside the pointer would
 /// still swallow taps meant for the backdrop behind them.
-internal final class TooltipMaskedView: UIView {
+internal final class UPExperienceTooltipMaskedView: UIView {
 
     /// The target hotspot's rect in this view's coordinate space, when one is
     /// active. Taps landing inside it are refused so they reach the backdrop.

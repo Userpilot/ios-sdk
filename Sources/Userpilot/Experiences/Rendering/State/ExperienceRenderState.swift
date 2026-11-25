@@ -19,6 +19,8 @@ internal final class ExperienceRenderState: ObservableObject {
         case survey(SurveyViewModel)
         case nps(NPSViewModel)
         case thankYou(SurveyContent, SurveyTheme)
+        /// A Flow's tooltip segment. Its controller binds the ViewModel and runs the steps itself.
+        case tooltip(TooltipViewModel)
     }
 
     let content: Content
@@ -72,6 +74,7 @@ internal final class ExperienceRenderState: ObservableObject {
             model.onStart()
         // A thank-you screen needs no ViewModel; it's ready when the survey ends with a completion module.
         case .thankYou(let survey, _): didBind(survey.modules.last?.type == .completed)
+        case .tooltip: break
         }
     }
 
@@ -83,7 +86,7 @@ internal final class ExperienceRenderState: ObservableObject {
         case .flow(let model): model.onExperienceSeen()
         case .survey(let model): model.onExperienceSeen()
         case .nps(let model): model.onExperienceSeen()
-        case .thankYou: break
+        case .thankYou, .tooltip: break
         }
     }
 
@@ -196,6 +199,7 @@ internal final class ExperienceRenderState: ObservableObject {
             if npsStep == 0 { model.onNPSDismissed() }
             if npsStep == 1 { submitNPS(showCompletion: false, includeFeedback: false) }
         case .thankYou: actionButtonClicked?(nil)
+        case .tooltip: break
         }
         close()
     }
@@ -209,7 +213,7 @@ internal final class ExperienceRenderState: ObservableObject {
             case .flow(let model): model.onDismissStep()
             case .survey(let model): model.onSurveyDismissed()
             case .nps(let model): model.onNPSDismissed()
-            case .thankYou: break
+            case .thankYou, .tooltip: break
             }
         }
         close()
@@ -236,6 +240,7 @@ internal final class ExperienceRenderState: ObservableObject {
                 if !continueSurvey || !model.showThankYouMessage() { model.onExperienceDismissalCompleted() }
             case .nps(let model): model.onExperienceDismissalCompleted()
             case .thankYou: self.onDismissCompleted?()
+            case .tooltip: break
             }
             afterDismiss?()
         }

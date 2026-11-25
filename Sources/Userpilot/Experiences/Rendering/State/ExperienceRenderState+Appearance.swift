@@ -36,6 +36,7 @@ extension ExperienceRenderState {
         case .survey(let model): return model.surveyTheme?.experienceStyle ?? UPExperienceStyle()
         case .nps(let model): return model.npsTheme?.experienceStyle ?? UPExperienceStyle()
         case .thankYou(_, let theme): return theme.experienceStyle
+        case .tooltip(let model): return model.tooltipTheme.flowStepExperienceStyle
         }
     }
 
@@ -63,6 +64,7 @@ extension ExperienceRenderState {
         case .survey(let model): return model.isRTL
         case .nps(let model): return model.isRTL
         case .thankYou(let survey, _): return survey.localeCode.isRTL == true
+        case .tooltip(let model): return model.isRTL
         }
     }
 
@@ -72,6 +74,7 @@ extension ExperienceRenderState {
         case .survey(let model): return model.surveyTheme?.backgroundColor ?? .white
         case .nps(let model): return model.npsTheme?.backgroundColor ?? .white
         case .thankYou(_, let theme): return theme.backgroundColor
+        case .tooltip(let model): return model.tooltipTheme.backgroundColor
         }
     }
 
@@ -86,6 +89,8 @@ extension ExperienceRenderState {
         // NPS themes have no backdrop setting; it always dims the app.
         case .nps: return UIColor.black.withAlphaComponent(0.4)
         case .thankYou(_, let theme): return theme.backdropEnabled ? theme.backdropBackground : .clear
+        // The tooltip draws its own dim with the cutout.
+        case .tooltip: return .clear
         }
     }
 
@@ -95,6 +100,7 @@ extension ExperienceRenderState {
         case .survey(let model): return model.surveyTheme?.borderRadius ?? 24
         case .nps(let model): return model.npsTheme?.borderRadius ?? 24
         case .thankYou(_, let theme): return theme.borderRadius
+        case .tooltip: return TooltipStyle.cornerRadius
         }
     }
 

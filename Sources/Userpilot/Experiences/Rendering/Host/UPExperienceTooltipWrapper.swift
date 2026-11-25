@@ -1,5 +1,5 @@
 //
-//  TooltipWrapperView.swift
+//  UPExperienceTooltipWrapper.swift
 //  Userpilot SDK
 //
 //  Created by Userpilot on 15/10/2026.
@@ -29,10 +29,10 @@
 
 import UIKit
 
-// MARK: - TooltipWrapperView
+// MARK: - UPExperienceTooltipWrapper
 
 /// Root view of a tooltip presentation.
-internal final class TooltipWrapperView: UIView {
+internal final class UPExperienceTooltipWrapper: UIView {
 
     // MARK: Nested Types
 
@@ -47,7 +47,7 @@ internal final class TooltipWrapperView: UIView {
     // MARK: Subviews
 
     /// Dim plus keyhole. Sits behind everything.
-    let backdropView = UPTooltipBackdropView()
+    let backdropView = UPExperienceTooltipBackdrop()
 
     /// Carries the drop shadow. Separate from `contentWrapperView` because a
     /// shadow needs an unclipped layer while the card itself must clip to its
@@ -58,10 +58,10 @@ internal final class TooltipWrapperView: UIView {
     /// rounded corner, the strip beside the pointer — would die here instead of
     /// reaching the backdrop. The mask would produce dead zones rather than
     /// passthrough.
-    let shadowWrappingView = TooltipPassthroughView()
+    let shadowWrappingView = UPExperienceTooltipPassthroughView()
 
     /// Clipped to the tooltip outline. Holds the card.
-    let contentWrapperView = TooltipMaskedView()
+    let contentWrapperView = UPExperienceTooltipMaskedView()
 
     /// The card's content.
     let cardView = UPExperienceTooltipCard()

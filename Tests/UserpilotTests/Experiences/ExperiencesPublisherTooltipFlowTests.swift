@@ -171,7 +171,7 @@ extension ExperiencesPublisherTests {
         settle()
 
         XCTAssertEqual(publisher.activeRendererID, renderer)
-        XCTAssertTrue(host.presentedExperience === tooltip)
+        XCTAssertTrue((host.presentedExperience as? UPExperienceHostingController)?.tooltipController === tooltip)
         XCTAssertFalse(tooltip.hasReachedTerminalState)
         XCTAssertFalse(tooltip.wrapperView.isHidden)
         XCTAssertEqual(stepEvents(), ["seen_mobile_content_step 401"])
@@ -194,13 +194,16 @@ extension ExperiencesPublisherTests {
     /// Receives `payload` on `Home` and presents its tooltip segment with every target found except
     /// `unresolved`, whose first attempt fails. The first target is resolved and reported before returning.
     @discardableResult
-    func presentTooltipSegment(_ payload: [String: Any], unresolved: Set<String> = []) throws -> TooltipViewController {
+    func presentTooltipSegment(
+        _ payload: [String: Any], unresolved: Set<String> = []
+    ) throws -> UPExperienceTooltipController {
         let targeting = MockTooltipTargeting(owner: userpilot)
         targeting.resolvableIdentifiers = Set((401...409).map { "target_\($0)" }).subtracting(unresolved)
         userpilot.container.register(ElementTargeting.self, value: targeting)
         receiveScreen(payload)
         try presentScheduled()
-        let tooltip = try XCTUnwrap(host.presentedExperience as? TooltipViewController)
+        let anchored = host.presentedExperience as? UPExperienceHostingController
+        let tooltip = try XCTUnwrap(anchored?.tooltipController)
         tooltip.loadViewIfNeeded()
         tooltip.advanceReentryWindow = 0
         // Stillness re-reads run at once, so a found target reveals in the same call.
@@ -212,7 +215,7 @@ extension ExperiencesPublisherTests {
     }
 
     /// The step's retry ladder is spent at the screen's end, as the coordinator reports it.
-    func alertTargetNotFound(_ tooltip: TooltipViewController) {
+    func alertTargetNotFound(_ tooltip: UPExperienceTooltipController) {
         tooltip.targetCoordinator.onTargetNotFound?(.notFound, 5, 3_000)
         publisher.mockWaitForQueue()
     }
