@@ -78,30 +78,6 @@ final class TooltipPagingTests: XCTestCase {
         XCTAssertTrue(sut.hasReachedTerminalState)
     }
 
-    func testDoubleTap_advancesExactlyOneStep() {
-        let sut = makeRevealedController(stepCount: 3, reentryWindow: 0.3)
-
-        sut.handleAction(nil)
-        sut.handleAction(nil)   // back-to-back: the user has not read step 1
-
-        XCTAssertEqual(sut.viewModel.currentStepIndex, 1)
-        XCTAssertEqual(stepEvents, ["seen_mobile_content_step 0", "completed_mobile_content_step 0",
-                                    "seen_mobile_content_step 1"])
-    }
-
-    func testDeliberateLaterTap_stillAdvances() {
-        // Guards the guard: it must not be satisfiable by breaking advancement.
-        let sut = makeRevealedController(stepCount: 3, reentryWindow: 0.05)
-
-        sut.handleAction(nil)
-        let elapsed = expectation(description: "window elapsed")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { elapsed.fulfill() }
-        wait(for: [elapsed], timeout: 1)
-        sut.handleAction(nil)
-
-        XCTAssertEqual(sut.viewModel.currentStepIndex, 2)
-    }
-
     func testAdvanceBeyondLastStep_isRefused() {
         let sut = makeController(stepCount: 2)
 
@@ -291,7 +267,7 @@ extension TooltipPagingTests {
     }
 
     /// The step events sent so far, as `"<event name> <step id>"`.
-    private var stepEvents: [String] {
+    var stepEvents: [String] {
         harness.flowEvents.map { "\($0.eventName) \($0.eventPayload["step_id"] as? Int ?? -1)" }
     }
 
@@ -314,7 +290,6 @@ extension TooltipPagingTests {
         stepCount: Int,
         hasButtonLine: Bool = true,
         deepLinkOnStep: Int? = nil,
-        reentryWindow: TimeInterval = 0,
         presentations: [StepPresentation?]? = nil,
         resolvable: Set<String> = [],
         stepThemes: [ExperienceTheme]? = nil
@@ -329,8 +304,8 @@ extension TooltipPagingTests {
         let controller = UPExperienceTooltipController(viewModel: harness.makeViewModel())
         XCTAssertNotNil(controller.admitTargetHost())
         controller.loadViewIfNeeded()   // runs viewDidLoad -> bindViewModel -> onStart
-        // Off by default so tests can page back to back; the double-tap tests opt in.
-        controller.advanceReentryWindow = reentryWindow
+        // Each step settles at once, so tests can page back to back; the double-tap tests hold it.
+        controller.settleGate.schedule = { _, work in work() }
         // No retries, so a test never waits on the ladder.
         controller.retryIntervals = []
         // Stillness re-reads run at once, so a found target reveals in the same call.
@@ -345,13 +320,12 @@ extension TooltipPagingTests {
         stepCount: Int,
         hasButtonLine: Bool = true,
         deepLinkOnStep: Int? = nil,
-        reentryWindow: TimeInterval = 0,
         presentations: [StepPresentation?]? = nil,
         stepThemes: [ExperienceTheme]? = nil
     ) -> UPExperienceTooltipController {
         let controller = makeController(
             stepCount: stepCount, hasButtonLine: hasButtonLine, deepLinkOnStep: deepLinkOnStep,
-            reentryWindow: reentryWindow, presentations: presentations,
+            presentations: presentations,
             resolvable: Set((0..<stepCount).map { "tooltip-target-\($0)" }), stepThemes: stepThemes)
         present(controller)
         controller.targetCoordinator.start(retryIntervals: controller.retryIntervals)

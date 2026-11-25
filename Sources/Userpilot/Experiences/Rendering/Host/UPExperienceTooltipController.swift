@@ -76,12 +76,8 @@ internal final class UPExperienceTooltipController: UIViewController {
         return targetingHost?.window
     }
 
-    /// When the last advance happened, for `advance(to:)`'s re-entry guard.
-    /// Stored here because an extension cannot hold state.
-    var lastAdvanceAt: Date?
-
-    /// A further advance inside this window is treated as a double tap.
-    var advanceReentryWindow: TimeInterval = 0.3
+    /// Whether the step's card finished arriving; step actions wait for it (`canTakeStepAction`).
+    let settleGate = TooltipSettleGate()
 
     /// Every step's target retry ladder, in milliseconds.
     var retryIntervals = Constants.Theme.tooltipRetryIntervals

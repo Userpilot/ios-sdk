@@ -40,9 +40,9 @@ internal extension UPExperienceTooltipController {
     /// **A deep link is followed only from the Flow's last step.** An intermediate step
     /// that navigated away would strand its own Flow. The segment's last step, or the
     /// Flow's last, closes the overlay and the publisher continues the walk or reloads.
-    /// A step takes no action before it was seen.
+    /// A step takes no action before it is revealed and settled (`canTakeStepAction`).
     func handleAction(_ action: ButtonAction?) {
-        guard !hasReachedTerminalState, canTakeUserAction else { return }
+        guard canTakeStepAction else { return }
 
         guard viewModel.completesSegment else {
             advance(to: viewModel.currentStepIndex + 1)
@@ -60,24 +60,14 @@ internal extension UPExperienceTooltipController {
 
     /// Moves the segment to `index`, its next step in the same presentation.
     ///
-    /// Refuses going backwards or out of range. A second advance inside
-    /// `advanceReentryWindow` is a double tap and is ignored, so a step is never
-    /// skipped unseen: everything here is synchronous, so without it tap 2 would
-    /// page 1 -> 2 before the user has read step 1. A timestamp rather
-    /// than "wait for the next target to resolve", which would leave the button
-    /// dead for as long as a step stays parked waiting for a scroll.
+    /// Refuses going backwards or out of range. A double tap cannot page twice:
+    /// the next step takes actions only once it is revealed and settled.
     func advance(to index: Int) {
         guard !hasReachedTerminalState,
               !viewModel.completesSegment,
               index > viewModel.currentStepIndex,
               index < tooltipSteps.count
         else { return }
-
-        let now = Date()
-        if let last = lastAdvanceAt, now.timeIntervalSince(last) < advanceReentryWindow {
-            return
-        }
-        lastAdvanceAt = now
 
         // Stop the previous ladder before starting the next, or the segment leaks a
         // parked scroll observer per step for the life of the process.
@@ -189,6 +179,13 @@ internal extension UPExperienceTooltipController {
         viewModel.isCurrentStepShown
     }
 
+    /// A step action (its button or target tap) counts only for the step that is revealed and settled: seen,
+    /// not parked, gliding, revealing or closing. A second tap during the step's arrival is ignored, even under
+    /// Reduce Motion, so a double tap never pages twice.
+    var canTakeStepAction: Bool {
+        canTakeUserAction && settleGate.isSettled && !isParked && !hasReachedTerminalState
+    }
+
     /// A Flow step's target error was reported. `skip_step` pages silently to the segment's next
     /// step while the overlay is parked; with no step left, or once `end_flow` or the Flow's last step
     /// ended the run, the hidden overlay closes and the publisher continues or reloads.
@@ -215,20 +212,23 @@ internal extension UPExperienceTooltipController {
         }
     }
 
-    /// Binds a step the held overlay was still waiting for, its dim fading with the glide. Returns
-    /// whether the overlay comes back from park: it is then placed at once, and fades back in.
+    /// Binds a step the held overlay was still waiting for, its dim fading with the glide, which unsettles it
+    /// for the glide's duration. Returns whether the overlay comes back from park: it is then placed at once,
+    /// and fades back in.
     func prepareFlowReveal() -> Bool {
         let returnsFromPark = isParked
         if returnsFromPark { wrapperView.hasPositionedOnce = false }
         guard hasPendingStep else { return returnsFromPark }
         bindCurrentStep(dimFadeDuration: returnsFromPark ? 0 : Constants.Theme.tooltipFlowFadeDuration)
+        if !returnsFromPark { settleGate.beginTransition(duration: CALayer.userpilotTooltipGlideDuration) }
         UIAccessibility.post(notification: .layoutChanged, argument: wrapperView.cardView)
         return returnsFromPark
     }
 
-    /// Fades a parked overlay back in at its new target.
+    /// Fades a parked overlay back in at its new target; the step is unsettled while it appears.
     func fadeInFromPark() {
         isParked = false
         wrapperView.animateReveal()
+        settleGate.beginTransition(duration: UPExperienceTooltipWrapper.revealDuration)
     }
 }

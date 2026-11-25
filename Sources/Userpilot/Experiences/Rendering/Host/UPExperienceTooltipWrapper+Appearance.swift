@@ -27,6 +27,9 @@ internal extension UPExperienceTooltipWrapper {
         static let revealScaleKey = "userpilotTooltipReveal"
     }
 
+    /// How long the card takes to appear, Reduce Motion or not.
+    static let revealDuration = AppearanceValues.cardRevealDuration
+
     /// Fades the dim in, and the card in while it grows to full size.
     func animateReveal() {
         let cardDuration = appearanceDuration(AppearanceValues.cardRevealDuration)

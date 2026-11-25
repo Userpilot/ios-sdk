@@ -12,10 +12,11 @@ import UIKit
 
 extension UPExperienceTooltipController {
 
-    /// The first reveal animates the card in and moves VoiceOver to it. Later steps post `.layoutChanged`
-    /// instead, because the tooltip has not left its screen.
+    /// The first reveal animates the card in and moves VoiceOver to it; the step is unsettled while it appears.
+    /// Later steps post `.layoutChanged` instead, because the tooltip has not left its screen.
     func revealForTheFirstTime() {
         wrapperView.animateReveal()
+        settleGate.beginTransition(duration: UPExperienceTooltipWrapper.revealDuration)
         UIAccessibility.post(notification: .screenChanged, argument: wrapperView.cardView)
     }
 
