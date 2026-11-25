@@ -296,11 +296,11 @@ internal final class UPExperienceTooltipWrapper: UIView {
         let glided = glidedValues
         let onScreen = glided.map { $0.layer.userpilotOnScreenValue(forKeyPath: $0.keyPath) }
 
-        UIView.performWithoutAnimation {
-            shadowWrappingView.frame = frame
-            contentWrapperView.frame = shadowWrappingView.bounds
-            cardView.frame = contentWrapperView.bounds
-        }
+        // Plain assignments: inside a rotation's animation the card moves with it, as the rounded clip does. A
+        // glide added below replaces that motion.
+        shadowWrappingView.frame = frame
+        contentWrapperView.frame = shadowWrappingView.bounds
+        cardView.frame = contentWrapperView.bounds
         updateOutline()
 
         for (value, from) in zip(glided, onScreen) {

@@ -120,6 +120,20 @@ final class UPExperienceTooltipWrapperTests: XCTestCase {
                        next.maxY + Constants.Theme.tooltipHighlightPadding + Constants.Theme.tooltipGap)
     }
 
+    func testLayoutInsideARotationsAnimation_movesTheCardWithIt() {
+        let wrapper = makeWrapper(presentation: nil, reducesMotion: true)
+        let before = wrapper.shadowWrappingView.frame
+
+        // Narrower, so the card is pushed in from the trailing edge.
+        UIView.animate(withDuration: 0.3) {
+            wrapper.frame = CGRect(x: 0, y: 0, width: 220, height: 800)
+            wrapper.layoutIfNeeded()
+        }
+
+        XCTAssertNotEqual(wrapper.shadowWrappingView.frame, before)
+        XCTAssertFalse(wrapper.shadowWrappingView.layer.animationKeys()?.isEmpty ?? true)
+    }
+
     // MARK: Helpers
 
     /// A wrapper showing one tooltip step against `target`, placed at once as the first placement is.
