@@ -37,6 +37,8 @@ internal enum UPExperienceLayout {
     static let choiceMinHeight: CGFloat = 48
     /// Corner radius of choice rows and single-line inputs.
     static let fieldCornerRadius: CGFloat = 8
+    /// How far outside a marked choice or rating group its error outline runs.
+    static let errorOutlineOffset: CGFloat = 4
     /// Between a field and what opens under it: the iOS 13 country wheel.
     static let fieldSpacing: CGFloat = 8
     /// Between a rating scale and its low and high labels.

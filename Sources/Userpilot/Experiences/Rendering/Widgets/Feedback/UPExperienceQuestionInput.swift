@@ -11,7 +11,8 @@
 import SwiftUI
 
 /// Open text in the multiline box; a single input in a one-line field, with the dial-code control inside a phone
-/// field and the calendar inside a date field, which opens Apple's calendar in a sheet.
+/// field and the calendar inside a date field, which opens Apple's calendar in a sheet. A marked question draws its
+/// input's outline in the error color.
 internal struct UPExperienceQuestionInput: View {
     let state: ExperienceRenderState
     @ObservedObject var answerModel: SurveyAnswerModel
@@ -29,6 +30,7 @@ internal struct UPExperienceQuestionInput: View {
     }()
 
     private var answer: SurveyAnswerState { answerModel.value }
+    private var key: SurveyInputKey { SurveyInputKey(questionID: step.id) }
     // Typing goes through the text path, which validates without re-measuring the card.
     private var text: SwiftUI.Binding<String> {
         SwiftUI.Binding(
@@ -39,7 +41,9 @@ internal struct UPExperienceQuestionInput: View {
     @ViewBuilder
     var body: some View {
         if step.type == .openText {
-            UPExperienceTextArea(text: text, placeholder: step.metadata?.placeholder ?? "")
+            UPExperienceTextArea(
+                text: text, placeholder: step.metadata?.placeholder ?? "", marked: answerModel.showsError,
+                focused: answerModel.focusRequest == key, onFocus: { answerModel.focusRequest = nil })
         } else if step.metadata?.inputType == .date {
             dateField
         } else {
@@ -49,10 +53,7 @@ internal struct UPExperienceQuestionInput: View {
                         UPExperienceCountrySelector(
                             code: answer.countryCode, onSelect: selectCountryCode, onToggleWheel: toggleCountryWheel)
                     }
-                    textField(placeholder: step.metadata?.placeholder ?? "")
-                        .keyboardType(step.inputKeyboardType)
-                        .autocapitalization(.none)
-                        .disableAutocorrection(true)
+                    textField(placeholder: step.metadata?.placeholder ?? "", keyboardType: step.inputKeyboardType)
                 }
                 if showsCountryWheel {
                     UPExperienceCountrySelector.wheel(code: answer.countryCode, onSelect: selectCountryCode)
@@ -63,8 +64,7 @@ internal struct UPExperienceQuestionInput: View {
 
     private var dateField: some View {
         field {
-            textField(placeholder: "dd/mm/yyyy")
-                .keyboardType(.numberPad)
+            textField(placeholder: "dd/mm/yyyy", keyboardType: .numberPad)
             Button(action: openDatePicker, label: {
                 Image(systemName: "calendar").foregroundColor(Color(style.text))
             }).accessibility(label: Text("Choose date"))
@@ -73,21 +73,14 @@ internal struct UPExperienceQuestionInput: View {
         .sheet(isPresented: $showsDatePicker) { datePickerSheet }
     }
 
-    /// A one-line text field whose placeholder is the text color at 80%, as in every input; SwiftUI's own
-    /// placeholder can't be colored before iOS 15.
-    private func textField(placeholder: String) -> some View {
-        ZStack(alignment: .leading) {
-            if answer.text.isEmpty {
-                UPExperienceText(text: placeholder, color: style.placeholder, size: UPExperienceLayout.bodySize)
-                    .accessibility(hidden: true)
-                    .allowsHitTesting(false)
-            }
-            TextField("", text: text)
-                .experienceFont(style.fontName, size: UPExperienceLayout.bodySize)
-                .foregroundColor(Color(style.text))
-                // VoiceOver reads the placeholder as the field's name.
-                .accessibility(label: Text(placeholder))
-        }
+    /// A one-line field whose placeholder is the text color at 80%, as in every input. Return moves on to the page's
+    /// next one-line input in a list survey; leaving it can mark an email that isn't valid.
+    private func textField(placeholder: String, keyboardType: UIKeyboardType) -> some View {
+        UPExperienceTextField(
+            text: text, placeholder: placeholder, keyboardType: keyboardType,
+            focused: answerModel.focusRequest == key, returnKey: { state.returnKey(for: key) },
+            onFocus: { answerModel.focusRequest = nil }, onReturn: { state.focusInput(after: key) },
+            onEndEditing: { state.inputDidEndEditing(step) })
     }
 
     /// The bordered one-line field around `content`.
@@ -97,7 +90,7 @@ internal struct UPExperienceQuestionInput: View {
             .frame(minHeight: UPExperienceLayout.inputMinHeight)
             .overlay(
                 RoundedRectangle(cornerRadius: UPExperienceLayout.fieldCornerRadius)
-                    .stroke(Color(style.secondaryText), lineWidth: 1))
+                    .stroke(Color(answerModel.showsError ? style.error : style.secondaryText), lineWidth: 1))
     }
 
     private func selectCountryCode(_ code: String) {

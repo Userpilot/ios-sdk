@@ -203,6 +203,28 @@ internal enum MockContentFactory {
                 "button_label": "Done", "metadata": ["enabled": true]
             ]
         ]
+        return try makeSurvey(type: type, modules: modules)
+    }
+
+    /// Single-line inputs around an open text, a choice question with Other and a rating: a required text (1),
+    /// open text (2), optional choices with Other (3), optional email (4), required stars (5), optional phone (6).
+    static func makeInputSurvey(type: SurveyType) throws -> SurveyContent {
+        let modules: [[String: Any]] = [
+            ["id": 1, "type": "single_input", "question": "Name", "is_required": true, "metadata": ["input_type": "text"]],
+            ["id": 2, "type": "open_text", "question": "Anything else?", "is_required": false],
+            [
+                "id": 3, "type": "multiple_choice", "question": "What matters most?", "is_required": false,
+                "metadata": ["choices": [["id": "speed", "value": "Speed"]], "other_choice": ["enabled": true]]
+            ],
+            ["id": 4, "type": "single_input", "question": "Email", "is_required": false, "metadata": ["input_type": "email"]],
+            ["id": 5, "type": "likert_scale", "question": "Rate us", "is_required": true, "metadata": ["type": "stars", "range": 5]],
+            ["id": 6, "type": "single_input", "question": "Phone", "is_required": false, "metadata": ["input_type": "phone_number"]]
+        ]
+        return try makeSurvey(type: type, modules: modules)
+    }
+
+    /// A survey of `modules` in the server's wire shape.
+    static func makeSurvey(type: SurveyType, modules: [[String: Any]]) throws -> SurveyContent {
         let decoded = try JSONDecoder().decode(
             [SurveyStep].self,
             from: JSONSerialization.data(withJSONObject: modules))

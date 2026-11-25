@@ -24,6 +24,8 @@ internal struct UPExperienceRootView: View {
     var edgeSpacing: CGFloat = UPExperienceLayout.spacing
     /// The screen sides a sheet's content keeps clear of (cutout, rounded corners); the bar progress runs across them.
     var sideInsets: UIEdgeInsets = .zero
+    /// The root's own coordinates, which are its hosting view's: survey questions report their frames in it.
+    static let coordinateSpace = "UPExperienceRootView"
 
     var body: some View {
         // The host mounts this view three times (header, body, footer); each draws only its own region.
@@ -49,6 +51,7 @@ internal struct UPExperienceRootView: View {
         .experienceTextSize(scalingEnabled: state.textScaling)
         // Nothing is tappable once the card starts closing.
         .disabled(state.isClosing)
+        .coordinateSpace(name: Self.coordinateSpace)
     }
 
     // An empty header collapses to zero height instead of leaving a padded gap.

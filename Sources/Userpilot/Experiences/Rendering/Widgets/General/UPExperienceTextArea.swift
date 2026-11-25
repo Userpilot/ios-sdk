@@ -16,6 +16,11 @@ internal struct UPExperienceTextArea: View {
     @SwiftUI.Environment(\.experienceStyle) private var style
     @SwiftUI.Binding var text: String
     let placeholder: String
+    /// Draws the outline in the error color, for a marked survey question.
+    var marked = false
+    /// Takes focus while set; `onFocus` reports it taken.
+    var focused = false
+    var onFocus: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .trailing, spacing: UPExperienceLayout.counterSpacing) {
@@ -23,7 +28,8 @@ internal struct UPExperienceTextArea: View {
                 UPExperienceTextView(
                     text: $text, color: style.text, placeholder: placeholder,
                     font: ExperienceFonts.font(
-                        family: style.fontName, size: UPExperienceLayout.bodySize, category: sizeCategory))
+                        family: style.fontName, size: UPExperienceLayout.bodySize, category: sizeCategory),
+                    focused: focused, onFocus: onFocus)
                 if text.isEmpty {
                     // The text view's own label already carries the placeholder.
                     UPExperienceText(text: placeholder, color: style.placeholder, size: UPExperienceLayout.bodySize)
@@ -36,7 +42,7 @@ internal struct UPExperienceTextArea: View {
             .frame(height: ExperienceFonts.scaledSize(UPExperienceLayout.textAreaHeight, for: sizeCategory))
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(
-                Color(Constants.Theme.grayColor), lineWidth: 1))
+                Color(marked ? style.error : Constants.Theme.grayColor), lineWidth: 1))
             Text("\(text.count)/500")
                 .experienceFont(style.fontName, size: UPExperienceLayout.footnoteSize)
                 .foregroundColor(Color(style.placeholder))
@@ -51,6 +57,8 @@ private struct UPExperienceTextView: UIViewRepresentable {
     let color: UIColor
     let placeholder: String
     let font: UIFont
+    let focused: Bool
+    let onFocus: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -81,6 +89,13 @@ private struct UPExperienceTextView: UIViewRepresentable {
         view.font = font
         // VoiceOver reads the placeholder as the field's name.
         view.accessibilityLabel = placeholder
+        guard focused else { return }
+        // After this update, once the view is on screen.
+        let onFocus = self.onFocus
+        performOn(.main) { [weak view] in
+            view?.becomeFirstResponder()
+            onFocus()
+        }
     }
 
     final class Coordinator: NSObject, UITextViewDelegate {

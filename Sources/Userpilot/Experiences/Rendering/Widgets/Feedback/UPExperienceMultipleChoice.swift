@@ -56,20 +56,24 @@ internal struct UPExperienceMultipleChoice: View {
     }
 
     /// The picked Other row: its mark unpicks it, and the field takes the title's place and opens the keyboard.
+    /// In a list survey its Return moves on to the page's next one-line input (`ExperienceRenderState.returnKey`).
     private func otherField(_ index: Int) -> some View {
-        choiceRow(true) {
+        let key = SurveyInputKey(questionID: step.id, isOther: true)
+        return choiceRow(true) {
             Button(action: { toggleChoice(index) }, label: {
                 Image(systemName: choiceIcon(true)).foregroundColor(Color(style.primary))
             })
             .buttonStyle(PlainButtonStyle())
             .accessibility(label: Text("Other"))
             .accessibility(addTraits: .isSelected)
-            UPExperienceOtherField(
+            UPExperienceTextField(
                 text: SwiftUI.Binding(
                     get: { answerModel.value.otherText },
                     set: { value in state.updateText(for: step) { $0.otherText = value } }),
                 placeholder: step.metadata?.otherChoice?.placeholder ?? "",
-                color: style.text, placeholderColor: style.placeholder, fontFamily: style.fontName)
+                focusesOnAppear: true, focused: answerModel.focusRequest == key,
+                returnKey: { state.returnKey(for: key) }, onFocus: { answerModel.focusRequest = nil },
+                onReturn: { state.focusInput(after: key) })
         }
     }
 
@@ -92,56 +96,5 @@ internal struct UPExperienceMultipleChoice: View {
     private func choiceIcon(_ selected: Bool) -> String {
         if step.metadata?.isMultiSelect == true { return selected ? "checkmark.square.fill" : "square" }
         return selected ? "largecircle.fill.circle" : "circle"
-    }
-}
-
-/// The Other answer, typed where the option's title was. A plain `UITextField`, so it can take focus and open the
-/// keyboard as soon as Other is picked, on iOS 13 too.
-private struct UPExperienceOtherField: UIViewRepresentable {
-    @SwiftUI.Binding var text: String
-    let placeholder: String
-    let color: UIColor
-    let placeholderColor: UIColor
-    let fontFamily: String?
-
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
-
-    func makeUIView(context: Context) -> UITextField {
-        let field = UITextField()
-        field.delegate = context.coordinator
-        field.addTarget(context.coordinator, action: #selector(Coordinator.textChanged(_:)), for: .editingChanged)
-        // Answers are sent exactly as typed.
-        field.autocorrectionType = .no
-        field.spellCheckingType = .no
-        field.autocapitalizationType = .none
-        field.returnKeyType = .done
-        // Fill the row beside the mark rather than growing with the text.
-        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        // Once the row is on screen.
-        performOn(.main) { [weak field] in field?.becomeFirstResponder() }
-        return field
-    }
-
-    func updateUIView(_ field: UITextField, context: Context) {
-        context.coordinator.parent = self
-        // Only write back a real change, so the cursor doesn't jump while typing.
-        if field.text != text { field.text = text }
-        let font = ExperienceFonts.font(
-            family: fontFamily, size: UPExperienceLayout.bodySize, category: context.environment.sizeCategory)
-        field.font = font
-        field.textColor = color
-        field.attributedPlaceholder = NSAttributedString(
-            string: placeholder, attributes: [.foregroundColor: placeholderColor, .font: font])
-        field.textAlignment = context.environment.layoutDirection == .rightToLeft ? .right : .left
-        // VoiceOver reads the placeholder as the field's name.
-        field.accessibilityLabel = placeholder
-    }
-
-    final class Coordinator: NSObject, UITextFieldDelegate {
-        var parent: UPExperienceOtherField
-        init(_ parent: UPExperienceOtherField) { self.parent = parent }
-        @objc func textChanged(_ field: UITextField) { parent.text = field.text ?? "" }
-        func textFieldShouldReturn(_ field: UITextField) -> Bool { field.resignFirstResponder() }
     }
 }

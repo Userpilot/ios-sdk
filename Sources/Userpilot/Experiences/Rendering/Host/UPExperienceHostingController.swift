@@ -71,6 +71,7 @@ internal final class UPExperienceHostingController: UIViewController, UPExperien
         // The state never touches UIKit; it asks this controller to dismiss or refresh.
         state.dismiss = { [weak self] completion in self?.dismissExperience(completion: completion) }
         state.didChange = { [weak self] in self?.updateAppearance() }
+        state.didRefuseSubmit = { [weak self] in self?.revealQuestion($0) }
         state.start()
         if style == .fullScreen, case .flow(let model) = state.content,
             model.flowContent?.type == .carousel {
@@ -632,6 +633,47 @@ extension UPExperienceHostingController {
         guard singleLine else { return frame }
         let height = max(UPExperienceLayout.inputMinHeight, frame.height + 2 * UPExperienceLayout.inputPadding)
         return frame.insetBy(dx: 0, dy: -(height - frame.height) / 2)
+    }
+}
+
+// MARK: - Refused survey submit
+
+extension UPExperienceHostingController {
+    /// Brings a question's top into view and moves VoiceOver to it. The scroll is smooth unless Reduce Motion or
+    /// VoiceOver is on.
+    func revealQuestion(_ id: Int) {
+        guard let content = contentController?.view, let frame = state.questionFrames[id] else { return }
+        let box = content.convert(frame, to: scrollView)
+        scrollView.scrollRectToVisible(
+            CGRect(x: box.minX, y: box.minY, width: box.width, height: min(box.height, scrollView.bounds.height)),
+            animated: !UIAccessibility.isReduceMotionEnabled && !UIAccessibility.isVoiceOverRunning)
+        guard UIAccessibility.isVoiceOverRunning else { return }
+        // Once the scroll has been laid out.
+        DispatchQueue.main.async { [weak self, weak content] in
+            guard let self, let content, !self.state.isClosing else { return }
+            let target = Self.firstAccessibilityElement(
+                in: content, within: UIAccessibility.convertToScreenCoordinates(frame, in: content))
+            UIAccessibility.post(notification: .layoutChanged, argument: target ?? content)
+        }
+    }
+
+    /// The topmost accessibility element whose center lies in `frame` (screen coordinates), searched through
+    /// `container`'s elements and theirs. SwiftUI gives no handle on a question's elements, only where they are.
+    static func firstAccessibilityElement(in container: NSObject, within frame: CGRect) -> NSObject? {
+        accessibilityChildren(of: container).compactMap { child -> NSObject? in
+            guard child.isAccessibilityElement else { return firstAccessibilityElement(in: child, within: frame) }
+            let box = child.accessibilityFrame
+            return frame.contains(CGPoint(x: box.midX, y: box.midY)) ? child : nil
+        }
+        .min { $0.accessibilityFrame.minY < $1.accessibilityFrame.minY }
+    }
+
+    /// A container's listed elements, or a plain view's subviews.
+    private static func accessibilityChildren(of container: NSObject) -> [NSObject] {
+        if let elements = container.accessibilityElements { return elements.compactMap { $0 as? NSObject } }
+        let count = container.accessibilityElementCount()
+        if count > 0 { return (0..<count).compactMap { container.accessibilityElement(at: $0) as? NSObject } }
+        return (container as? UIView)?.subviews ?? []
     }
 }
 

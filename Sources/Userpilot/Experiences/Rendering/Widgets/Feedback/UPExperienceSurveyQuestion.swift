@@ -17,6 +17,7 @@ internal struct UPExperienceSurveyQuestion: View {
     @ObservedObject var answerModel: SurveyAnswerModel
     let step: SurveyStep
     let width: CGFloat
+    @SwiftUI.Environment(\.experienceStyle) private var style
 
     var body: some View {
         // Title, description just under it, then the answer control.
@@ -45,14 +46,28 @@ internal struct UPExperienceSurveyQuestion: View {
                 ) { rating in
                     state.updateAnswer(for: step) { $0.rating = rating }
                 }
+                .overlay(errorOutline)
                 UPExperienceRatingLabels(low: step.metadata?.lowScore, high: step.metadata?.highScore)
             }
         case .multipleChoice:
             UPExperienceMultipleChoice(state: state, answerModel: answerModel, step: step)
+                .overlay(errorOutline)
         case .openText, .singleInput:
             UPExperienceQuestionInput(state: state, answerModel: answerModel, step: step)
         case .completed:
             EmptyView()
+        }
+    }
+
+    /// A marked choice or rating group: an outline in the error color just outside the group, so nothing moves.
+    @ViewBuilder
+    private var errorOutline: some View {
+        if answerModel.showsError {
+            RoundedRectangle(
+                cornerRadius: UPExperienceLayout.fieldCornerRadius + UPExperienceLayout.errorOutlineOffset)
+                .stroke(Color(style.error), lineWidth: 1)
+                .padding(-UPExperienceLayout.errorOutlineOffset)
+                .allowsHitTesting(false)
         }
     }
 }

@@ -39,6 +39,11 @@ internal struct UPExperienceStyle: Equatable {
     var placeholder: UIColor { text.withAlphaComponent(UPExperienceLayout.placeholderOpacity) }
     /// Field borders and unchosen marks: the text color at 20%.
     var secondaryText: UIColor { text.withAlphaComponent(UPExperienceLayout.secondaryTextOpacity) }
+    /// Marks a survey question that can't be submitted yet, or an email that isn't valid: one fixed color, whatever
+    /// the theme (Android: the same value under the same name).
+    var error: UIColor { Self.errorColor }
+
+    private static let errorColor = "#E53935".color
 }
 
 extension ExperienceTheme {

@@ -20,7 +20,7 @@ owns safe-area sizing, keyboard avoidance, accessibility modal scope and complet
 
 Shared components render flow sections, text, images, buttons, close controls, progress, ratings,
 choice groups, input fields and thank-you content. A chosen Other row becomes the field its answer is typed
-in and takes focus (`UPExperienceOtherField`, a `UITextField` so it can on iOS 13). `SurveyAnswerState` retains answers independently
+in and takes focus (`UPExperienceTextField`, a `UITextField` so it can on iOS 13). `SurveyAnswerState` retains answers independently
 of SwiftUI body evaluation, size changes or question-view identity; each question observes only its
 own `SurveyAnswerModel`, so typing redraws one question.
 
@@ -31,8 +31,9 @@ chosen by content and never by iOS version:
 - a flow line that contains a link draws in a plain `UITextView` (`UPExperienceLinkText`), because iOS 13
   SwiftUI can't tap one word of a `Text`; touches away from link glyphs fall through to the carousel;
 - multiline input is a plain `UITextView` (iOS 13 has no multiline SwiftUI input);
-- a chosen Other option's answer is typed in a plain `UITextField` (`UPExperienceOtherField`), so it takes
-  focus and opens the keyboard as soon as Other is picked (iOS 13 has no SwiftUI focus API);
+- one-line survey inputs (a single input's field and a chosen Other option's answer) are a plain `UITextField`
+  (`UPExperienceTextField`), so they take focus, show Next or Done and report being left (iOS 13 has no SwiftUI
+  focus or return-key API);
 - an animated image plays in a plain `UIImageView` (SwiftUI can't animate an image on any version).
 
 Plain flow text is SwiftUI `Text` built from the same `Line.textRuns(theme:)` as the link text view, and

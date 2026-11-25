@@ -52,6 +52,11 @@ internal struct SurveyAnswerState {
         }
     }
 
+    /// An email answer holding text that isn't a valid address (the existing email check). An empty one isn't.
+    func hasInvalidEmail(for step: SurveyStep) -> Bool {
+        step.type == .singleInput && step.metadata?.inputType == .email && !text.isEmpty && !text.isValidEmail()
+    }
+
     func payload(for step: SurveyStep) -> Payload {
         guard let answer = answer(for: step) else { return nil }
         return [
@@ -107,4 +112,15 @@ internal struct SurveyAnswerState {
 /// One question's answer. A question view observes only its own model, so typing redraws one question.
 internal final class SurveyAnswerModel: ObservableObject {
     @Published var value = SurveyAnswerState()
+    /// The question shows the error color: after a refused submit, or once its email input is left holding an
+    /// address that isn't valid. It clears when the question is answered validly.
+    @Published var showsError = false
+    /// The input of this question that takes keyboard focus next; the input clears it once focused.
+    @Published var focusRequest: SurveyInputKey?
+}
+
+/// A text input on a survey page: a question's own field or box, or the Other field of a choice question.
+internal struct SurveyInputKey: Hashable {
+    let questionID: Int
+    var isOther = false
 }

@@ -31,17 +31,21 @@ internal struct UPExperienceSurvey: View {
                         ForEach(survey.modules.filter { $0.type != .completed }, id: \.id) { step in
                             UPExperienceSurveyQuestion(
                                 state: state, answerModel: state.answerModel(for: step), step: step, width: width)
+                            .background(frameReader(step.id))
                         }
                     } else if region == .content, let step = survey.modules[safe: model.currentStep] {
                         UPExperienceSurveyQuestion(
-                            state: state, answerModel: state.answerModel(for: step), step: step, width: width
+                            state: state, answerModel: state.answerModel(for: step), step: step, width: width)
+                        .background(frameReader(step.id))
                         // A new question is a new view, so pickers and focus don't carry over.
-                        ).id(step.id)
+                        .id(step.id)
                     }
+                    // Dimmed while the page is incomplete, but tappable and enabled for VoiceOver: a tap then marks
+                    // the invalid questions instead of submitting.
                     if region == .footer {
                         UPExperienceButton(
                             title: buttonTitle(survey),
-                            enabled: state.canSubmit, action: state.submitSurvey)
+                            dimmed: !state.canSubmit, action: state.submitSurvey)
                     }
                     // Dot progress sits under the button; the bar style is drawn at the top of the card.
                     if region == .footer, survey.type == .step, theme.isStepsProgressEnabled,
@@ -52,7 +56,19 @@ internal struct UPExperienceSurvey: View {
                             count: survey.modules.count, current: model.currentStep)
                     }
                 }
+                // The host scrolls a refused submit's first invalid question into view. Only the body holds questions.
+                .onPreferenceChange(UPSurveyQuestionFrames.self) { frames in
+                    if region == .content { state.questionFrames = frames }
+                }
             }
+        }
+    }
+
+    private func frameReader(_ id: Int) -> some View {
+        GeometryReader { proxy in
+            Color.clear.preference(
+                key: UPSurveyQuestionFrames.self,
+                value: [id: proxy.frame(in: .named(UPExperienceRootView.coordinateSpace))])
         }
     }
 
@@ -60,5 +76,14 @@ internal struct UPExperienceSurvey: View {
         survey.type == .list
             ? survey.metadata?.buttonLabel ?? "Next"
             : survey.modules[safe: model.currentStep]?.buttonLabel ?? "Next"
+    }
+}
+
+/// Each question's frame in the root view, by question id.
+private struct UPSurveyQuestionFrames: PreferenceKey {
+    static let defaultValue: [Int: CGRect] = [:]
+
+    static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) {
+        value.merge(nextValue()) { $1 }
     }
 }

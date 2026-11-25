@@ -17,6 +17,8 @@ internal struct UPExperienceButton: View {
     /// An outlined button in the text color, such as NPS's "Change score" (Android: `secondary`).
     var secondary = false
     var enabled = true
+    /// Looks disabled but stays tappable and enabled for VoiceOver, as a survey's submit on an incomplete page.
+    var dimmed = false
     var fontSize: CGFloat = 16
     var bold = true
     var italic = false
@@ -37,7 +39,7 @@ internal struct UPExperienceButton: View {
             background: secondary ? .clear : style.primary, radius: style.buttonRadius,
             borderColor: secondary ? Constants.Theme.grayColor : style.border,
             borderWidth: secondary ? 1 : style.borderWidth,
-            enabled: enabled, alignment: alignment))
+            enabled: enabled && !dimmed, alignment: alignment))
         .disabled(!enabled)
     }
 }

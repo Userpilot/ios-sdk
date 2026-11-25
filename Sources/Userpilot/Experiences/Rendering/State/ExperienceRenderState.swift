@@ -46,8 +46,14 @@ internal final class ExperienceRenderState: ObservableObject {
             refresh()
         }
     }
+    /// Where each survey question sits in the body (`UPExperienceRootView.coordinateSpace`), so the host can bring
+    /// one into view.
+    var questionFrames: [Int: CGRect] = [:]
     var dismiss: ((@escaping () -> Void) -> Void)?
     var didChange: (() -> Void)?
+    /// Called with the first invalid question's id when a submit is refused: the host scrolls it into view and moves
+    /// VoiceOver to it.
+    var didRefuseSubmit: ((Int) -> Void)?
     var actionButtonClicked: ((String?) -> Void)?
     var onDismissCompleted: (() -> Void)?
 
@@ -134,6 +140,8 @@ internal final class ExperienceRenderState: ObservableObject {
         var value = model.value
         update(&value)
         model.value = value
+        // A marked question loses the error color once it is answered validly.
+        if model.showsError, value.isValid(for: step), !value.hasInvalidEmail(for: step) { model.showsError = false }
         updateCanSubmit()
     }
 
@@ -143,11 +151,9 @@ internal final class ExperienceRenderState: ObservableObject {
     }
 
     private func updateCanSubmit() {
-        guard case .survey(let model) = content, let survey = model.surveyContent else { return }
+        guard case .survey = content else { return }
         // A list survey checks every question; a step survey only the one on screen.
-        let questions = survey.type == .list
-            ? survey.modules : survey.modules[safe: model.currentStep].map { [$0] } ?? []
-        let valid = questions.allSatisfy { answer(for: $0).isValid(for: $0) }
+        let valid = pageQuestions.allSatisfy { answer(for: $0).isValid(for: $0) }
         if valid != canSubmit { canSubmit = valid }
     }
 
@@ -175,16 +181,17 @@ internal final class ExperienceRenderState: ObservableObject {
         }
     }
 
+    /// An incomplete page submits nothing; its invalid questions are marked instead (`refuseSubmit`).
     func submitSurvey() {
         guard !isClosing, case .survey(let model) = content, let survey = model.surveyContent else { return }
+        let questions = pageQuestions
+        let invalid = questions.filter { !answer(for: $0).isValid(for: $0) }
+        guard invalid.isEmpty else { return refuseSubmit(invalid) }
         if survey.type == .list {
-            let questions = survey.modules.filter { $0.type != .completed }
-            guard questions.allSatisfy({ answer(for: $0).isValid(for: $0) }) else { return }
             model.onSurveyListSubmitted(answersPayload: questions.compactMap { answer(for: $0).payload(for: $0) })
             close(continueSurvey: true)
-        } else if let step = survey.modules[safe: model.currentStep] {
+        } else if let step = questions.first {
             let value = answer(for: step)
-            guard value.isValid(for: step) else { return }
             model.moveToNextSurveyStep(value.answer(for: step), value.payload(for: step))
         }
     }
