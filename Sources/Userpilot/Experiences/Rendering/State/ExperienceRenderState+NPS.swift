@@ -22,8 +22,10 @@ extension ExperienceRenderState {
     /// The closing message for the chosen score.
     var completedData: CompletedData? { npsContent?.completed(forSelection: npsScore) }
 
+    /// A score counts only on the score stage it was drawn for; a tap landing later, such as on the scale still
+    /// sliding out, is ignored, as Android's `selectNPS` does.
     func selectNPSScore(_ score: Int) {
-        guard !isClosing, (1...11).contains(score) else { return }
+        guard !isClosing, npsStep == 0, (1...11).contains(score) else { return }
         npsScore = score
         // Stages: 0 score, 1 follow-up feedback, 2 thank-you.
         npsStep = 1

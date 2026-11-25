@@ -183,6 +183,37 @@ final class ExperienceRenderStateTests: XCTestCase {
         XCTAssertEqual(events.first?.eventPayload["follow_up_question_key"] as? String, "nps_followup")
     }
 
+    /// A score tap landing after the score stage, such as on the scale still sliding out, is ignored, as on Android.
+    func testNPSScoreTap_countsOnlyOnTheScoreStage() throws {
+        let nps = try scoreBasedNPS()
+        userpilot.experiencesPublisher.onGetActiveMobileContent = { .nps(content: nps) }
+        var published: [SDKEvent] = []
+        userpilot.experiencesPublisher.onPublishInternalSDKEvent = { published.append($0) }
+        let state = ExperienceRenderState(.nps(NPSViewModel(container: userpilot.container)))
+        state.start()
+
+        state.selectNPSScore(9)
+        state.selectNPSScore(2)
+        XCTAssertEqual(state.npsStep, 1)
+        XCTAssertEqual(state.npsScore, 9)
+
+        state.submitNPS()
+        state.selectNPSScore(2)
+        state.submitNPS()
+        XCTAssertEqual(state.npsStep, 2)
+        XCTAssertEqual(published.count, 1)
+        XCTAssertEqual(published.first?.eventPayload["score"] as? Int, 8)
+
+        // "Update score" returns to the score stage, where a tap counts again.
+        let revised = ExperienceRenderState(.nps(NPSViewModel(container: userpilot.container)))
+        revised.start()
+        revised.selectNPSScore(9)
+        revised.updateNPSScore()
+        revised.selectNPSScore(2)
+        XCTAssertEqual(revised.npsScore, 2)
+        XCTAssertEqual(revised.npsStep, 1)
+    }
+
     private func flow() throws -> FlowContent {
         try XCTUnwrap(MockContentFactory.makeFlowContentPayload().toJSONString()?.toFlowContent()?.flowContent)
     }
