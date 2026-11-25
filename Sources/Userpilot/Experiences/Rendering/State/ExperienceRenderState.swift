@@ -200,15 +200,16 @@ internal final class ExperienceRenderState: ObservableObject {
         close()
     }
 
-    /// The host app's close reports like the close button for flows (carousel, slideout and their Flow steps) and
-    /// list surveys; step surveys and NPS close silently. An SDK-driven close reports nothing.
+    /// The host app's close reports a dismissal like the close button, for flows (carousel, slideout and their Flow
+    /// steps), surveys and NPS. An SDK-driven close reports nothing.
     func cancel(manualClose: Bool) {
         guard !isClosing else { return }
         if manualClose {
             switch content {
             case .flow(let model): model.onDismissStep()
-            case .survey(let model) where model.surveyContent?.type == .list: model.onSurveyDismissed()
-            default: break
+            case .survey(let model): model.onSurveyDismissed()
+            case .nps(let model): model.onNPSDismissed()
+            case .thankYou: break
             }
         }
         close()
