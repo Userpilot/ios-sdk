@@ -72,7 +72,7 @@ internal extension UIImage {
 /// (a button inside a cell inside a table) routinely produce three stacked
 /// rects.
 private enum CaptureAnnotationStyle {
-    static let fill = CapturePillView.Palette.brand.withAlphaComponent(0.1)
-    static let stroke = CapturePillView.Palette.brand
+    static let fill = UPFloatingPill.Palette.brand.withAlphaComponent(0.1)
+    static let stroke = UPFloatingPill.Palette.brand
     static let lineWidth: CGFloat = 1
 }

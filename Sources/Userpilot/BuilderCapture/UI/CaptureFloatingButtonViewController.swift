@@ -8,11 +8,12 @@
 //  Positions capture controls while passing unrelated touches to the host.
 //
 
-import UIKit
+import SwiftUI
 
 // MARK: - CaptureFloatingButtonViewController
 
-/// Hosts the floating capture button.
+/// Hosts the floating capture pill and the capture message, both SwiftUI drawings in hosting controllers sized to
+/// their content. This controller owns their positions, the drag, the throw to an edge and the long press.
 internal final class CaptureFloatingButtonViewController: UIViewController {
 
     // MARK: Nested Types
@@ -27,10 +28,8 @@ internal final class CaptureFloatingButtonViewController: UIViewController {
         /// Below this projected travel a throw counts as a drop, and the button
         /// snaps straight to the nearer side instead of following a direction.
         static let flickThreshold: CGFloat = 500
-        static let messageFontSize: CGFloat = 13
-        static let messageCornerRadius: CGFloat = 8
         static let messageInset: CGFloat = 24
-        static let messageBottomInset: CGFloat = 32
+        static let messageBottomInset: CGFloat = 16
         static let messageVisibleDuration: TimeInterval = 2.5
         static let messageFadeDuration: TimeInterval = 0.25
     }
@@ -54,26 +53,19 @@ internal final class CaptureFloatingButtonViewController: UIViewController {
     private var appliedBounds: CGRect = .zero
 
     /// The widget. It owns its own appearance; this controller owns its position.
-    private lazy var pillView = CapturePillView(
-        onCapture: { [weak self] in self?.onCapture() },
+    private lazy var pillHost = UIHostingController(rootView: UPFloatingPill(
+        glyph: .capture,
+        primaryLabel: BuilderCaptureStrings.captureButtonAccessibilityLabel,
+        primaryHint: BuilderCaptureStrings.captureButtonAccessibilityHint,
+        closeLabel: BuilderCaptureStrings.exitAccessibilityLabel,
+        onPrimary: { [weak self] in self?.onCapture() },
         onClose: { [weak self] in self?.onExit() }
-    )
+    ))
 
-    /// Transient capture status shown to the operator.
-    private lazy var messageLabel: UILabel = {
-        let label = UILabel()
-        label.translatesAutoresizingMaskIntoConstraints = false
-        label.font = .systemFont(ofSize: Constants.messageFontSize, weight: .medium)
-        label.textColor = .white
-        label.textAlignment = .center
-        label.numberOfLines = 0
-        label.backgroundColor = UIColor.black.withAlphaComponent(0.8)
-        label.layer.cornerRadius = Constants.messageCornerRadius
-        label.clipsToBounds = true
-        label.alpha = 0
-        label.isUserInteractionEnabled = false
-        return label
-    }()
+    /// Transient capture status shown to the operator; it never takes a touch.
+    private lazy var messageHost = UIHostingController(rootView: CaptureToast(text: ""))
+
+    private var pillView: UIView { pillHost.view }
 
     // MARK: Initialization
 
@@ -108,8 +100,16 @@ internal final class CaptureFloatingButtonViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        view.addSubview(pillView)
-        view.addSubview(messageLabel)
+        for host in [pillHost, messageHost] as [UIViewController] {
+            addChild(host)
+            view.addSubview(host.view)
+            host.didMove(toParent: self)
+        }
+        pillHost.prepareAsSDKChild()
+        messageHost.prepareAsSDKChild()
+        pillView.bounds.size = pillHost.sizeThatFits(in: UPFloatingPill.size)
+        messageHost.view.alpha = 0
+        messageHost.view.isUserInteractionEnabled = false
 
         // On the pill rather than on either control, so the whole widget drags as
         // one piece no matter which part of it the finger lands on.
@@ -119,23 +119,11 @@ internal final class CaptureFloatingButtonViewController: UIViewController {
         pillView.addGestureRecognizer(
             UILongPressGestureRecognizer(target: self, action: #selector(buttonLongPressed))
         )
-
-        NSLayoutConstraint.activate([
-            messageLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            messageLabel.bottomAnchor.constraint(
-                equalTo: view.safeAreaLayoutGuide.bottomAnchor,
-                constant: -Constants.messageBottomInset),
-            messageLabel.leadingAnchor.constraint(
-                greaterThanOrEqualTo: view.leadingAnchor,
-                constant: Constants.messageInset),
-            messageLabel.trailingAnchor.constraint(
-                lessThanOrEqualTo: view.trailingAnchor,
-                constant: -Constants.messageInset)
-        ])
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        layoutMessage()
 
         // Re-apply the *fractional* dock position whenever the resting rect
         // changes shape (rotation, split-view resize, safe-area change), and only
@@ -161,18 +149,32 @@ internal final class CaptureFloatingButtonViewController: UIViewController {
 
     /// Briefly shows `text` to the operator, then fades it out.
     func showMessage(_ text: String) {
-        messageLabel.text = "  \(text)  "
-        messageLabel.layer.removeAllAnimations()
+        messageHost.rootView = CaptureToast(text: text)
+        layoutMessage()
+        messageHost.view.layer.removeAllAnimations()
 
         UIView.animate(withDuration: Constants.messageFadeDuration) { [weak self] in
-            self?.messageLabel.alpha = 1
+            self?.messageHost.view.alpha = 1
         } completion: { _ in
             UIView.animate(
                 withDuration: Constants.messageFadeDuration,
                 delay: Constants.messageVisibleDuration,
-                animations: { [weak self] in self?.messageLabel.alpha = 0 }
+                animations: { [weak self] in self?.messageHost.view.alpha = 0 }
             )
         }
+    }
+
+    /// Centres the message above the bottom safe area, sized to its text within the side insets.
+    private func layoutMessage() {
+        let maxWidth = max(0, view.bounds.width - Constants.messageInset * 2)
+        let size = messageHost.sizeThatFits(in: CGSize(width: maxWidth, height: view.bounds.height))
+        let width = min(size.width, maxWidth)
+        messageHost.view.frame = CGRect(
+            x: view.bounds.midX - width / 2,
+            y: view.bounds.maxY - view.safeAreaInsets.bottom - Constants.messageBottomInset - size.height,
+            width: width,
+            height: size.height
+        )
     }
 
     // MARK: Actions
@@ -212,8 +214,8 @@ internal final class CaptureFloatingButtonViewController: UIViewController {
     private var restingBounds: CGRect {
         let safe = view.bounds.inset(by: view.safeAreaInsets)
         return safe.insetBy(
-            dx: CapturePillView.size.width / 2 + Constants.edgeMargin,
-            dy: CapturePillView.size.height / 2 + Constants.edgeMargin
+            dx: pillView.bounds.width / 2 + Constants.edgeMargin,
+            dy: pillView.bounds.height / 2 + Constants.edgeMargin
         )
     }
 

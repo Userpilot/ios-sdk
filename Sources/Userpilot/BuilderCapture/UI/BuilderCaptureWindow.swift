@@ -30,6 +30,8 @@ internal final class BuilderCaptureWindow: UIWindow {
 
         self.rootViewController = rootViewController
         self.backgroundColor = .clear
+        // Capture UI follows the app's light or dark appearance.
+        self.overrideUserInterfaceStyle = hostWindow.overrideUserInterfaceStyle
         self.windowLevel = Self.windowLevel(for: owningInstance)
 
         // Claim the window for the owning instance's autocapture scope, so a tap

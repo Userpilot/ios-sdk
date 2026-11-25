@@ -49,7 +49,8 @@ internal final class CaptureUploadDialogs: CaptureDialogShowing {
             suggestedScreenName: suggestedScreenName,
             completion: completion
         )
-        presenter.present(confirmation, animated: true)
+        // The sheet slides its own card in, over a transparent full-screen presentation.
+        presenter.present(confirmation, animated: false)
     }
 
     func showProgress(from presenter: UIViewController?) {

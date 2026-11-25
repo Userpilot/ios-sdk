@@ -12,7 +12,7 @@ import Foundation
 
 internal enum BuilderCaptureStrings {
     // MARK: Capture controls
-    static let captureButtonAccessibilityLabel = "Userpilot capture screen"
+    static let captureButtonAccessibilityLabel = "Capture this screen for Userpilot"
     static let captureButtonAccessibilityHint = "Double tap to capture. Long press to exit capture mode."
     static let exitAccessibilityLabel = "Exit Userpilot capture mode"
 
@@ -25,10 +25,13 @@ internal enum BuilderCaptureStrings {
     static let targetableSummaryFormat = "%d targetable elements found, outlined above."
     static let noTargetsWarning = """
         Warning: no targetable elements were found on this screen. \
-        Tooltips authored against this capture will not be able to \
-        resolve a target. Set an accessibility identifier on the views \
-        you want to target, or apply .userpilotTarget(_:) in SwiftUI.
+        Tooltips authored against this capture can't find a target.
         """
+
+    /// The line under the preview: how many elements are targetable, or the warning when none is.
+    static func targetableSummary(count: Int) -> String {
+        count > 0 ? String(format: targetableSummaryFormat, count) : noTargetsWarning
+    }
 
     // MARK: Upload progress
     static let uploadingTitle = "Uploading screenshot"
