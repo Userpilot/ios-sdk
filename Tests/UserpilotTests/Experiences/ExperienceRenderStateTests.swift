@@ -144,7 +144,8 @@ final class ExperienceRenderStateTests: XCTestCase {
         XCTAssertEqual(published.count, 6)
     }
 
-    func testSlideoutCompletionEventPrecedesReleaseButFollowsNativeRemoval() throws {
+    /// The outcome goes out at the tap, before the card starts closing; the release follows native removal.
+    func testSlideoutCompletionEventIsReportedAtTheTap_beforeNativeRemoval() throws {
         let original = try flow()
         let slideout = FlowContent(id: original.id, type: .slideout, steps: original.steps,
                                    mobileTheme: original.mobileTheme, screens: [], screenType: .all, localeCode: "en")
@@ -157,10 +158,10 @@ final class ExperienceRenderStateTests: XCTestCase {
         userpilot.experiencesPublisher.onExperienceDidFinishDismissing = { calls.append("removed") }
         state.start()
         state.flowAction()
-        XCTAssertTrue(calls.isEmpty)
-        try XCTUnwrap(nativeCompletion)()
         XCTAssertEqual(calls, [SDKEventsName.flowExperienceStepCompleted.rawValue,
-                               SDKEventsName.flowExperienceCompleted.rawValue, "removed"])
+                               SDKEventsName.flowExperienceCompleted.rawValue])
+        try XCTUnwrap(nativeCompletion)()
+        XCTAssertEqual(calls.last, "removed")
     }
 
     func testNPSCloseSubmitsScoreButDoesNotSubmitUnsentFeedback() throws {

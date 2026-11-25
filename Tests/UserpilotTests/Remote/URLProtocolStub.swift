@@ -36,6 +36,9 @@ final class URLProtocolStub: URLProtocol {
     private var isStopped = false
     private var didRespond = false
 
+    /// Requests seen by the stub, with their bodies read from `httpBodyStream`, in arrival order.
+    static var requests: [(request: URLRequest, body: Data)] = []
+
     // MARK: - URLProtocol Overrides
 
     /// Indicates whether this protocol can handle the given request.
@@ -66,6 +69,7 @@ final class URLProtocolStub: URLProtocol {
 
     private func respond() {
         guard let client = client else { return }
+        URLProtocolStub.requests.append((request, URLProtocolStub.body(of: request)))
 
         if let response = URLProtocolStub.response {
             if let urlResponse = response.response {
@@ -99,6 +103,23 @@ final class URLProtocolStub: URLProtocol {
         response = nil
         responseDelay = 0
         lock.withLock { stopped = 0 }
+        requests = []
+    }
+
+    /// URLSession hands protocols the body as a stream, not `httpBody`.
+    private static func body(of request: URLRequest) -> Data {
+        if let body = request.httpBody { return body }
+        guard let stream = request.httpBodyStream else { return Data() }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        while stream.hasBytesAvailable {
+            let read = stream.read(&buffer, maxLength: buffer.count)
+            guard read > 0 else { break }
+            data.append(buffer, count: read)
+        }
+        return data
     }
 }
 

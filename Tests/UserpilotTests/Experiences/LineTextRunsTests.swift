@@ -28,7 +28,7 @@ final class LineTextRunsTests: XCTestCase {
             XCTAssertEqual(run.color, theme.titleTextColor)
         }
         let unleveled = try XCTUnwrap(line(type: "heading", [text("Title")]).textRuns(style: style).first)
-        XCTAssertEqual(unleveled.size, CGFloat(ThemeHandler.DefaultValues.headerTextSize))
+        XCTAssertEqual(unleveled.size, CGFloat(Constants.Theme.headerTextSize))
     }
 
     func testHeadingIgnoresParagraphMarksButKeepsLinks() throws {

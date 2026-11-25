@@ -18,7 +18,12 @@ internal struct UPExperienceProgress: View {
 
     var body: some View {
         Group {
-            if style.dots {
+            if style.counter {
+                Text(verbatim: "\(min(current + 1, count)) of \(count)")
+                    .experienceFont(style.fontName, size: UPExperienceLayout.progressCounterSize, bold: false)
+                    .foregroundColor(Color(style.progressColor))
+                    .frame(maxWidth: .infinity, minHeight: 20)
+            } else if style.dots {
                 // Dots fill up to and including the current step; the rest fade to 20%.
                 HStack(spacing: UPExperienceLayout.dotSpacing) {
                     ForEach(0..<max(0, count), id: \.self) { index in

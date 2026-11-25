@@ -29,21 +29,21 @@ internal extension Line {
             guard let text = content.text else { return nil }
             let marks = content.marks ?? []
             // A link mark makes the whole span a link; a bad href leaves plain text.
-            let link = marks.first { $0.type == ThemeHandler.StyleName.textLink }?
+            let link = marks.first { $0.type == Constants.Theme.textLink }?
                 .attrs?.href.flatMap(URL.init(string:))
             if type == .heading {
                 return UPTextRun(
                     text: text,
-                    size: CGFloat(attrs?.level?.fontSize() ?? ThemeHandler.DefaultValues.headerTextSize),
+                    size: CGFloat(attrs?.level?.fontSize() ?? Constants.Theme.headerTextSize),
                     bold: true, italic: false,
                     color: link == nil ? style.title : .blue, link: link)
             }
-            let attrs = marks.first { $0.type == ThemeHandler.StyleName.textStyle }?.attrs
+            let attrs = marks.first { $0.type == Constants.Theme.textStyle }?.attrs
             return UPTextRun(
                 text: text,
-                size: attrs?.fontSize?.toFontSize ?? CGFloat(ThemeHandler.DefaultValues.normalTextSize),
-                bold: marks.contains { $0.type == ThemeHandler.StyleName.textBold },
-                italic: marks.contains { $0.type == ThemeHandler.StyleName.textItalic },
+                size: attrs?.fontSize?.toFontSize ?? CGFloat(Constants.Theme.normalTextSize),
+                bold: marks.contains { $0.type == Constants.Theme.textBold },
+                italic: marks.contains { $0.type == Constants.Theme.textItalic },
                 color: link == nil ? attrs?.color?.color ?? style.text : .blue, link: link)
         }
     }
@@ -61,7 +61,7 @@ internal extension Line {
     /// aspect. Without `actual_size`, a backend fault, the image is taken as 300 × 300. The result is then
     /// shrunk to fit.
     func imageSize(fitting width: CGFloat) -> CGSize {
-        let fallback = ThemeHandler.DefaultValues.imageSize
+        let fallback = Constants.Theme.imageSize
         let natural = attrs?.naturalSize ?? CGSize(width: fallback, height: fallback)
         let size: CGSize
         switch (attrs?.style?.width?.cssLength(percentOf: width), attrs?.style?.height?.cssLength(percentOf: nil)) {
@@ -123,5 +123,38 @@ internal extension Array where Element == UPTextRun {
             string.append(NSAttributedString(string: run.text, attributes: attributes))
         }
         return string
+    }
+}
+
+// MARK: - Button lines
+
+internal extension Line {
+    /// A button line's label, as authored.
+    var buttonLabel: String { content?.first?.text ?? "" }
+
+    /// The authored label size, or the body size.
+    var buttonFontSize: CGFloat {
+        content?.first?.marks?.first { $0.type == Constants.Theme.textStyle }?
+            .attrs?.fontSize?.toFontSize ?? CGFloat(Constants.Theme.normalTextSize)
+    }
+
+    var isButtonBold: Bool { content?.first?.marks?.contains { $0.type == Constants.Theme.textBold } == true }
+
+    var isButtonItalic: Bool { content?.first?.marks?.contains { $0.type == Constants.Theme.textItalic } == true }
+
+    var buttonTextAlignment: TextAlignment {
+        switch buttonAlignment {
+        case .left: return .leading
+        case .right: return .trailing
+        default: return .center
+        }
+    }
+
+    var buttonFrameAlignment: Alignment {
+        switch buttonAlignment {
+        case .left: return .leading
+        case .right: return .trailing
+        default: return .center
+        }
     }
 }

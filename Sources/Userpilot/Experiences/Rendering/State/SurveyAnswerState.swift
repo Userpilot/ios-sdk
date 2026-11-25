@@ -24,7 +24,7 @@ internal struct SurveyAnswerState {
         guard step.isRequired == true else { return true }
         switch step.type {
         case .likert: return rating != nil
-        case .multipleChoice: return !selectedChoices.isEmpty
+        case .multipleChoice: return !choiceIDs(for: step, includeOtherText: false).isEmpty
         case .openText: return !text.isEmpty
         case .singleInput:
             // A complete dd/MM/yyyy date is 10 characters.
@@ -42,7 +42,7 @@ internal struct SurveyAnswerState {
             let values = choiceIDs(for: step, includeOtherText: false)
             guard !values.isEmpty else { return nil }
             if step.metadata?.isMultiSelect == true { return values }
-            return values.first ?? nil
+            return values.first
         case .openText, .singleInput:
             // The native phone widget includes its country prefix even for an optional blank answer.
             if step.type == .singleInput, step.metadata?.inputType == .phone { return countryCode + text }
@@ -85,15 +85,17 @@ internal struct SurveyAnswerState {
         }
     }
 
-    private func choiceIDs(for step: SurveyStep, includeOtherText: Bool) -> [String?] {
+    /// The selected choices' IDs in authored order. A choice without an ID is left out, so no null or invented
+    /// answer identity is submitted.
+    private func choiceIDs(for step: SurveyStep, includeOtherText: Bool) -> [String] {
         let choices = step.metadata?.choices ?? []
-        return selectedChoices.sorted().compactMap { index -> String?? in
+        return selectedChoices.sorted().compactMap { index -> String? in
             // "Other" is the extra index right after the authored choices.
             if index == choices.count, step.metadata?.otherChoice?.enabled == true {
-                return ThemeHandler.DefaultValues.surveyOtherChoice + (includeOtherText ? otherText : "")
+                return Constants.Theme.surveyOtherChoice + (includeOtherText ? otherText : "")
             }
             guard choices.indices.contains(index) else { return nil }
-            return .some(choices[index].id)
+            return choices[index].id
         }
     }
 }

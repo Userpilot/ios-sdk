@@ -49,6 +49,8 @@ internal enum UPExperienceLayout {
     static let dotSize: CGFloat = 6
     static let dotSpacing: CGFloat = 6
     static let progressBarHeight: CGFloat = 5
+    /// The Flow progress counter's text ("2 of 3").
+    static let progressCounterSize: CGFloat = 12
     static let progressInactiveOpacity: CGFloat = 0.2
     /// Placeholder text, and field borders and unchosen marks: the text color at these opacities.
     static let placeholderOpacity: CGFloat = 0.8

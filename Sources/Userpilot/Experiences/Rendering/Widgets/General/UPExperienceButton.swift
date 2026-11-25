@@ -35,7 +35,7 @@ internal struct UPExperienceButton: View {
         }
         .buttonStyle(UPExperienceButtonStyle(
             background: secondary ? .clear : style.primary, radius: style.buttonRadius,
-            borderColor: secondary ? ThemeHandler.DefaultValues.grayColor : style.border,
+            borderColor: secondary ? Constants.Theme.grayColor : style.border,
             borderWidth: secondary ? 1 : style.borderWidth,
             enabled: enabled, alignment: alignment))
         .disabled(!enabled)

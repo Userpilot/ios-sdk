@@ -59,11 +59,9 @@ internal struct UPExperienceSections: View {
             }
         case .button:
             UPExperienceButton(
-                title: line.content?.first?.text ?? "", fontSize: buttonFontSize(line),
-                bold: line.content?.first?.marks?.contains { $0.type == "bold" } == true,
-                italic: line.content?.first?.marks?.contains { $0.type == "italic" } == true,
-                textAlignment: buttonTextAlignment(line),
-                alignment: buttonAlignment(line), action: action)
+                title: line.buttonLabel, fontSize: line.buttonFontSize, bold: line.isButtonBold,
+                italic: line.isButtonItalic, textAlignment: line.buttonTextAlignment,
+                alignment: line.buttonFrameAlignment, action: action)
         }
     }
 
@@ -81,27 +79,6 @@ internal struct UPExperienceSections: View {
                 size: size, stretches: line.attrs?.style?.objectFit == "fill",
                 fills: line.attrs?.style?.objectFit == "cover", picture: line.pictureSize(in: size),
                 radius: line.attrs?.imageRadius ?? 0, alt: line.attrs?.alt ?? "")
-        }
-    }
-
-    private func buttonFontSize(_ line: Line) -> CGFloat {
-        line.content?.first?.marks?.first { $0.type == ThemeHandler.StyleName.textStyle }?
-            .attrs?.fontSize?.toFontSize ?? CGFloat(ThemeHandler.DefaultValues.normalTextSize)
-    }
-
-    private func buttonTextAlignment(_ line: Line) -> TextAlignment {
-        switch line.buttonAlignment {
-        case .left: return .leading
-        case .right: return .trailing
-        default: return .center
-        }
-    }
-
-    private func buttonAlignment(_ line: Line) -> Alignment {
-        switch line.buttonAlignment {
-        case .left: return .leading
-        case .right: return .trailing
-        default: return .center
         }
     }
 }

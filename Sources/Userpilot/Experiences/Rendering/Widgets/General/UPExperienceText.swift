@@ -16,7 +16,7 @@ internal struct UPExperienceText: View {
     let text: String
     /// The style's text color unless given, such as a heading's title color.
     var color: UIColor?
-    var size: CGFloat = CGFloat(ThemeHandler.DefaultValues.normalTextSize)
+    var size: CGFloat = CGFloat(Constants.Theme.normalTextSize)
     var bold = false
     var alignment: TextAlignment = .leading
     /// Appended in its own color, such as the red asterisk after a required question.

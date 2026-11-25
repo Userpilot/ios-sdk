@@ -41,6 +41,9 @@ internal enum AutoCaptureSwizzler {
     /// Flag to track if UIApplication.sendAction swizzling has been performed
     private static let didSwizzleApplicationSendAction = AtomicReference(false)
 
+    /// Closure-based UIButton actions use UIControl's UIAction overload, not UIApplication's selector hook.
+    private static let didSwizzleControlUIAction = AtomicReference(false)
+
     /// Flag to track if text field notifications have been registered
     private static let didRegisterTextFieldNotifications = AtomicReference(false)
 
@@ -49,6 +52,9 @@ internal enum AutoCaptureSwizzler {
 
     /// Flag to track if UIPickerView delegate swizzling has been performed
     private static let didSwizzlePickerViewDelegate = AtomicReference(false)
+
+    /// Flag to track if the SwiftUI title-scan `viewDidAppear` swizzle has been performed
+    private static let didSwizzleSwiftUIScanScheduling = AtomicReference(false)
 
     // MARK: - Screen Tracking Methods
 
@@ -111,10 +117,33 @@ internal enum AutoCaptureSwizzler {
         UIApplication.swizzleSendAction()
     }
 
+    /// Installs the separate UIAction entry point once; selector dispatch stays on UIApplication.
+    static func swizzleControlUIAction() {
+        guard #available(iOS 14.0, *), !didSwizzleControlUIAction.getAndSet(true) else { return }
+        Swizzler.swapInstanceMethods(
+            on: UIControl.self,
+            original: #selector(UIControl.sendAction(_:)),
+            swizzled: #selector(UIControl.userpilot__sendUIAction(_:))
+        )
+    }
+
     /// Swizzles UIPickerView.setDelegate(_:) to capture row selections via delegate hooking
     static func swizzlePickerViewDelegate() {
         guard !didSwizzlePickerViewDelegate.getAndSet(true) else { return }
         UIPickerView.swizzleSetDelegate()
+    }
+
+    /// Swizzles `UIViewController.viewDidAppear(_:)` to schedule a SwiftUI title-capture
+    /// rescan when a screen appears. `viewDidAppear` (not `viewWillAppear`) is required:
+    /// the views must already be in the window for the reflection/display-list scan.
+    /// Installed only when SwiftUI title capture is enabled (see the coordinator).
+    static func swizzleSwiftUIScanScheduling() {
+        guard !didSwizzleSwiftUIScanScheduling.getAndSet(true) else { return }
+        Swizzler.swapInstanceMethods(
+            on: UIViewController.self,
+            original: #selector(UIViewController.viewDidAppear(_:)),
+            swizzled: #selector(UIViewController.userpilot__viewDidAppear_swiftUIScan(_:))
+        )
     }
 
     /// Registers notification for UITextField text changes (debounced per field via `InteractionEventCache`).

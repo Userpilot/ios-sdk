@@ -159,18 +159,16 @@ internal final class ExperienceRenderState: ObservableObject {
     func flowAction() {
         guard !isClosing, case .flow(let model) = content,
             let flow = model.flowContent,
-            flow.steps[safe: model.currentStep]?.buttonAction != nil
+            let action = flow.steps[safe: model.currentStep]?.buttonAction
         else { return }
         // A carousel button moves to the next page; on the last page it completes the flow.
         if flow.type == .carousel, model.currentStep < flow.steps.count - 1 {
             selectFlowStep(model.currentStep + 1)
-        } else if flow.type == .slideout {
-            // A slideout reports completion once the card has gone, then opens its deep link.
-            close(beforeCompletion: { [weak model] in model?.onExperienceCompleted() },
-                  afterDismiss: { [weak model] in model?.onDeepLinkTriggered() })
         } else {
-            model.onExperienceCompleted()
-            close { [weak model] in model?.onDeepLinkTriggered() }
+            // The outcome goes out at the tap, before the card starts closing. The publisher opens a recorded
+            // link once the card has gone.
+            model.onExperienceCompleted(action)
+            close()
         }
     }
 
@@ -191,12 +189,7 @@ internal final class ExperienceRenderState: ObservableObject {
     func userClose() {
         guard !isClosing else { return }
         switch content {
-        case .flow(let model):
-            if model.flowContent?.type == .slideout {
-                close(beforeCompletion: { [weak model] in model?.onDismissStep() })
-                return
-            }
-            model.onDismissStep()
+        case .flow(let model): model.onDismissStep()
         case .survey(let model): model.onSurveyDismissed()
         // Closing on the score stage is a dismissal; on the feedback stage the chosen score is still sent.
         case .nps(let model):
@@ -207,12 +200,13 @@ internal final class ExperienceRenderState: ObservableObject {
         close()
     }
 
-    /// Programmatic cancellation preserves legacy manual-close analytics behavior for fullscreen flows/lists.
+    /// The host app's close reports like the close button for flows (carousel, slideout and their Flow steps) and
+    /// list surveys; step surveys and NPS close silently. An SDK-driven close reports nothing.
     func cancel(manualClose: Bool) {
         guard !isClosing else { return }
         if manualClose {
             switch content {
-            case .flow(let model) where model.flowContent?.type == .carousel: model.onDismissStep()
+            case .flow(let model): model.onDismissStep()
             case .survey(let model) where model.surveyContent?.type == .list: model.onSurveyDismissed()
             default: break
             }
@@ -227,15 +221,13 @@ internal final class ExperienceRenderState: ObservableObject {
     }
 
     /// Analytics and continuation are settled only from the native dismissal completion.
-    func close(continueSurvey: Bool = false, beforeCompletion: (() -> Void)? = nil,
-               afterDismiss: (() -> Void)? = nil) {
+    func close(continueSurvey: Bool = false, afterDismiss: (() -> Void)? = nil) {
         guard !isClosing else { return }
         isClosing = true
         // Redraw once so every control is disabled during the exit animation.
         refresh()
         dismiss? { [weak self] in
             guard let self else { return }
-            beforeCompletion?()
             switch self.content {
             case .flow(let model): model.onExperienceDismissalCompleted()
             case .survey(let model):

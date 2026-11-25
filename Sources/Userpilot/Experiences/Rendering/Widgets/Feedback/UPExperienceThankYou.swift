@@ -27,7 +27,7 @@ internal struct UPExperienceThankYou: View {
                 if region == .content {
                     UPExperienceText(
                         text: step.question ?? "",
-                        size: CGFloat(ThemeHandler.DefaultValues.surveyTitleTextSize), bold: true)
+                        size: CGFloat(Constants.Theme.surveyTitleTextSize), bold: true)
                     UPExperienceText(text: step.subheader ?? "")
                 }
                 if region == .footer {

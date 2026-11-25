@@ -19,21 +19,60 @@ internal struct Event {
     let type: EventType
 
     /// Event metadata.
-    var properties: Payload = nil
+    let properties: Payload
 
     /// Company metadata.
-    var company: Payload = nil
+    let company: Payload
 
     /// Screen metadata used by auto-capture.
-    var screen: Payload = nil
+    let screen: Payload
 
     /// Auto-capture interaction category sent as `InteractionEventName`.
-    var interactionEventName: String?
+    let interactionEventName: String?
 
-    /// Queue-only reload metadata for SDK-generated screens; nil for app screen events.
+    /// Queue-only screen intent: nil for app navigation, false for an SDK-generated
+    /// non-fake screen, and true for a fake reload. Excluded from offline encoding.
     var isFakeReload: Bool?
 
-    // MARK: - EventType helpers
+    /// In-memory visit correlation for opt-in native screens. Never encoded or sent to the backend.
+    var screenVisitID: UUID?
+
+    init(
+        type: EventType,
+        properties: Payload = nil,
+        company: Payload = nil,
+        screen: Payload = nil,
+        interactionEventName: String? = nil,
+        isFakeReload: Bool? = nil
+    ) {
+        self.type = type
+        self.properties = properties
+        self.company = company
+        self.screen = screen
+        self.interactionEventName = interactionEventName
+        self.isFakeReload = isFakeReload
+    }
+}
+
+// MARK: - EventType helpers
+
+extension Event {
+    /// Uses only captured native SwiftUI metadata; manual, wrapper and missing-class events fall back.
+    var nativeSwiftUIScreenClass: String? {
+        guard isScreenEvent,
+              properties?[Constants.AutoCapture.source] as? String == Constants.AutoCapture.autoCaptureSourceValue,
+              properties?[Constants.AutoCapture.uiFramework] as? String == Userpilot.AppFramework.SwiftUI.rawValue,
+              let screenClass = properties?[Constants.AutoCapture.screenClass] as? String,
+              !screenClass.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return screenClass
+    }
+
+    /// Internal identity only. Length-prefixing keeps names and generic class strings unambiguous.
+    func screenIdentityKey(classAware: Bool) -> String? {
+        guard let title = screenTitle else { return nil }
+        guard classAware, let screenClass = nativeSwiftUIScreenClass else { return title }
+        return "native-swiftui:\(title.utf8.count):\(title)\(screenClass.utf8.count):\(screenClass)"
+    }
 
     var isIdentifyEvent: Bool {
         return type.isIdentifyEvent
@@ -64,21 +103,14 @@ internal struct Event {
     }
 
     var userpilotAnalytic: UserpilotAnalytic {
-        switch type {
-        case .identify:
-            return .identify
-        case .screen:
-            return .screen
-        case .event, .autoCaptureEvent:
-            return .event
-        }
+        return type.userpilotAnalytic
     }
 }
 
 // MARK: - Codable Conformance
 
 extension Event: Codable {
-    enum CodingKeys: String, CodingKey {
+    private enum CodingKeys: String, CodingKey {
         case type
         case properties
         case company
@@ -111,6 +143,8 @@ extension Event: Codable {
             String.self, forKey: .interactionEventName)
     }
 }
+
+// MARK: - Throttling
 
 extension Event {
     /**
@@ -171,7 +205,11 @@ extension Event {
         if let number = value as? NSNumber { return number.stringValue }
         return String(describing: value)
     }
+}
 
+// MARK: - Payload construction
+
+extension Event {
     func toUser() -> User {
         return User(userId: userId ?? "",
                     properties: properties ?? [:],
@@ -194,24 +232,5 @@ extension Event {
             ? interactionEventName : eventTitle
         if let screen { payload[Constants.Analytics.screenProperty] = screen }
         return payload
-    }
-}
-
-private extension KeyedEncodingContainer {
-    /// Offline payloads must first pass Foundation's JSON validation and numeric bridging.
-    /// Encoding AnyCodable directly would silently turn unsupported values into null instead of rejecting the event.
-    mutating func encodePayloadIfPresent(_ payload: Payload, forKey key: Key) throws {
-        guard let payload else { return }
-        // Foundation raises an Objective-C exception for non-JSON objects/nonfinite numbers.
-        // Reject them as a Swift encoding error so the existing offline error handling can recover.
-        guard JSONSerialization.isValidJSONObject(payload) else {
-            throw EncodingError.invalidValue(payload, .init(
-                codingPath: codingPath + [key],
-                debugDescription: "Event payload must contain valid JSON values"
-            ))
-        }
-        let data = try JSONSerialization.data(withJSONObject: payload, options: [])
-        guard let normalized = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
-        try encode(normalized.mapValues { AnyCodable($0) }, forKey: key)
     }
 }

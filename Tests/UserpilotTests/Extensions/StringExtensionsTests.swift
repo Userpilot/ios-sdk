@@ -48,8 +48,8 @@ final class StringExtensionsTests: XCTestCase {
     func testValidationAndParsingHelpers() {
         XCTAssertEqual("16px".toFontSize, 16)
         XCTAssertEqual("24".toFontSize, 24)
-        XCTAssertEqual("bad-value".toFontSize, CGFloat(ThemeHandler.DefaultValues.normalTextSize))
-        XCTAssertEqual("".toFontSize, CGFloat(ThemeHandler.DefaultValues.normalTextSize))
+        XCTAssertEqual("bad-value".toFontSize, CGFloat(Constants.Theme.normalTextSize))
+        XCTAssertEqual("".toFontSize, CGFloat(Constants.Theme.normalTextSize))
         XCTAssertEqual("https://example.com/image.png".getImageNameWithoutExtension(), "image")
         XCTAssertEqual(
             "https://example.com/assets/image.name.png?size=large".getImageNameWithoutExtension(),

@@ -14,10 +14,10 @@ import XCTest
 extension ExperiencesPublisherTests {
     func testContentReadsKeepCurrentContentUntilDismissal() throws {
         let renderer = try presentFlow()
-        XCTAssertEqual(publisher.getActiveMobileContent(rendererID: renderer)?.experienceId(), 77)
-        XCTAssertEqual(publisher.getActiveMobileContent(rendererID: renderer)?.experienceId(), 77)
-        XCTAssertNil(publisher.getActiveMobileContent(rendererID: UUID()))
-        XCTAssertNil(publisher.getActiveMobileContent(rendererID: nil))
+        XCTAssertEqual(publisher.getActiveExperience(rendererID: renderer)?.experienceId(), 77)
+        XCTAssertEqual(publisher.getActiveExperience(rendererID: renderer)?.experienceId(), 77)
+        XCTAssertNil(publisher.getActiveExperience(rendererID: UUID()))
+        XCTAssertNil(publisher.getActiveExperience(rendererID: nil))
     }
 
     func testCloseEventWaitsForFinalDismissalBeforeRequestingReload() throws {
@@ -44,9 +44,9 @@ extension ExperiencesPublisherTests {
     func testUncorrelatedCallbacksCannotReleaseOrPublishForCurrentRenderer() throws {
         let renderer = try presentFlow()
         publishedEvents.removeAll()
-        publisher.publishInternalSDKEvent(MockSDKEvent())
-        publisher.publishInternalSDKEvent(MockSDKEvent(), rendererID: UUID())
-        publisher.experienceDidFinishDismissing()
+        publisher.publishInternalSDKEvent(FlowExperienceActionEvent.seen(flowId: 77), rendererID: nil)
+        publisher.publishInternalSDKEvent(FlowExperienceActionEvent.seen(flowId: 77), rendererID: UUID())
+        publisher.experienceDidFinishDismissing(rendererID: nil)
         publisher.experienceDidFinishDismissing(rendererID: UUID())
         settle()
         XCTAssertEqual(publisher.activeRendererID, renderer)
@@ -56,9 +56,9 @@ extension ExperiencesPublisherTests {
     func testMatchingRendererForwardsAnalytics() throws {
         let renderer = try presentFlow()
         publishedEvents.removeAll()
-        publisher.publishInternalSDKEvent(MockSDKEvent(eventName: "test-event"), rendererID: renderer)
+        publisher.publishInternalSDKEvent(FlowExperienceActionEvent.seen(flowId: 77), rendererID: renderer)
         publisher.mockWaitForQueue()
-        XCTAssertEqual(publishedEvents.map(\.eventName), ["test-event"])
+        XCTAssertEqual(publishedEvents.map(\.eventName), ["seen_mobile_content"])
     }
 
     func testDeepLinkCloseDoesNotRequestReload() throws {
@@ -69,12 +69,55 @@ extension ExperiencesPublisherTests {
         XCTAssertEqual(reloadCount, 0)
     }
 
+    /// The fake reload carries no content: the Flow was recorded as seen when it showed.
+    func testAShownFlowIsRecordedAsSeen_andItsDismissalReloadRecordsNothingMore() throws {
+        var seen: [(type: ExperienceType, id: Int)] = []
+        userpilot.analyticsPublisher.onExperiencePublished = { seen.append(($0, $1)) }
+        let renderer = try presentFlow()
+        XCTAssertEqual(seen.map(\.id), [77])
+        XCTAssertEqual(seen.first?.type, .flow)
+        publisher.publishInternalSDKEvent(
+            FlowExperienceActionEvent.dismissed(flowId: 77, stepId: 3), rendererID: renderer
+        )
+        publisher.mockWaitForQueue()
+        XCTAssertEqual(reloadCount, 0)
+        publisher.experienceDidFinishDismissing(rendererID: renderer)
+        settle()
+        XCTAssertEqual(reloadCount, 1)
+        XCTAssertEqual(seen.map(\.id), [77])
+    }
+
+    func testNeitherAnNPSNorAPreview_isRecordedAsSeen() throws {
+        var seenIds: [Int] = []
+        userpilot.analyticsPublisher.onExperiencePublished = { seenIds.append($1) }
+        receiveScreen(MockContentFactory.makeNPSContentPayload())
+        try presentScheduled()
+        publisher.experienceDidFinishDismissing(rendererID: publisher.activeRendererID)
+        settle()
+        _ = try presentPreview()
+        XCTAssertEqual(seenIds, [])
+    }
+
+    func testSeenEventsRecordNothing_theShowAlreadyRecordedTheFlow() throws {
+        var seenIds: [Int] = []
+        userpilot.analyticsPublisher.onExperiencePublished = { type, id in
+            XCTAssertEqual(type, .flow)
+            seenIds.append(id)
+        }
+        let renderer = try presentFlow()
+        publisher.publishInternalSDKEvent(FlowExperienceActionEvent.seen(flowId: 77), rendererID: renderer)
+        publisher.publishInternalSDKEvent(
+            FlowExperienceStepActionEvent.seen(flowId: 77, stepId: 3), rendererID: renderer
+        )
+        publisher.mockWaitForQueue()
+        XCTAssertEqual(seenIds, [77])
+    }
+
     func testNPSCloseDoesNotRequestReload() throws {
         receiveScreen(MockContentFactory.makeNPSContentPayload())
         try presentScheduled()
         let renderer = try XCTUnwrap(publisher.activeRendererID)
-        let close = MockSDKEvent(eventName: "dismiss_nps")
-        close.isCloseNPSEvent = true
+        let close = NPSExperienceActionEvent.dismissed
         publisher.publishInternalSDKEvent(close, rendererID: renderer)
         publisher.mockWaitForQueue()
         publisher.experienceDidFinishDismissing(rendererID: renderer)
@@ -105,8 +148,8 @@ extension ExperiencesPublisherTests {
         publishedEvents.removeAll()
         publisher.logout()
         XCTAssertNil(publisher.activeRendererID)
-        XCTAssertNil(publisher.getActiveMobileContent(rendererID: renderer))
-        publisher.publishInternalSDKEvent(MockSDKEvent(), rendererID: renderer)
+        XCTAssertNil(publisher.getActiveExperience(rendererID: renderer))
+        publisher.publishInternalSDKEvent(FlowExperienceActionEvent.seen(flowId: 77), rendererID: renderer)
         settle()
         XCTAssertTrue(publishedEvents.isEmpty)
         XCTAssertEqual(reloadCount, 0)
@@ -127,7 +170,7 @@ extension ExperiencesPublisherTests {
         let current = try presentFlow()
         XCTAssertNotEqual(old, current)
         publisher.experienceDidFinishDismissing(rendererID: old)
-        publisher.publishInternalSDKEvent(MockSDKEvent(), rendererID: old)
+        publisher.publishInternalSDKEvent(FlowExperienceActionEvent.seen(flowId: 77), rendererID: old)
         settle()
         XCTAssertEqual(publisher.activeRendererID, current)
     }
@@ -137,22 +180,37 @@ extension ExperiencesPublisherTests {
         try presentScheduled()
         publisher.experienceDidFinishDismissing(rendererID: publisher.activeRendererID)
         settle()
+        publisher.updateScreen("Home")
+        publisher.updateScreen(Event(type: .screen("Home"), isFakeReload: true))
+        publisher.mockWaitForQueue()
         receiveScreen(MockContentFactory.makeNPSContentPayload())
         XCTAssertFalse(displayDelay.hasAction)
         XCTAssertNil(publisher.activeRendererID)
     }
 
-    func testNPSBecomesEligibleOnNewScreenVisit() throws {
+    func testNPSBecomesEligibleWhenReturningToPreviousScreen() throws {
         receiveScreen(MockContentFactory.makeNPSContentPayload())
         try presentScheduled()
+        let firstVisitRenderer = try XCTUnwrap(publisher.activeRendererID)
         publisher.experienceDidFinishDismissing(rendererID: publisher.activeRendererID)
         settle()
         publisher.updateScreen("Next")
         publisher.mockWaitForQueue()
+        receiveScreen(MockContentFactory.makeNPSContentPayload(), screen: "Next")
+        try presentScheduled()
+        publisher.experienceDidFinishDismissing(rendererID: publisher.activeRendererID)
+        settle()
         publisher.updateScreen("Home")
         publisher.mockWaitForQueue()
         receiveScreen(MockContentFactory.makeNPSContentPayload())
         XCTAssertTrue(displayDelay.hasAction)
+        try presentScheduled()
+        XCTAssertNotEqual(publisher.activeRendererID, firstVisitRenderer)
+        publisher.experienceDidFinishDismissing(rendererID: publisher.activeRendererID)
+        settle()
+        receiveScreen(MockContentFactory.makeNPSContentPayload())
+        XCTAssertFalse(displayDelay.hasAction)
+        XCTAssertNil(publisher.activeRendererID)
     }
 
     func testLogoutResetsNPSSuppression() throws {
@@ -220,8 +278,23 @@ extension ExperiencesPublisherTests {
         let renderer = try presentPreview()
         XCTAssertTrue(userpilot.analyticsPublisher.requests.isEmpty)
         publishedEvents.removeAll()
-        publisher.publishInternalSDKEvent(MockSDKEvent(), rendererID: renderer)
+        publisher.publishInternalSDKEvent(FlowExperienceActionEvent.seen(flowId: 77), rendererID: renderer)
         publisher.mockWaitForQueue()
+        XCTAssertTrue(publishedEvents.isEmpty)
+    }
+
+    func testPreviewEventIsRecordedInTheDebuggerWithoutAnswers() throws {
+        userpilot.debugEventStore.start()
+        let renderer = try presentPreview()
+        let submitted = NPSExperienceActionEvent.submitted(
+            score: 9, npsKey: "nps", feedback: "Great", feedbackKey: "why"
+        )
+        publisher.publishInternalSDKEvent(submitted, rendererID: renderer)
+        publisher.mockWaitForQueue()
+
+        let row = try XCTUnwrap(userpilot.debugEventStore.events(for: .internalSDK).last)
+        XCTAssertEqual(row.title, submitted.eventName)
+        XCTAssertEqual(row.properties.map(\.key), ["follow_up_question_key", "survey_question_key"])
         XCTAssertTrue(publishedEvents.isEmpty)
     }
 
@@ -271,7 +344,7 @@ extension ExperiencesPublisherTests {
         receiveScreen(response)
         try presentScheduled()
         let original = try XCTUnwrap(publisher.activeRendererID)
-        let survey = try XCTUnwrap(publisher.getActiveMobileContent()?.asSurveyContent())
+        let survey = try XCTUnwrap(publisher.activeExperience?.asSurveyContent())
         XCTAssertTrue(publisher.hasNextFlowStep(rendererID: original))
         publisher.showThankYouMessage(survey, MockContentFactory.makeSurveyTheme(), 10, rendererID: original)
         publisher.mockWaitForQueue()
@@ -296,8 +369,7 @@ extension ExperiencesPublisherTests {
     }
 
     private func sendClose(_ renderer: UUID, hasDeepLink: Bool = false) {
-        let close = MockSDKEvent(eventName: "dismissed_mobile_content", hasDeepLink: hasDeepLink)
-        close.isCloseEvent = true
+        let close = FlowExperienceActionEvent.completed(flowId: 77, hasDeepLink: hasDeepLink)
         publisher.publishInternalSDKEvent(close, rendererID: renderer)
         publisher.mockWaitForQueue()
     }
@@ -312,11 +384,11 @@ extension ExperiencesPublisherTests {
         return try XCTUnwrap(publisher.activeRendererID)
     }
 
-    private func makePreview() throws -> PreviewExperience {
+    func makePreview() throws -> PreviewExperience {
         let flow = try XCTUnwrap(
             MockContentFactory.makeFlowContentPayload().toJSONString()?.toFlowContent()?.flowContent
         )
-        let theme = ThemeContent(id: 1, themeData: ThemeData(carousel: nil, slideOut: nil, survey: nil))
+        let theme = ThemeContent(id: 1, title: nil, themeData: ThemeData(carousel: nil, slideOut: nil, survey: nil))
         return PreviewExperience(flow: flow, survey: nil, contentType: "flow", theme: theme)
     }
 }

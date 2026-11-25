@@ -13,7 +13,7 @@ import SwiftUI
 // swiftlint:disable file_length
 
 /// Native presentation remains separate from model-to-component rendering.
-internal final class UPExperienceHostingController: UIViewController, UPExperience {
+internal final class UPExperienceHostingController: UIViewController, UPExperienceDelegate {
     enum Style { case fullScreen, dialog, bottomSheet }
 
     let state: ExperienceRenderState

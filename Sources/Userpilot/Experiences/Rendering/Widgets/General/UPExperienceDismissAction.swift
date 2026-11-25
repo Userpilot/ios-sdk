@@ -18,17 +18,17 @@ internal struct UPExperienceDismissAction: View {
     let action: () -> Void
 
     var body: some View {
-        let height = ThemeHandler.DefaultValues.npsDismissButtonHeight
+        let height = Constants.Theme.npsDismissButtonHeight
         let overlay = Self.dismissChipOverlay(brightness: style.background.perceivedBrightness())
         return Button(action: action) {
             Text(title)
-                .experienceFont(style.fontName, size: ThemeHandler.DefaultValues.npsDismissButtonTextSize)
+                .experienceFont(style.fontName, size: Constants.Theme.npsDismissButtonTextSize)
                 .foregroundColor(Color(overlay.withAlphaComponent(1)))
-                .padding(.horizontal, ThemeHandler.DefaultValues.npsDismissButtonPadding)
+                .padding(.horizontal, Constants.Theme.npsDismissButtonPadding)
                 .frame(minHeight: height)
                 .background(Color(overlay))
                 .clipShape(RoundedRectangle(
-                    cornerRadius: min(style.cardRadius, ThemeHandler.DefaultValues.npsDismissButtonMaxCornerRadius)))
+                    cornerRadius: min(style.cardRadius, Constants.Theme.npsDismissButtonMaxCornerRadius)))
                 // Taps reach 5 pt past the chip's top and bottom.
                 .contentShape(Rectangle().inset(by: (height - UPExperienceLayout.touchTargetSize) / 2))
         }
@@ -37,12 +37,12 @@ internal struct UPExperienceDismissAction: View {
 
     /// The chip over a background of this perceived `brightness` (0 to 1): light over dark, dark otherwise.
     static func dismissChipOverlay(brightness: CGFloat) -> UIColor {
-        if brightness < ThemeHandler.DefaultValues.npsDismissDarkBackgroundBrightness {
-            return UIColor.white.withAlphaComponent(ThemeHandler.DefaultValues.npsDismissButtonLightenOpacity)
+        if brightness < Constants.Theme.npsDismissDarkBackgroundBrightness {
+            return UIColor.white.withAlphaComponent(Constants.Theme.npsDismissButtonLightenOpacity)
         }
         return UIColor.black.withAlphaComponent(
-            brightness > ThemeHandler.DefaultValues.npsDismissLightBackgroundBrightness
-                ? ThemeHandler.DefaultValues.npsDismissButtonSoftDarkenOpacity
-                : ThemeHandler.DefaultValues.npsDismissButtonDarkenOpacity)
+            brightness > Constants.Theme.npsDismissLightBackgroundBrightness
+                ? Constants.Theme.npsDismissButtonSoftDarkenOpacity
+                : Constants.Theme.npsDismissButtonDarkenOpacity)
     }
 }

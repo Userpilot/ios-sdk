@@ -36,7 +36,7 @@ internal struct UPExperienceTextArea: View {
             .frame(height: ExperienceFonts.scaledSize(UPExperienceLayout.textAreaHeight, for: sizeCategory))
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(
-                Color(ThemeHandler.DefaultValues.grayColor), lineWidth: 1))
+                Color(Constants.Theme.grayColor), lineWidth: 1))
             Text("\(text.count)/500")
                 .experienceFont(style.fontName, size: UPExperienceLayout.footnoteSize)
                 .foregroundColor(Color(style.placeholder))

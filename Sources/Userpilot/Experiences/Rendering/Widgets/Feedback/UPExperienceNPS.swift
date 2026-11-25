@@ -67,7 +67,7 @@ internal struct UPExperienceNPS: View {
             title(content.content.survey.question ?? "", theme)
             VStack(spacing: UPExperienceLayout.scaleLabelSpacing) {
                 UPExperienceRating(
-                    count: ThemeHandler.DefaultValues.npsDefaultLikertViewCount, selected: state.npsScore,
+                    count: Constants.Theme.npsDefaultLikertViewCount, selected: state.npsScore,
                     type: .numbers, zeroBasedLabels: true, width: width,
                     onSelect: state.selectNPSScore)
                 UPExperienceRatingLabels(
@@ -119,6 +119,6 @@ internal struct UPExperienceNPS: View {
     private func title(_ text: String, _ theme: NPSTheme) -> some View {
         UPExperienceText(
             text: text,
-            size: CGFloat(ThemeHandler.DefaultValues.surveyTitleTextSize), bold: true)
+            size: CGFloat(Constants.Theme.surveyTitleTextSize), bold: true)
     }
 }

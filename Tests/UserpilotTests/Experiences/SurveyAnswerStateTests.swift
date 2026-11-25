@@ -23,10 +23,36 @@ final class SurveyAnswerStateTests: XCTestCase {
         var answer = SurveyAnswerState()
         answer.toggleChoice(1, for: step)
         answer.otherText = "Detailed answer"
-        XCTAssertEqual(answer.answer(for: step) as? String, ThemeHandler.DefaultValues.surveyOtherChoice)
+        XCTAssertEqual(answer.answer(for: step) as? String, Constants.Theme.surveyOtherChoice)
         XCTAssertEqual(
             answer.payload(for: step)?["value"] as? [String],
-            [ThemeHandler.DefaultValues.surveyOtherChoice + "Detailed answer"])
+            [Constants.Theme.surveyOtherChoice + "Detailed answer"])
+    }
+
+    /// A choice without an ID never becomes a null or invented answer identity.
+    func testSingleSelectionOmitsMissingIDAndSubmitsIdentifiedChoice() throws {
+        let step = try missingIDChoiceQuestion(multiSelect: false)
+        var answer = SurveyAnswerState()
+        answer.toggleChoice(0, for: step)
+
+        XCTAssertNil(answer.payload(for: step))
+        XCTAssertFalse(answer.isValid(for: step))
+
+        answer.toggleChoice(1, for: step)
+
+        XCTAssertEqual(answer.answer(for: step) as? String, "choice-1")
+        XCTAssertEqual(answer.payload(for: step)?["value"] as? [String], ["choice-1"])
+        XCTAssertTrue(answer.isValid(for: step))
+    }
+
+    func testMultipleSelectionOmitsMissingIDsFromSubmittedAnswers() throws {
+        let step = try missingIDChoiceQuestion(multiSelect: true)
+        var answer = SurveyAnswerState()
+        answer.toggleChoice(0, for: step)
+        answer.toggleChoice(1, for: step)
+
+        XCTAssertEqual(answer.answer(for: step) as? [String], ["choice-1"])
+        XCTAssertEqual(answer.payload(for: step)?["value"] as? [String], ["choice-1"])
     }
 
     func testChoiceToggleRetainsBackendOrderAndSwitchesSingleSelection() throws {
@@ -79,5 +105,14 @@ final class SurveyAnswerStateTests: XCTestCase {
     private func question(type: String, required: Bool = true, metadata: [String: Any] = [:]) throws -> SurveyStep {
         let payload: [String: Any] = ["id": 123, "type": type, "is_required": required, "metadata": metadata]
         return try JSONDecoder().decode(SurveyStep.self, from: JSONSerialization.data(withJSONObject: payload))
+    }
+
+    private func missingIDChoiceQuestion(multiSelect: Bool) throws -> SurveyStep {
+        try question(
+            type: "multiple_choice",
+            metadata: [
+                "is_multi_select": multiSelect,
+                "choices": [["value": "Missing ID"], ["id": "choice-1", "value": "First"]]
+            ])
     }
 }

@@ -27,6 +27,8 @@ internal struct UPExperienceStyle: Equatable {
     var fontName: String?
     var progress = false
     var dots = false
+    /// The "2 of 3" text in place of the dots and the bar (a Flow step whose theme picks `counter`).
+    var counter = false
     /// The bar and the dots reached so far.
     var progressColor: UIColor = .black
     /// Dots not reached yet, drawn at `UPExperienceLayout.progressInactiveOpacity`.
@@ -49,6 +51,17 @@ extension ExperienceTheme {
             buttonText: buttonTextColor, buttonRadius: buttonBorderRadius, border: buttonBorderColor,
             borderWidth: buttonBorderWidth, fontName: fontFamily, progress: isStepsProgressEnabled, dots: true,
             progressColor: progress, inactiveProgressColor: progress)
+    }
+}
+
+extension ExperienceTheme {
+    /// A Flow step (tooltip, modal or slideout): the flow style, with the progress the step's theme picks — a bar,
+    /// the counter or dots.
+    var flowStepExperienceStyle: UPExperienceStyle {
+        var style = experienceStyle
+        style.counter = isStepsProgressCounter
+        style.dots = !isStepsProgressBar && !isStepsProgressCounter
+        return style
     }
 }
 

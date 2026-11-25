@@ -7,7 +7,7 @@
 //
 //  Registered for SocketManaging in `Userpilot.initializeContainer()`.
 //  Main owns each connection from settings lookup through teardown.
-//  See .agents/features/socket-v2-design.md for callback ordering and deliberate behavior changes.
+//  See .agents/features/socket-design.md for callback ordering and deliberate behavior changes.
 //
 //
 //  Keep the service contract and implementation together, like the publishers.
@@ -15,6 +15,7 @@
 
 // swiftlint:disable file_length
 import Foundation
+import os.log
 
 /// Lifecycle and publishing contract implemented by `SocketManager`.
 internal protocol SocketManaging: AnyObject {
@@ -54,12 +55,13 @@ internal protocol SocketManaging: AnyObject {
     )
 
     /// Registers a weakly held subscriber for socket lifecycle and push results.
-    func registerCallback(_ socketSubscription: SocketSubscription)
+    func registerCallback(_ socketSubscription: SocketSubscriptionDelegate)
 }
 
 /// Owns one connection attempt from settings lookup through local teardown.
 /// Commands and callbacks enqueue on main; synchronous queries read one atomic snapshot.
 /// Phoenix objects never cross that boundary. Analytics still owns delivery ordering.
+/// Callbacks retain their connection identity, so a late result cannot affect a replacement connection.
 internal final class SocketManager: SocketManaging {
 
     typealias SocketFactory = (_ endpoint: String, _ params: SwiftPhoenixClientPayload?) -> Socket
@@ -93,7 +95,7 @@ internal final class SocketManager: SocketManaging {
     private let remote: UserpilotRemoteSourcing
     private let logger: Logging
     private let socketFactory: SocketFactory
-    private let subscribers = MulticastDelegate<SocketSubscription>()
+    private let subscribers = MulticastDelegate<SocketSubscriptionDelegate>()
 
     // Resolve this cycle only when delivering a response, after DI registration is complete.
     private var sessionMonitor: SessionMonitoring? { container?.resolve(SessionMonitoring.self) }
@@ -183,7 +185,7 @@ internal final class SocketManager: SocketManaging {
     }
 
     /// The multicast owns its lock and weak references; registration does not wait on main.
-    func registerCallback(_ socketSubscription: SocketSubscription) {
+    func registerCallback(_ socketSubscription: SocketSubscriptionDelegate) {
         subscribers.add(socketSubscription)
     }
 
@@ -209,6 +211,12 @@ internal final class SocketManager: SocketManaging {
         #if DEBUG
         dispatchPrecondition(condition: .onQueue(.main))
         #endif
+    }
+
+    /// `logging(enabled: false)` installs `OSLog.disabled`; any other logger records messages.
+    private var isLoggingEnabled: Bool {
+        guard let osLog = logger as? OSLog else { return true }
+        return osLog !== OSLog.disabled
     }
 
     /// Validate admission and inbound callbacks against the selected identity. Outbound sends bind their destination.
@@ -288,11 +296,13 @@ internal final class SocketManager: SocketManaging {
     // MARK: - Phoenix callbacks
 
     /// Logs lifecycle and, like main, the Phoenix wire traffic (pushes and replies with their payloads)
-    /// while SDK logging is enabled.
+    /// while SDK logging is enabled. Without a Phoenix logger, pushes skip rendering their payload to text.
     private func observe(_ socket: Socket, channel: Channel, id: UUID) {
         Self.assertOnMain()
-        socket.logger = { [weak self] message in
-            self?.logger.debug("✈️ SOCKET message: %{public}@", message)
+        if isLoggingEnabled {
+            socket.logger = { [weak self] message in
+                self?.logger.debug("✈️ SOCKET message: %{public}@", message)
+            }
         }
         socket.onOpen { [weak self] in
             self?.receive(id) { manager, _ in manager.logger.info("✅ SOCKET opened") }
@@ -437,14 +447,16 @@ extension SocketManager {
         }
     }
 
-    /// The sender owns completion; subscribers still receive shared screen-content and token replies.
+    /// The sender owns completion and always gets its reply, so its in-flight send is released even while the
+    /// app is inactive. Only an active app's subscribers receive shared screen-content and token replies.
     private func notifyEventSent(
         _ eventName: String, _ payload: Payload, _ message: Message,
         _ success: Bool, _ completion: SocketCompletion?
     ) {
         Self.assertOnMain()
-        guard phase != .closing, sessionMonitor?.isAppActive == true else { return }
+        guard phase != .closing else { return }
         tryCatch { completion?(message, success) }
+        guard sessionMonitor?.isAppActive == true else { return }
         subscribers.invoke {
             $0.onSocketEventSent(message.resolvedEvent ?? eventName, payload, message, success)
         }

@@ -5,7 +5,7 @@
 //  Created by Userpilot on 06/10/2026.
 //  Copyright © 2026 Userpilot. All rights reserved.
 //
-//  Verifies same-token startup, owner lifetime and weak delegate sharing without real services.
+//  Verifies instance startup, owner lifetime and weak delegates without real services.
 //
 
 import XCTest
@@ -14,108 +14,130 @@ import XCTest
 final class UserpilotInitializationTests: XCTestCase {
     override func setUp() {
         super.setUp()
-        Userpilot.Registry.shared.resetForTesting()
         CountingUserpilot.initializations.value = 0
     }
 
-    override func tearDown() {
-        Userpilot.Registry.shared.resetForTesting()
-        super.tearDown()
-    }
+    func testInitialization_registersOwnerBeforeStartingServices() {
+        let config = Userpilot.Config(token: "INIT-CONFIG").defaultInstance(false)
+        let instance = CountingUserpilot(config: config)
 
-    func testDuplicateInitialization_sharesFirstConfigurationAndServices() {
-        let firstConfig = Userpilot.Config(token: "INIT-CONFIG").defaultInstance(false)
-        let owner = CountingUserpilot(config: firstConfig)
-        let alias = CountingUserpilot(config: Userpilot.Config(token: "INIT-CONFIG"))
-
-        XCTAssertTrue(alias.config === firstConfig)
-        XCTAssertTrue(alias.container === owner.container)
-        XCTAssertTrue(alias.container.owner === owner)
-        XCTAssertTrue(Userpilot.instance(forToken: "INIT-CONFIG") === owner)
-        XCTAssertFalse(alias.config.isDefault)
+        XCTAssertTrue(instance.config === config)
+        XCTAssertTrue(instance.container.owner === instance)
+        XCTAssertTrue(Userpilot.instance(forToken: config.token) === instance)
+        XCTAssertTrue(instance.wasRegisteredDuringStartup)
         XCTAssertEqual(CountingUserpilot.initializations.value, 1)
     }
 
-    func testDuplicateInitialization_retainsOwnerUntilLastFacadeIsReleased() {
+    func testInitialization_differentTokensHaveIndependentServicesAndConfiguration() {
+        let first = CountingUserpilot(config: Userpilot.Config(token: "INIT-A").defaultInstance(false))
+        let second = CountingUserpilot(config: Userpilot.Config(token: "INIT-B").defaultInstance(false))
+
+        XCTAssertFalse(first.container === second.container)
+        XCTAssertFalse(first.analyticsPublisher === second.analyticsPublisher)
+        XCTAssertFalse(first.socketManager === second.socketManager)
+        XCTAssertFalse(first.config === second.config)
+        XCTAssertTrue(Userpilot.instance(forToken: "INIT-A") === first)
+        XCTAssertTrue(Userpilot.instance(forToken: "INIT-B") === second)
+        XCTAssertEqual(CountingUserpilot.initializations.value, 2)
+    }
+
+    func testInitialization_releasesOwnerWhenTheHostDropsItsReference() {
         weak var weakOwner: Userpilot?
-        var alias: Userpilot?
+        var retained: Userpilot?
         var published: String?
         autoreleasepool {
-            let owner = CountingUserpilot(config: Userpilot.Config(token: "INIT-LIFETIME"))
-            weakOwner = owner
-            owner.analyticsPublisher.onPublish = { published = $0.userId }
-            alias = CountingUserpilot(config: Userpilot.Config(token: "INIT-LIFETIME"))
+            let instance = CountingUserpilot(config: Userpilot.Config(token: "INIT-LIFETIME"))
+            weakOwner = instance
+            instance.analyticsPublisher.onPublish = { published = $0.userId }
+            retained = instance
         }
 
         XCTAssertNotNil(weakOwner)
-        XCTAssertTrue(alias?.container.owner === weakOwner)
         XCTAssertTrue(Userpilot.shared === weakOwner)
-        alias?.identify(userId: "retained-owner")
+        retained?.identify(userId: "retained-owner")
         XCTAssertEqual(published, "retained-owner")
 
-        alias = nil
+        retained = nil
         XCTAssertNil(weakOwner)
         XCTAssertNil(Userpilot.instance(forToken: "INIT-LIFETIME"))
     }
 
-    func testDuplicateInitialization_sharesWeakDelegatesAndPendingLinkRouting() {
-        let owner = CountingUserpilot(config: Userpilot.Config(token: "INIT-DELEGATES"))
-        let alias = CountingUserpilot(config: Userpilot.Config(token: "INIT-DELEGATES"))
+    func testInitialization_delegatesStayWeakAndNavigationAssignmentReplaysPendingLink() {
+        let instance = CountingUserpilot(config: Userpilot.Config(token: "INIT-DELEGATES"))
         weak var weakDelegate: InitializationDelegate?
+        instance.linkOpener.didProcessPendingDeepLink = false
 
         autoreleasepool {
             let delegate = InitializationDelegate()
             weakDelegate = delegate
-            alias.navigationDelegate = delegate
-            alias.analyticsDelegate = delegate
-            alias.experienceDelegate = delegate
-            XCTAssertTrue(owner.navigationDelegate === delegate)
-            XCTAssertTrue(owner.analyticsDelegate === delegate)
-            XCTAssertTrue(owner.experienceDelegate === delegate)
-            XCTAssertTrue(owner.linkOpener.didProcessPendingDeepLink)
-
-            owner.analyticsDelegate = nil
-            XCTAssertNil(alias.analyticsDelegate)
-            owner.analyticsDelegate = delegate
-            XCTAssertTrue(alias.analyticsDelegate === delegate)
+            instance.navigationDelegate = delegate
+            instance.analyticsDelegate = delegate
+            instance.experienceDelegate = delegate
+            XCTAssertTrue(instance.navigationDelegate === delegate)
+            XCTAssertTrue(instance.analyticsDelegate === delegate)
+            XCTAssertTrue(instance.experienceDelegate === delegate)
+            XCTAssertTrue(instance.linkOpener.didProcessPendingDeepLink)
         }
 
         XCTAssertNil(weakDelegate)
-        XCTAssertNil(owner.navigationDelegate)
-        XCTAssertNil(alias.analyticsDelegate)
-        XCTAssertNil(alias.experienceDelegate)
+        XCTAssertNil(instance.navigationDelegate)
+        XCTAssertNil(instance.analyticsDelegate)
+        XCTAssertNil(instance.experienceDelegate)
     }
 
-    func testConcurrentInitialization_startsOneServiceContainer() throws {
-        let completed = expectation(description: "concurrent initializers")
-        completed.expectedFulfillmentCount = 24
-        let instances = AtomicReference<[Userpilot]>([])
+    func testInitialization_trimsTokenBeforeRegistrationAndServiceConfiguration() {
+        let config = Userpilot.Config(token: " \tINIT-TRIM\n").defaultInstance(false)
+        let instance = CountingUserpilot(config: config)
+        let serviceConfig = instance.container.resolve(Userpilot.Config.self)
 
-        for _ in 0..<24 {
+        XCTAssertEqual(instance.config.token, "INIT-TRIM")
+        XCTAssertEqual(serviceConfig.token, "INIT-TRIM")
+        XCTAssertTrue(Userpilot.instance(forToken: "INIT-TRIM") === instance)
+    }
+
+    func testConcurrentInitialization_keepsDifferentTokensIsolated() {
+        let completed = expectation(description: "independent instances initialized")
+        completed.expectedFulfillmentCount = 8
+        let instances = AtomicReference<[CountingUserpilot]>([])
+
+        for index in 0..<8 {
             DispatchQueue.global().async {
-                let instance = CountingUserpilot(config: Userpilot.Config(token: "INIT-CONCURRENT"))
+                let config = Userpilot.Config(token: "INIT-CONCURRENT-\(index)").defaultInstance(false)
+                let instance = CountingUserpilot(config: config)
                 instances.update { $0 + [instance] }
                 completed.fulfill()
             }
         }
         wait(for: [completed], timeout: 5)
 
-        let owner = try XCTUnwrap(Userpilot.instance(forToken: "INIT-CONCURRENT"))
-        XCTAssertEqual(CountingUserpilot.initializations.value, 1)
-        XCTAssertEqual(Userpilot.Registry.shared.liveCount, 1)
-        for instance in instances.value {
-            XCTAssertTrue(instance.container === owner.container)
-            XCTAssertTrue(instance.config === owner.config)
-            XCTAssertTrue(instance.container.owner === owner)
-        }
+        XCTAssertEqual(CountingUserpilot.initializations.value, 8)
+        XCTAssertEqual(Set(instances.value.map { ObjectIdentifier($0.container) }).count, 8)
+        XCTAssertTrue(instances.value.allSatisfy {
+            $0.wasRegisteredDuringStartup && Userpilot.instance(forToken: $0.config.token) === $0
+        })
+    }
+
+    func testSecondDefaultClaim_keepsFirstDefaultAndStartsSecondInstance() {
+        let first = CountingUserpilot(config: Userpilot.Config(token: "INIT-DEFAULT-A"))
+        let secondConfig = Userpilot.Config(token: "INIT-DEFAULT-B")
+        let logger = MockLogger()
+        secondConfig.logger = logger
+        let second = CountingUserpilot(config: secondConfig)
+
+        XCTAssertTrue(Userpilot.shared === first)
+        XCTAssertTrue(Userpilot.instance(forToken: secondConfig.token) === second)
+        XCTAssertEqual(CountingUserpilot.initializations.value, 2)
+        XCTAssertEqual(logger.loggedErrors.filter { $0.contains("isDefault is already claimed") }.count, 1)
     }
 }
 
 private final class CountingUserpilot: MockUserpilot {
     static let initializations = AtomicReference(0)
+    private(set) var wasRegisteredDuringStartup = false
 
     override func initializeContainer() {
         Self.initializations.update { $0 + 1 }
+        wasRegisteredDuringStartup = Userpilot.instance(forToken: config.token) === self
         super.initializeContainer()
     }
 }

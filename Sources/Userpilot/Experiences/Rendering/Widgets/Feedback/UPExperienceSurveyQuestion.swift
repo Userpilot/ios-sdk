@@ -23,10 +23,10 @@ internal struct UPExperienceSurveyQuestion: View {
         VStack(alignment: .leading, spacing: 0) {
             // Required questions are marked with a red asterisk.
             UPExperienceText(
-                text: step.question ?? "", size: CGFloat(ThemeHandler.DefaultValues.surveyTitleTextSize), bold: true,
+                text: step.question ?? "", size: CGFloat(Constants.Theme.surveyTitleTextSize), bold: true,
                 suffix: step.isRequired == true ? " *" : "")
             if let subtitle = step.subheader, !subtitle.isEmpty {
-                UPExperienceText(text: subtitle, size: CGFloat(ThemeHandler.DefaultValues.surveyDescriptionTextSize))
+                UPExperienceText(text: subtitle, size: CGFloat(Constants.Theme.surveyDescriptionTextSize))
                     .padding(.top, UPExperienceLayout.titleSpacing)
             }
             control
@@ -40,7 +40,7 @@ internal struct UPExperienceSurveyQuestion: View {
         case .likert:
             VStack(spacing: UPExperienceLayout.scaleLabelSpacing) {
                 UPExperienceRating(
-                    count: step.metadata?.range ?? ThemeHandler.DefaultValues.surveyDefaultLikertViewCount,
+                    count: step.metadata?.range ?? Constants.Theme.surveyDefaultLikertViewCount,
                     selected: answerModel.value.rating, type: step.metadata?.type ?? .numbers, width: width
                 ) { rating in
                     state.updateAnswer(for: step) { $0.rating = rating }
