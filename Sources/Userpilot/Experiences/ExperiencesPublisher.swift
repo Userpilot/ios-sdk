@@ -133,16 +133,6 @@ internal final class ExperiencesPublisher: ExperiencesPublishing, SocketSubscrip
         case automatic, manual, preview
     }
 
-    /// Preparation steps of the one accepted operation, not separate admission gates.
-    private enum Phase {
-        case experience
-        case theme(ThemeKey)
-        case delay
-        case waitingForHost
-        case visible
-        case dismissing
-    }
-
     /// Grace period before every SDK-driven close, letting a navigated-to screen become visible first (Android
     /// `SCREEN_TRANSITION_CLOSE_DELAY_MS`).
     static let screenTransitionCloseDelay: TimeInterval = 0.5
@@ -156,7 +146,8 @@ internal final class ExperiencesPublisher: ExperiencesPublishing, SocketSubscrip
         var presentation: Presentation?
         let isCancelled = AtomicReference(false)
         var experience: ExperienceContent?
-        var phase: Phase = .experience
+        /// Moved only through `move(_:on:)`, which refuses an illegal move.
+        var phase: ExperiencePhase = .experience
         var needsThankYou = false
         var dismissalCompletions: [() -> Void] = []
         /// SDK-driven closes (navigation, logout, QR preview, Builder capture) skip the post-dismissal fake reload.
@@ -594,7 +585,7 @@ extension ExperiencesPublisher {
             finish(operation)
             return
         }
-        operation.phase = .theme(themeKey)
+        guard move(operation, on: .themeRequested(themeKey)) else { return }
         request(FetchThemeEvent(key: themeKey, token: config.token), for: operation)
     }
 
@@ -630,7 +621,7 @@ extension ExperiencesPublisher {
         action: @escaping (ExperiencesPublisher, Operation) -> Void
     ) {
         assertOnQueue()
-        operation.phase = .delay
+        guard move(operation, on: .delayStarted) else { return }
         publishReadState()
         delayUtils.delayAction(delayTime: interval) { [weak self, weak operation] in
             self?.onQueue { publisher in
@@ -644,6 +635,19 @@ extension ExperiencesPublisher {
     /// Do not repeat NPS within the same screen visit, even if the backend returns it again.
     private func isSuppressedNPS(_ experience: ExperienceContent) -> Bool {
         experience.asNPSContent() != nil && npsShownOnCurrentScreen
+    }
+
+    /// Moves `operation` to the phase `event` leads to. An illegal move is logged and ignored, and the caller
+    /// then skips the work that belongs to it.
+    @discardableResult
+    private func move(_ operation: Operation, on event: ExperiencePhase.Event) -> Bool {
+        guard let next = operation.phase.transition(on: event) else {
+            logger.debug("Experience phase move %{public}@ ignored in phase %{public}@",
+                         event.name, operation.phase.name)
+            return false
+        }
+        operation.phase = next
+        return true
     }
 }
 
@@ -787,10 +791,9 @@ extension ExperiencesPublisher {
         makeController: @escaping (ExperiencesPublisher, Presentation) -> UIViewController?
     ) {
         assertOnQueue()
-        guard owns(operation) else { return }
+        guard owns(operation), move(operation, on: .presentationStarted) else { return }
         let shown = Presentation(screenVisitID: operation.screenVisitID)
         operation.presentation = shown
-        operation.phase = .visible
         publishReadState()
         let screen = getCurrentScreen
         onMain { publisher in
@@ -889,7 +892,7 @@ extension ExperiencesPublisher {
             guard case .visible = operation.phase else { return }
             operation.presentation = nil
             guard operation.trigger == .preview else { publisher.continueFlowWalk(operation); return }
-            operation.phase = .waitingForHost
+            guard publisher.move(operation, on: .hostUnavailable) else { return }
             publisher.publishReadState()
             // The host can become ready before this queue receives the failed main-thread attempt.
             publisher.resumeWaitingPreview()
@@ -1016,7 +1019,7 @@ extension ExperiencesPublisher {
         case .dismissing:
             publishReadState()
         case .visible:
-            operation.phase = .dismissing
+            move(operation, on: .dismissalStarted)
             publishReadState() // Invalidates presentation work that main has not started yet.
             guard let shown = operation.presentation else { finish(operation); return }
             onMain { $0.dismissOnMain(shown, manualClose: manualClose) }
