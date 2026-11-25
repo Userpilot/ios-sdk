@@ -44,9 +44,10 @@ internal struct SurveyAnswerState {
             if step.metadata?.isMultiSelect == true { return values }
             return values.first
         case .openText, .singleInput:
-            // The native phone widget includes its country prefix even for an optional blank answer.
+            // A blank answer is no answer; a phone number is submitted with its country code.
+            guard !text.isEmpty else { return nil }
             if step.type == .singleInput, step.metadata?.inputType == .phone { return countryCode + text }
-            return text.isEmpty ? nil : text
+            return text
         case .completed: return nil
         }
     }
@@ -67,14 +68,17 @@ internal struct SurveyAnswerState {
         }
     }
 
-    /// Keep the established input limits and filtering outside the platform text controls.
+    /// Keep the input limits and filtering outside the platform text controls; Android applies the same rules.
     mutating func updateText(_ value: String, for step: SurveyStep) {
-        // Open text allows 500 characters; a single input uses its own max length (100 by default).
+        // Open text allows 500 characters; every single input type its own max length (100 by default).
         let limit = max(0, (step.type == .openText ? 500 : step.metadata?.maxLength ?? 100))
-        // Phone takes digits only and text inputs letters only; any other edit is rejected.
+        // Phone takes digits only; any other edit is rejected.
         if step.metadata?.inputType == .phone, value.rangeOfCharacter(from: .decimalDigits.inverted) != nil { return }
-        if step.metadata?.inputType == .text, value.rangeOfCharacter(from: .letters.inverted) != nil { return }
-        if step.metadata?.inputType == .date {
+        if step.metadata?.inputType == .text {
+            // Text keeps letters and spaces; any other character is dropped.
+            text = String(value.filter { $0 == " " || $0.unicodeScalars.allSatisfy(CharacterSet.letters.contains) }
+                .prefix(limit))
+        } else if step.metadata?.inputType == .date {
             // Typed digits are reformatted as dd/MM/yyyy.
             let digits = Array(value.filter(\.isNumber).prefix(8))
             text = digits.enumerated().map { index, digit in

@@ -5,7 +5,7 @@
 //  Created by Userpilot on 09/10/2026.
 //  Copyright © 2026 Userpilot. All rights reserved.
 //
-//  Locks the legacy answer payload and validation rules during declarative rendering migration.
+//  Locks the survey answer rules shared with Android: payload, validation, filtering and length limits.
 //
 
 import XCTest
@@ -67,11 +67,10 @@ final class SurveyAnswerStateTests: XCTestCase {
         XCTAssertEqual(answer.answer(for: single) as? String, "a")
     }
 
-    func testRequiredValidationAndNativePhonePayload() throws {
+    func testPhoneAnswer_takesDigitsOnly_andSubmitsWithItsCountryCode() throws {
         let step = try question(type: "single_input", metadata: ["input_type": "phone_number"])
         var answer = SurveyAnswerState()
         XCTAssertFalse(answer.isValid(for: step))
-        XCTAssertEqual(answer.payload(for: step)?["value"] as? String, "+1")
         answer.countryCode = "+44"
         answer.updateText("1234", for: step)
         XCTAssertTrue(answer.isValid(for: step))
@@ -80,30 +79,83 @@ final class SurveyAnswerStateTests: XCTestCase {
         XCTAssertEqual(answer.text, "1234")
     }
 
-    func testOpenTextAndGeneralInputKeepExistingLengthLimits() throws {
-        let open = try question(type: "open_text")
-        let single = try question(type: "single_input", metadata: ["input_type": "general", "max_length": 12])
+    /// A blank phone answer is no answer: the country code alone is never submitted.
+    func testBlankPhoneAnswer_submitsNothing_forAnOptionalQuestion() throws {
+        let step = try question(type: "single_input", required: false, metadata: ["input_type": "phone_number"])
+        let answer = SurveyAnswerState()
+        XCTAssertTrue(answer.isValid(for: step))
+        XCTAssertNil(answer.answer(for: step))
+        XCTAssertNil(answer.payload(for: step))
+    }
+
+    /// A text input keeps letters and spaces and drops every other character, typed or pasted.
+    func testTextInput_keepsLettersAndSpaces_andDropsOtherCharacters() throws {
+        let step = try question(type: "single_input", metadata: ["input_type": "text"])
+        var answer = SurveyAnswerState()
+        answer.updateText("Jane Doe", for: step)
+        XCTAssertEqual(answer.text, "Jane Doe")
+        answer.updateText("Ja3ne_ D@oe!", for: step)
+        XCTAssertEqual(answer.text, "Jane Doe")
+        answer.updateText("Zoë Ünal", for: step)
+        XCTAssertEqual(answer.text, "Zoë Ünal")
+    }
+
+    /// Every single input type stops at `max_length`, or 100 without one; the text type included.
+    func testSingleInputLimit_isMaxLengthElse100_forEveryInputType() throws {
+        for type in ["text", "general", "email", "number", "phone_number"] {
+            let unlimited = try question(type: "single_input", metadata: ["input_type": type])
+            let limited = try question(type: "single_input", metadata: ["input_type": type, "max_length": 12])
+            var answer = SurveyAnswerState()
+            answer.updateText(String(repeating: type == "text" ? "a" : "1", count: 150), for: unlimited)
+            XCTAssertEqual(answer.text.count, 100, type)
+            answer.updateText(String(repeating: type == "text" ? "a" : "1", count: 40), for: limited)
+            XCTAssertEqual(answer.text.count, 12, type)
+        }
+    }
+
+    /// Open text keeps 500 characters and a date its 10 (dd/MM/yyyy), whatever `max_length` says.
+    func testOpenTextKeeps500_andDateKeeps10_whateverMaxLength() throws {
+        let open = try question(type: "open_text", metadata: ["max_length": 12])
+        let date = try question(type: "single_input", metadata: ["input_type": "date", "max_length": 4])
         var answer = SurveyAnswerState()
         answer.updateText(String(repeating: "a", count: 600), for: open)
         XCTAssertEqual(answer.text.count, 500)
-        answer.updateText(String(repeating: "a", count: 40), for: single)
-        XCTAssertEqual(answer.text.count, 12)
+        answer.updateText("091020261234", for: date)
+        XCTAssertEqual(answer.text, "09/10/2026")
     }
 
-    func testOptionalInvalidEmailPreservesLegacyAdmissionAndDateRequiresTenCharacters() throws {
-        let email = try question(type: "single_input", required: false, metadata: ["input_type": "email"])
+    /// A multiple-choice question without `is_required` is optional, like every other question type.
+    func testMultipleChoiceWithoutIsRequired_isOptional() throws {
+        let step = try question(
+            type: "multiple_choice", required: nil, metadata: ["choices": [["id": "a", "value": "A"]]])
+        XCTAssertNil(step.isRequired)
+        XCTAssertTrue(SurveyAnswerState().isValid(for: step))
+        XCTAssertNil(SurveyAnswerState().payload(for: step))
+    }
+
+    /// A required date is valid only once the full dd/MM/yyyy (10 characters) is entered.
+    func testRequiredDate_isValidOnlyWithTenCharacters() throws {
         let date = try question(type: "single_input", metadata: ["input_type": "date"])
         var answer = SurveyAnswerState()
-        answer.text = "invalid"
-        XCTAssertTrue(answer.isValid(for: email))
+        answer.updateText("0910202", for: date)
+        XCTAssertEqual(answer.text, "09/10/202")
         XCTAssertFalse(answer.isValid(for: date))
         answer.updateText("09102026", for: date)
         XCTAssertEqual(answer.text, "09/10/2026")
         XCTAssertTrue(answer.isValid(for: date))
     }
 
-    private func question(type: String, required: Bool = true, metadata: [String: Any] = [:]) throws -> SurveyStep {
-        let payload: [String: Any] = ["id": 123, "type": type, "is_required": required, "metadata": metadata]
+    func testOptionalInvalidEmail_isStillSubmittable() throws {
+        let email = try question(type: "single_input", required: false, metadata: ["input_type": "email"])
+        var answer = SurveyAnswerState()
+        answer.text = "invalid"
+        XCTAssertTrue(answer.isValid(for: email))
+    }
+
+    /// `required` nil leaves `is_required` out of the payload.
+    private func question(type: String, required: Bool? = true, metadata: [String: Any] = [:]) throws -> SurveyStep {
+        var payload: [String: Any] = ["id": 123, "type": type, "metadata": metadata]
+        payload["is_required"] = required
         return try JSONDecoder().decode(SurveyStep.self, from: JSONSerialization.data(withJSONObject: payload))
     }
 
