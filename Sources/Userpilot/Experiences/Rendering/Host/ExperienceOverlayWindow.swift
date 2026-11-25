@@ -99,7 +99,7 @@ internal final class ExperienceOverlayWindow: UIWindow, LifecycleDelegate {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         // A tooltip stays hidden while resolving its target. UIKit's modal container
         // must not intercept the scrolling that can bring that target into view.
-        if rootViewController?.presentedViewController?.view.isHidden == true { return nil }
+        if Self.showsNothing(rootViewController?.presentedViewController) { return nil }
         guard let result = super.hitTest(point, with: event) else { return nil }
 
         // The overlay's root view itself never claims touches — only its
@@ -108,6 +108,14 @@ internal final class ExperienceOverlayWindow: UIWindow, LifecycleDelegate {
             return nil
         }
         return result
+    }
+
+    /// True while the presented experience draws nothing: a tooltip resolving its target or parked.
+    /// An anchored host stays visible around its tooltip, so the check reads the tooltip's own view.
+    static func showsNothing(_ presented: UIViewController?) -> Bool {
+        guard let presented else { return false }
+        let content = (presented as? UPExperienceHostingController)?.tooltipController ?? presented
+        return content.view.isHidden
     }
 
     // MARK: - Presentation

@@ -246,7 +246,7 @@ extension TooltipPagingTests {
 
     func testAdvanceToAParkingStep_leavesTheHostAppUnblocked() {
         // The deadlock guard. `ExperienceOverlayWindow.hitTest` passes touches
-        // through only while the presented view is hidden, and a parked step is
+        // through only while the tooltip's view is hidden, and a parked step is
         // waiting for a scroll — so a visible wrapper here means the scroll can
         // never happen and the host app is dead for the life of the process.
         let sut = makeController(stepCount: 2, resolvable: ["tooltip-target-0"])

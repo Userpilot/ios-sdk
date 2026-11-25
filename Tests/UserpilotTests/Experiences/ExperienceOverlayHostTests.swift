@@ -36,6 +36,24 @@ final class ExperienceOverlayHostTests: XCTestCase {
         hostWindow.isHidden = true
         XCTAssertFalse(overlay.isReadyForPresentation(in: appWindows))
     }
+
+    /// The anchored host stays visible while its tooltip waits for a target, so the overlay must read the
+    /// tooltip's own view. Otherwise UIKit's modal container swallows the scroll that would reveal the target.
+    func testOverlayYieldsTouchesWhileTheAnchoredTooltipShowsNothing() throws {
+        let harness = TooltipTestHarness(flow: TooltipFixture.flowContent(stepCount: 1))
+        let host = UPExperienceHostingController(
+            state: ExperienceRenderState(.tooltip(harness.makeViewModel())), style: .anchored)
+        let tooltip = try XCTUnwrap(host.tooltipController)
+        host.loadViewIfNeeded()
+
+        XCTAssertFalse(host.view.isHidden)
+        XCTAssertTrue(tooltip.view.isHidden)
+        XCTAssertTrue(ExperienceOverlayWindow.showsNothing(host))
+
+        tooltip.view.isHidden = false
+        XCTAssertFalse(ExperienceOverlayWindow.showsNothing(host))
+        XCTAssertFalse(ExperienceOverlayWindow.showsNothing(nil))
+    }
 }
 
 /// Controls visibility independently of the runner's scene while testing the real readiness
