@@ -33,10 +33,19 @@ internal final class TooltipViewModel: BaseExperienceViewModel, ExperienceReport
 
     var isRTL: Bool { (flowContent?.localeCode ?? "en").isRTL }
 
-    /// The Flow walk segment this tooltip shows, set by `onStart`. Its steps report through
-    /// `FlowStepEvents`, numbered by `position` among the Flow's `steps_count`; the run's next value
-    /// is kept here after each outcome, like the carousel and slideout.
-    private(set) var flowSegment: FlowSegment?
+    /// The Flow walk segment this tooltip shows, set by `onStart`. Its run is never read here: the publisher's
+    /// operation owns the run, and `flowSegment` reads it there.
+    private var presentedSegment: FlowSegment?
+
+    /// The segment with the run as the publisher keeps it now; nil before `onStart` or once the publisher no
+    /// longer owns this renderer. Its steps report through `FlowStepEvents`, numbered by `position` among the
+    /// Flow's `steps_count`.
+    var flowSegment: FlowSegment? {
+        guard var segment = presentedSegment, let run = experiencesPublisher.flowRun(rendererID: rendererID)
+        else { return nil }
+        segment.run = run
+        return segment
+    }
 
     /// The step whose step `seen` went out; each step is seen once, when it is revealed.
     private(set) var shownStepIndex: Int?
@@ -63,7 +72,7 @@ internal final class TooltipViewModel: BaseExperienceViewModel, ExperienceReport
             return
         }
         flowContent = content
-        flowSegment = segment
+        presentedSegment = segment
         mergedTheme = themeHandler.flowThemes(for: content, isFlowSegment: true)
         bindData?(true)
     }
@@ -247,10 +256,10 @@ extension TooltipViewModel {
     }
 
     /// Hands the outcome's run and events to the publisher in one call, then fires its callbacks, so a host
-    /// reacting inside a callback already finds the outcome published. An outcome without events reports nothing.
+    /// reacting inside a callback already finds the outcome published. The publisher keeps the run; nothing is
+    /// kept here. An outcome without events reports nothing.
     private func reportFlowStep(_ outcome: FlowStepOutcome) {
         guard !outcome.events.isEmpty else { return }
-        flowSegment?.run = outcome.run
         experiencesPublisher.publishFlowStepOutcome(outcome, rendererID: rendererID)
         notifyHost(outcome.callbacks)
     }

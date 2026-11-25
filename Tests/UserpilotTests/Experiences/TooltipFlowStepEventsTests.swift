@@ -293,6 +293,18 @@ final class TooltipFlowStepEventsTests: XCTestCase {
         XCTAssertFalse(second.backdropEnabled)
     }
 
+    func testAnOutcomeThePublisherDrops_leavesTheRunAsThePublisherKeepsIt() throws {
+        let sut = try startSegment(TooltipFixture.flowPayload(types: ["tooltip"]))
+        let publisher = harness.userpilot.experiencesPublisher
+        sut.onExperienceSeen()
+        publisher.dropsFlowStepOutcomes = true
+
+        sut.onExperienceCompleted()   // the Flow's last step: it would end the run
+
+        XCTAssertFalse(sut.isFlowRunEnded)
+        XCTAssertEqual(sut.flowSegment?.run, publisher.flowRun(rendererID: sut.rendererID))
+    }
+
     // MARK: - Helpers
 
     private enum Wire: Equatable {

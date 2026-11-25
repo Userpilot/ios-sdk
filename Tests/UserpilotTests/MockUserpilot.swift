@@ -303,8 +303,18 @@ class MockExperiencesPublisher: ExperiencesPublishing {
         onUpdateScreen?(screenName)
     }
 
+    /// The Flow run as the real publisher's operation keeps it: the active segment's run, then each kept
+    /// outcome's. `dropsFlowStepOutcomes` drops outcomes the way the publisher drops a stale renderer's.
+    var keptFlowRun: FlowRun?
+    var dropsFlowStepOutcomes = false
+    func flowRun(rendererID: UUID?) -> FlowRun? {
+        keptFlowRun ?? onGetActiveMobileContent?().flowSegment()?.run
+    }
+
     var onPublishFlowStepOutcome: ((FlowStepOutcome) -> Void)?
     func publishFlowStepOutcome(_ outcome: FlowStepOutcome, rendererID: UUID?) {
+        guard !dropsFlowStepOutcomes else { return }
+        keptFlowRun = outcome.run
         onPublishFlowStepOutcome?(outcome)
     }
 

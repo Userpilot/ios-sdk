@@ -61,9 +61,10 @@ extension ExperiencesPublisherTests {
         let renderer = try XCTUnwrap(publisher.activeRendererID)
 
         alertTargetNotFound(tooltip)
+        // The publisher owns the run; its renderer reads it only while current.
+        XCTAssertTrue(tooltip.viewModel.isFlowRunEnded)
         removeRenderer(renderer)
 
-        XCTAssertTrue(tooltip.viewModel.isFlowRunEnded)
         let run = try XCTUnwrap(userpilot.debugEventStore.flowRuns.first)
         XCTAssertEqual(run.state, .completed)
         XCTAssertEqual(run.steps[401]?.state, .failed)
@@ -110,12 +111,12 @@ extension ExperiencesPublisherTests {
         tooltip.onTargetTapped()
 
         alertTargetNotFound(tooltip)
+        XCTAssertFalse(tooltip.viewModel.isFlowRunEnded)
         removeRenderer(renderer)
 
         XCTAssertEqual(stepEvents(), [
             "seen_mobile_content_step 401", "completed_mobile_content_step 401", "mobile_content_error 402"
         ])
-        XCTAssertFalse(tooltip.viewModel.isFlowRunEnded)
         XCTAssertTrue(tooltip.hasReachedTerminalState)
         XCTAssertEqual(reloadCount, 1)
     }
@@ -129,12 +130,13 @@ extension ExperiencesPublisherTests {
         tooltip.onTargetTapped()
 
         alertTargetNotFound(tooltip)
+        // The publisher owns the run; its renderer reads it only while current.
+        XCTAssertTrue(tooltip.viewModel.isFlowRunEnded)
         removeRenderer(renderer)
 
         XCTAssertEqual(stepEvents(), [
             "seen_mobile_content_step 401", "completed_mobile_content_step 401", "mobile_content_error 402"
         ])
-        XCTAssertTrue(tooltip.viewModel.isFlowRunEnded)
         XCTAssertEqual(reloadCount, 1)
     }
 
@@ -187,6 +189,20 @@ extension ExperiencesPublisherTests {
 
         XCTAssertEqual(stepEvents(), ["seen_mobile_content_step 401"])
         XCTAssertEqual(reloadCount, 0)
+    }
+
+    func testFlowRun_landsAtOnceForTheCurrentRenderer_andAStaleRenderersOutcomeIsDropped() throws {
+        let tooltip = try presentTooltipSegment(TooltipFixture.flowPayload(types: ["tooltip", "tooltip"]))
+        let renderer = try XCTUnwrap(publisher.activeRendererID)
+        let seen = try XCTUnwrap(publisher.flowRun(rendererID: renderer))
+        let ended = FlowRun(endedStepIds: [401, 402], hasEnded: true, hasStarted: true)
+
+        publisher.publishFlowStepOutcome(FlowStepOutcome(run: ended), rendererID: UUID())
+        XCTAssertEqual(publisher.flowRun(rendererID: renderer), seen)
+        XCTAssertNil(publisher.flowRun(rendererID: UUID()))
+
+        publisher.publishFlowStepOutcome(FlowStepOutcome(run: ended), rendererID: renderer)
+        XCTAssertEqual(tooltip.viewModel.flowSegment?.run, ended)   // before the experience queue runs
     }
 
     // MARK: - Helpers

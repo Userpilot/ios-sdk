@@ -93,6 +93,10 @@ internal protocol ExperiencesPublishing: AnyObject {
     /// Renderers call it when the user's action is committed, before any fade.
     func publishFlowStepOutcome(_ outcome: FlowStepOutcome, rendererID: UUID?)
 
+    /// The renderer's Flow run as its operation keeps it, the run's one owner; nil for any renderer other than
+    /// the current presentation. Renderers read it for every outcome instead of keeping a copy.
+    func flowRun(rendererID: UUID?) -> FlowRun?
+
 }
 
 /// Default overloads preserve the basic contract for service substitutes.
@@ -159,8 +163,9 @@ internal final class ExperiencesPublisher: ExperiencesPublishing, SocketSubscrip
         /// The Flow payload walked segment by segment; cleared to pause the walk, so no later segment opens.
         /// nil for other content.
         var flowWalk: FlowWalk?
-        /// The Flow's run on this device, tracked apart from any overlay; every reported step outcome replaces it.
-        var flowRun = FlowRun()
+        /// The Flow's run on this device, tracked apart from any overlay; every kept step outcome replaces it.
+        /// Its one owner: renderers read it on main through `flowRun(rendererID:)`, so it is atomic.
+        let flowRun = AtomicReference(FlowRun())
         /// The in-app debugger's identity for this Flow walk; nil for other content.
         var debugFlow: DebugFlowContext?
         /// This held push started in place of the previous operation's fake reload, so its own `finish` owes
@@ -191,6 +196,8 @@ internal final class ExperiencesPublisher: ExperiencesPublishing, SocketSubscrip
         var experience: ExperienceContent?
         var presentation: Presentation?
         var generation: UUID?
+        /// The current operation's run, shared, not copied.
+        var flowRun: AtomicReference<FlowRun>?
         /// Main may present the current operation only while this is true.
         var isVisible = false
         /// Covers fetch, delay, presentation, thank-you, dismissal, and a waiting preview.
@@ -329,6 +336,7 @@ internal final class ExperiencesPublisher: ExperiencesPublishing, SocketSubscrip
             state.experience = operation?.experience
             state.presentation = operation?.presentation
             state.generation = operation?.generation
+            state.flowRun = operation?.flowRun
             state.isVisible = false
             if let operation, case .visible = operation.phase { state.isVisible = true }
             state.needsThankYou = operation?.needsThankYou == true
@@ -722,7 +730,7 @@ extension ExperiencesPublisher {
     /// Presents the walk's current segment on the current screen; the projection's type picks the renderer.
     private func openFlowSegment(_ operation: Operation) {
         let screen = currentScreenEvent?.screenTitle
-        guard let segment = operation.flowWalk?.current(screen: screen, run: operation.flowRun),
+        guard let segment = operation.flowWalk?.current(screen: screen, run: operation.flowRun.value),
               let flow = segment.asFlowContent() else {
             finish(operation)
             return
@@ -1078,9 +1086,10 @@ extension ExperiencesPublisher {
     /// closed silently, which pauses the walk; one whose run ended early (`end_flow`) still reloads.
     private func continueFlowWalk(_ operation: Operation) {
         assertOnQueue()
-        let hasOpenSteps = operation.flowWalk?.isCurrentSegmentEnded(operation.flowRun) == false
-        if hasOpenSteps, !operation.flowRun.hasEnded { operation.flowWalk = nil }
-        guard !operation.flowRun.hasEnded, operation.closeEvent == nil,
+        let run = operation.flowRun.value
+        let hasOpenSteps = operation.flowWalk?.isCurrentSegmentEnded(run) == false
+        if hasOpenSteps, !run.hasEnded { operation.flowWalk = nil }
+        guard !run.hasEnded, operation.closeEvent == nil,
               let next = operation.flowWalk?.next() else {
             finish(operation)
             return
@@ -1300,15 +1309,24 @@ extension ExperiencesPublisher {
         onPresentation(shown) { $0.publish([sdkEvent], operation: $1) }
     }
 
-    /// The run and its events land together, so the next segment and the reload rule read this outcome's run.
+    /// The run lands at once, so the renderer's next outcome builds on it; its events follow on the queue, ahead
+    /// of the next segment and the reload rule. A stale renderer's outcome is dropped whole.
     func publishFlowStepOutcome(_ outcome: FlowStepOutcome, rendererID: UUID?) {
         let state = reads.value
-        guard let rendererID, let shown = state.presentation, shown.id == rendererID else { return }
+        guard let rendererID, let shown = state.presentation, shown.id == rendererID,
+              state.generation == generation.value, let run = state.flowRun else { return }
+        run.value = outcome.run
         let screen = state.screenEvent?.screenTitle
         onPresentation(shown) { publisher, operation in
-            operation.flowRun = outcome.run
             publisher.publish(outcome.events, flowOutcome: (outcome, screen), operation: operation)
         }
+    }
+
+    func flowRun(rendererID: UUID?) -> FlowRun? {
+        let state = reads.value
+        guard rendererID != nil, state.presentation?.id == rendererID,
+              state.generation == generation.value else { return nil }
+        return state.flowRun?.value
     }
 
     /// The one exit for experience events: a Flow step outcome updates the debugger's run, then each event
