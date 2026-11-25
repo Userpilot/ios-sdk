@@ -238,7 +238,7 @@ final class TooltipFlowPagingTests: XCTestCase {
         let sut = UPExperienceTooltipController(viewModel: harness.makeViewModel())
         XCTAssertNotNil(sut.admitTargetHost())
         sut.loadViewIfNeeded()
-        sut.settleGate.schedule = { _, work in work() }
+        sut.settleTimer.schedule = { _, work in work() }
         sut.retryIntervals = []
         // Stillness re-reads run at once, so a found target reveals in the same call.
         sut.targetCoordinator.scheduleStillnessCheck = { _, work in work() }

@@ -305,7 +305,7 @@ extension TooltipPagingTests {
         XCTAssertNotNil(controller.admitTargetHost())
         controller.loadViewIfNeeded()   // runs viewDidLoad -> bindViewModel -> onStart
         // Each step settles at once, so tests can page back to back; the double-tap tests hold it.
-        controller.settleGate.schedule = { _, work in work() }
+        controller.settleTimer.schedule = { _, work in work() }
         // No retries, so a test never waits on the ladder.
         controller.retryIntervals = []
         // Stillness re-reads run at once, so a found target reveals in the same call.

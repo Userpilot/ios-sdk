@@ -14,7 +14,7 @@ import QuartzCore
 internal extension CALayer {
 
     /// How long the card, its outline and the cutout take to glide to a new target or step.
-    static let userpilotTooltipGlideDuration: TimeInterval = 0.3
+    static let userpilotTooltipGlideDuration = Constants.Theme.tooltipTransitionDuration
 
     /// The value `keyPath` shows on screen: the presentation value once the layer has been drawn, else the model's.
     func userpilotOnScreenValue(forKeyPath keyPath: String) -> Any? {

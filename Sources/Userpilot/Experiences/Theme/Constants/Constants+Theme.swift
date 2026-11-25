@@ -101,7 +101,10 @@ extension Constants {
         static let tooltipStillnessTimeout: TimeInterval = 2
         /// How far, in points, a target may shift between two lookups and still count as still.
         static let tooltipStillnessTolerance: CGFloat = 0.5
-        /// A held Flow overlay's dim blend between steps; matches the reposition glide.
-        static let tooltipFlowFadeDuration: TimeInterval = 0.3
+        /// One tooltip transition: the glide to a new target or step, the dim's fade and blend, and how long a step
+        /// waits to settle after a reveal or glide starts (Android `ExperienceTooltipState.TRANSITION_MS`).
+        static let tooltipTransitionDuration: TimeInterval = 0.3
+        /// A held Flow overlay's dim blend between steps, at the glide's pace.
+        static let tooltipFlowFadeDuration = tooltipTransitionDuration
     }
 }

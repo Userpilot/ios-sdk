@@ -76,8 +76,8 @@ internal final class UPExperienceTooltipController: UIViewController {
         return targetingHost?.window
     }
 
-    /// Whether the step's card finished arriving; step actions wait for it (`canTakeStepAction`).
-    let settleGate = TooltipSettleGate()
+    /// Runs after every reveal and glide; step actions wait for it (`isStepSettled`).
+    let settleTimer = TooltipSettleTimer()
 
     /// Every step's target retry ladder, in milliseconds.
     var retryIntervals = Constants.Theme.tooltipRetryIntervals
@@ -231,7 +231,7 @@ internal final class UPExperienceTooltipController: UIViewController {
     private func handleResolvedTarget(_ rect: CGRect) {
         guard !hasReachedTerminalState else { return }
         let returnsFromPark = prepareFlowReveal()
-        wrapperView.targetRect = view.convert(rect, from: nil)
+        placeCard(at: view.convert(rect, from: nil))
         targetCoordinator.beginTracking(in: wrapperView.backdropView)
         // A host drag still in progress would keep moving the content under the revealing overlay.
         if wrapperView.isHidden {
@@ -281,6 +281,7 @@ internal final class UPExperienceTooltipController: UIViewController {
         guard !hasReachedTerminalState else { return false }
         hasReachedTerminalState = true
         targetCoordinator.stop()
+        settleTimer.cancel()
         return true
     }
 

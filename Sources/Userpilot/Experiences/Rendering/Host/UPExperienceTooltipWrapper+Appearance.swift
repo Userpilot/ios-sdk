@@ -22,13 +22,10 @@ internal extension UPExperienceTooltipWrapper {
     private enum AppearanceValues {
         static let cardRevealDuration: TimeInterval = 0.25
         static let cardDismissDuration: TimeInterval = 0.1
-        static let dimDuration: TimeInterval = 0.3
+        static let dimDuration = Constants.Theme.tooltipTransitionDuration
         static let revealStartScale: CGFloat = 0.8
         static let revealScaleKey = "userpilotTooltipReveal"
     }
-
-    /// How long the card takes to appear, Reduce Motion or not.
-    static let revealDuration = AppearanceValues.cardRevealDuration
 
     /// Fades the dim in, and the card in while it grows to full size.
     func animateReveal() {

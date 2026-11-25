@@ -40,9 +40,9 @@ internal extension UPExperienceTooltipController {
     /// **A deep link is followed only from the Flow's last step.** An intermediate step
     /// that navigated away would strand its own Flow. The segment's last step, or the
     /// Flow's last, closes the overlay and the publisher continues the walk or reloads.
-    /// A step takes no action before it is revealed and settled (`canTakeStepAction`).
+    /// A step takes no action before it is revealed and settled (`isStepSettled`).
     func handleAction(_ action: ButtonAction?) {
-        guard canTakeStepAction else { return }
+        guard isStepSettled else { return }
 
         guard viewModel.completesSegment else {
             advance(to: viewModel.currentStepIndex + 1)
@@ -179,11 +179,22 @@ internal extension UPExperienceTooltipController {
         viewModel.isCurrentStepShown
     }
 
-    /// A step action (its button or target tap) counts only for the step that is revealed and settled: seen,
-    /// not parked, gliding, revealing or closing. A second tap during the step's arrival is ignored, even under
-    /// Reduce Motion, so a double tap never pages twice.
-    var canTakeStepAction: Bool {
-        canTakeUserAction && settleGate.isSettled && !isParked && !hasReachedTerminalState
+    /// A step action (its button or target tap, so advance and complete) counts only for the step that is
+    /// settled: seen, not closing, not parked, and no reveal or glide started in the last transition time. The
+    /// close button, escape and the host's close keep the seen rule (`canTakeUserAction`).
+    var isStepSettled: Bool {
+        canTakeUserAction && !hasReachedTerminalState && !isParked && !settleTimer.isRunning
+    }
+
+    /// A reveal or glide started: the step settles one transition time from now, Reduce Motion or not.
+    func startSettling() {
+        settleTimer.start(duration: Constants.Theme.tooltipTransitionDuration)
+    }
+
+    /// Points the card at `target`. A visible card moving there glides, so its step settles again.
+    func placeCard(at target: CGRect) {
+        if hasRevealed, !isParked, wrapperView.targetRect != target { startSettling() }
+        wrapperView.targetRect = target
     }
 
     /// A Flow step's target error was reported. `skip_step` pages silently to the segment's next
@@ -212,23 +223,22 @@ internal extension UPExperienceTooltipController {
         }
     }
 
-    /// Binds a step the held overlay was still waiting for, its dim fading with the glide, which unsettles it
-    /// for the glide's duration. Returns whether the overlay comes back from park: it is then placed at once,
-    /// and fades back in.
+    /// Binds a step the held overlay was still waiting for, its dim fading with the glide; the new step settles
+    /// after it. Returns whether the overlay comes back from park: it is then placed at once, and fades back in.
     func prepareFlowReveal() -> Bool {
         let returnsFromPark = isParked
         if returnsFromPark { wrapperView.hasPositionedOnce = false }
         guard hasPendingStep else { return returnsFromPark }
         bindCurrentStep(dimFadeDuration: returnsFromPark ? 0 : Constants.Theme.tooltipFlowFadeDuration)
-        if !returnsFromPark { settleGate.beginTransition(duration: CALayer.userpilotTooltipGlideDuration) }
+        if !returnsFromPark { startSettling() }
         UIAccessibility.post(notification: .layoutChanged, argument: wrapperView.cardView)
         return returnsFromPark
     }
 
-    /// Fades a parked overlay back in at its new target; the step is unsettled while it appears.
+    /// Fades a parked overlay back in at its new target; the step settles after the reveal.
     func fadeInFromPark() {
         isParked = false
         wrapperView.animateReveal()
-        settleGate.beginTransition(duration: UPExperienceTooltipWrapper.revealDuration)
+        startSettling()
     }
 }

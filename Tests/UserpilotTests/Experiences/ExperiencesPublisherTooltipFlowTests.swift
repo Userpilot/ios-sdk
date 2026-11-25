@@ -205,7 +205,7 @@ extension ExperiencesPublisherTests {
         let anchored = host.presentedExperience as? UPExperienceHostingController
         let tooltip = try XCTUnwrap(anchored?.tooltipController)
         tooltip.loadViewIfNeeded()
-        tooltip.settleGate.schedule = { _, work in work() }
+        tooltip.settleTimer.schedule = { _, work in work() }
         // Stillness re-reads run at once, so a found target reveals in the same call.
         tooltip.targetCoordinator.scheduleStillnessCheck = { _, work in work() }
         tooltip.viewDidAppear(false)
