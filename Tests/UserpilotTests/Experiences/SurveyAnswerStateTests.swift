@@ -79,6 +79,18 @@ final class SurveyAnswerStateTests: XCTestCase {
         XCTAssertEqual(answer.text, "1234")
     }
 
+    /// Phone and number inputs keep digits and drop every other character, typed or pasted, as Android does.
+    func testPhoneAndNumberInputs_keepDigits_andDropOtherCharacters() throws {
+        for type in ["phone_number", "number"] {
+            let step = try question(type: "single_input", metadata: ["input_type": type])
+            var answer = SurveyAnswerState()
+            answer.updateText("555-12 34", for: step)
+            XCTAssertEqual(answer.text, "5551234", type)
+            answer.updateText("5551234+x", for: step)
+            XCTAssertEqual(answer.text, "5551234", type)
+        }
+    }
+
     /// A blank phone answer is no answer: the country code alone is never submitted.
     func testBlankPhoneAnswer_submitsNothing_forAnOptionalQuestion() throws {
         let step = try question(type: "single_input", required: false, metadata: ["input_type": "phone_number"])

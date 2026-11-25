@@ -77,11 +77,13 @@ internal struct SurveyAnswerState {
     mutating func updateText(_ value: String, for step: SurveyStep) {
         // Open text allows 500 characters; every single input type its own max length (100 by default).
         let limit = max(0, (step.type == .openText ? 500 : step.metadata?.maxLength ?? 100))
-        // Phone takes digits only; any other edit is rejected.
-        if step.metadata?.inputType == .phone, value.rangeOfCharacter(from: .decimalDigits.inverted) != nil { return }
         if step.metadata?.inputType == .text {
             // Text keeps letters and spaces; any other character is dropped.
             text = String(value.filter { $0 == " " || $0.unicodeScalars.allSatisfy(CharacterSet.letters.contains) }
+                .prefix(limit))
+        } else if step.metadata?.inputType == .phone || step.metadata?.inputType == .number {
+            // Phone and number keep digits; any other character is dropped.
+            text = String(value.filter { $0.unicodeScalars.allSatisfy(CharacterSet.decimalDigits.contains) }
                 .prefix(limit))
         } else if step.metadata?.inputType == .date {
             // Typed digits are reformatted as dd/MM/yyyy.
