@@ -22,14 +22,12 @@ internal extension Optional where Wrapped == StepPresentation {
         self?.preferredPlacement
     }
 
-    /// Pointer dimensions, or `nil` when the pointer is disabled.
+    /// How far a pointer would project, or `0` when the step disables it, as Android's `pointerLengthDp`.
     ///
-    /// `nil` does more than hide a triangle — it also removes the pointer's
-    /// reserved layout space, so the card sits flush at the gap from the target and
-    /// its outline collapses to a plain rounded rectangle.
-    var pointerSize: CGSize? {
-        guard self?.pointer?.isEnabled ?? true else { return nil }
-        return CGSize(width: Constants.Theme.tooltipPointerWidth, height: Constants.Theme.tooltipPointerHeight)
+    /// No pointer is ever drawn: the card is a plain rounded rectangle. An enabled pointer only keeps its
+    /// length in the layout. Every Flow step disables it, so the card sits at the gap from the target.
+    var pointerLength: CGFloat {
+        (self?.pointer?.isEnabled ?? true) ? Constants.Theme.tooltipPointerHeight : 0
     }
 
     /// Whether tapping the target itself should advance the tooltip.

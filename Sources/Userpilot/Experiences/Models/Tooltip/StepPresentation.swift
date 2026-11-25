@@ -16,7 +16,7 @@ import UIKit
 /// Where and how the tooltip card is drawn relative to its target.
 ///
 /// Render config the Flow projection builds from a tooltip step's `settings`, never a wire model. Gap, edge
-/// margin, pointer size and highlight are static SDK values, so they live in `Constants.Theme`'s tooltip values.
+/// margin, pointer length and highlight are static SDK values, so they live in `Constants.Theme`'s tooltip values.
 internal struct StepPresentation {
 
     /// Preferred side. Missing lets layout choose; honoured whenever the card fits there.
@@ -34,11 +34,10 @@ internal struct StepPresentation {
 /// The arrow joining the card to its target.
 internal struct TooltipPointer {
 
-    /// Whether to draw a pointer at all. Absent means yes.
+    /// Whether the layout keeps room for a pointer. Absent means yes.
     ///
-    /// Disabling it does more than hide a triangle: it also removes the pointer's
-    /// reserved layout space, so the card sits flush at the gap from the target and
-    /// the path collapses to a plain rounded rectangle.
+    /// No pointer is drawn either way; disabling it removes the reserved
+    /// length, so the card sits flush at the gap from the target.
     let enabled: Bool?
 
     /// `true` unless explicitly disabled.

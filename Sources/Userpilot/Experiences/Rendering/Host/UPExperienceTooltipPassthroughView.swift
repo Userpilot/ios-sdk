@@ -8,11 +8,10 @@
 //  The two views that decide which touches a tooltip claims.
 //
 //  A tooltip's card is a rectangle whose *visible* shape is not — it is a
-//  rounded box with a pointer sticking out of one edge. Left alone, UIKit would
-//  hand it every touch inside that rectangle, including the transparent corners
-//  and the strip beside the pointer. These two types narrow that down to the
-//  shape the user can actually see, and let everything else fall through to the
-//  backdrop behind.
+//  rounded box. Left alone, UIKit would hand it every touch inside that
+//  rectangle, including the transparent corners. These two types narrow that
+//  down to the shape the user can actually see, and let everything else fall
+//  through to the backdrop behind.
 //
 
 import UIKit

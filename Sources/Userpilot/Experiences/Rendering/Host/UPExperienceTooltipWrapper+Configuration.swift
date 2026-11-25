@@ -36,7 +36,7 @@ internal extension UPExperienceTooltipWrapper {
 
         preferredPlacement = presentation.preferredPlacement
         distanceFromTarget = Constants.Theme.tooltipGap
-        pointerSize = presentation.pointerSize
+        pointerLength = presentation.pointerLength
 
         let margin = Constants.Theme.tooltipEdgeMargin
         layoutMargins = UIEdgeInsets(

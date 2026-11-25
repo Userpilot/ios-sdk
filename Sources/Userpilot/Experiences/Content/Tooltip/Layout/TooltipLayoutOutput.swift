@@ -23,10 +23,5 @@ internal struct TooltipLayoutOutput {
     let placement: TooltipPlacement
 
     /// How far the card was pushed off centre to stay inside the safe edges.
-    /// Drives the pointer's offset along the card's edge.
     let offsetFromCenter: CGFloat
-
-    /// Space to reserve on the card's inner edge so content does not sit
-    /// under the pointer. Always on the side facing the target.
-    let pointerInset: UIEdgeInsets
 }

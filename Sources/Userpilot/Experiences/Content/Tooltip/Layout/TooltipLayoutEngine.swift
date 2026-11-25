@@ -195,8 +195,7 @@ internal enum TooltipLayoutEngine {
         return TooltipLayoutOutput(
             frame: rect,
             placement: placement,
-            offsetFromCenter: offset,
-            pointerInset: pointerInset(for: placement, length: spaces.pointerLength)
+            offsetFromCenter: offset
         )
     }
 
@@ -301,19 +300,5 @@ internal enum TooltipLayoutEngine {
         let upperBound = max(safeBounds.minY, safeBounds.maxY - rect.height)
         rect.origin.y = preferredOriginY.clamped(to: safeBounds.minY...upperBound)
         return preferredOriginY - rect.origin.y
-    }
-
-    /// Reserves layout space for the pointer on the edge facing the target, so
-    /// the pointer occupies layout rather than overhanging the content.
-    private static func pointerInset(
-        for placement: TooltipPlacement,
-        length: CGFloat
-    ) -> UIEdgeInsets {
-        switch placement {
-        case .top: return UIEdgeInsets(top: 0, left: 0, bottom: length, right: 0)
-        case .bottom: return UIEdgeInsets(top: length, left: 0, bottom: 0, right: 0)
-        case .left: return UIEdgeInsets(top: 0, left: 0, bottom: 0, right: length)
-        case .right: return UIEdgeInsets(top: 0, left: length, bottom: 0, right: 0)
-        }
     }
 }

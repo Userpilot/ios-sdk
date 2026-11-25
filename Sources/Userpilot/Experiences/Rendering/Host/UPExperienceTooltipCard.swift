@@ -25,15 +25,6 @@ internal final class UPExperienceTooltipCard: UIView {
     /// Last size reported, so an unchanged re-measure does not re-enter layout.
     private(set) var reportedContentSize: CGSize?
 
-    /// Space reserved for a pointer on the edge facing the target, kept out of the content.
-    var pointerInset: UIEdgeInsets = .zero {
-        didSet {
-            guard pointerInset != oldValue else { return }
-            measured = nil
-            setNeedsLayout()
-        }
-    }
-
     private let scrollView = UIScrollView()
     private let bodyController = UIHostingController(rootView: AnyView(EmptyView()))
     private let closeController = UIHostingController(rootView: AnyView(EmptyView()))
@@ -123,8 +114,7 @@ internal final class UPExperienceTooltipCard: UIView {
     func measuredContentSize(fittingWidth width: CGFloat) -> CGSize {
         if let measured, abs(measured.width - width) < 0.5 { return measured.size }
         let available = min(width, TooltipLayoutEngine.defaultMaxWidth)
-        let horizontal = TooltipStyle.contentInset * 2 + pointerInset.left + pointerInset.right
-        let resolved = min(ceil(naturalContentWidth()) + horizontal, available)
+        let resolved = min(ceil(naturalContentWidth()) + TooltipStyle.contentInset * 2, available)
         let size = CGSize(width: resolved, height: ceil(contentHeight(forWidth: resolved)))
         measured = (width, size)
         return size
@@ -145,28 +135,26 @@ internal final class UPExperienceTooltipCard: UIView {
             bodyWidth = width
             bodyController.rootView = bodyView(width: width)
         }
-        let leading = TooltipStyle.contentInset + leadingPointerInset
+        let leading = TooltipStyle.contentInset
         let top = bodyTop()
         let bottom = bodyBottomSpace()
         let bodyHeight = bodyController.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
 
         closeController.view.isHidden = !showsClose
         closeController.view.frame = CGRect(
-            x: leading, y: pointerInset.top + UPExperienceLayout.closeTopPadding,
+            x: leading, y: UPExperienceLayout.closeTopPadding,
             width: width, height: UPExperienceLayout.touchTargetSize)
 
         let showsRow = progress != nil && !style.isBarProgress
         progressController.view.isHidden = !showsRow
         let rowHeight = TooltipStyle.stepsProgressHeight
         progressController.view.frame = CGRect(
-            x: leading, y: bounds.height - pointerInset.bottom - TooltipStyle.contentInset - rowHeight,
+            x: leading, y: bounds.height - TooltipStyle.contentInset - rowHeight,
             width: width, height: rowHeight)
 
         barController.view.isHidden = !(progress != nil && style.isBarProgress)
         barController.view.frame = CGRect(
-            x: leadingPointerInset, y: pointerInset.top,
-            width: max(0, bounds.width - pointerInset.left - pointerInset.right),
-            height: UPExperienceLayout.progressBarHeight)
+            x: 0, y: 0, width: bounds.width, height: UPExperienceLayout.progressBarHeight)
 
         // The body takes what is left and scrolls when the engine gives the card less than it asked for.
         scrollView.frame = CGRect(x: leading, y: top, width: width, height: max(0, bounds.height - top - bottom))
@@ -177,18 +165,18 @@ internal final class UPExperienceTooltipCard: UIView {
     // MARK: Geometry
 
     private func bodyContentWidth(forCardWidth width: CGFloat) -> CGFloat {
-        max(1, width - TooltipStyle.contentInset * 2 - pointerInset.left - pointerInset.right)
+        max(1, width - TooltipStyle.contentInset * 2)
     }
 
     /// The close has its own row above the body, like the modal and slideout.
     private func bodyTop() -> CGFloat {
-        guard showsClose else { return pointerInset.top + TooltipStyle.contentInset }
-        return pointerInset.top + UPExperienceLayout.closeTopPadding + UPExperienceLayout.touchTargetSize
+        guard showsClose else { return TooltipStyle.contentInset }
+        return UPExperienceLayout.closeTopPadding + UPExperienceLayout.touchTargetSize
     }
 
     /// The dots or counter sit under the body; the bar lies over the top edge and takes no row.
     private func bodyBottomSpace() -> CGFloat {
-        let base = pointerInset.bottom + TooltipStyle.contentInset
+        let base = TooltipStyle.contentInset
         guard progress != nil, !style.isBarProgress else { return base }
         return base + TooltipStyle.stepsProgressHeight + TooltipStyle.sectionSpacing
     }
@@ -231,8 +219,6 @@ internal final class UPExperienceTooltipCard: UIView {
             $0.uiContentSizeCategory == traitCollection.preferredContentSizeCategory
         } ?? .large
     }
-
-    private var leadingPointerInset: CGFloat { isRTL ? pointerInset.right : pointerInset.left }
 
     // MARK: SwiftUI content
 

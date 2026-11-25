@@ -211,11 +211,11 @@ extension TooltipPagingTests {
             TooltipFixture.presentation(pointerEnabled: false),
             TooltipFixture.presentation(pointerEnabled: true)
         ])
-        XCTAssertNil(sut.wrapperView.pointerSize)
+        XCTAssertEqual(sut.wrapperView.pointerLength, 0)
 
         sut.handleAction(nil)
 
-        XCTAssertNotNil(sut.wrapperView.pointerSize)
+        XCTAssertEqual(sut.wrapperView.pointerLength, Constants.Theme.tooltipPointerHeight)
     }
 
     func testAdvance_wiresAStepOneOnlyTargetTapAction() {

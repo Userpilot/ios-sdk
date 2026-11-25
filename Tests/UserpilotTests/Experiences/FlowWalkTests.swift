@@ -89,7 +89,7 @@ final class FlowWalkTests: XCTestCase {
             steps[0].targeting?.selector?.properties, target.toStepTargeting().selector?.properties
         )
         let presentation = steps[0].presentation
-        XCTAssertNil(presentation.pointerSize)
+        XCTAssertEqual(presentation.pointerLength, 0)
         // The dim reads `settings.backdrop` through the merged theme, so the step keeps it as authored.
         XCTAssertEqual(steps[0].settings?.backdrop, FlowBackdrop(enabled: true, color: "#112233", opacity: 40))
         XCTAssertNil(presentation.targetTapActionId)

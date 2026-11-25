@@ -18,9 +18,7 @@
 //  * **The frame animates.** Only `shadowWrappingView.frame`, at 300 ms linear,
 //    and only after the first placement.
 //  * **The mask, border and shadow paths never animate.** They are recomputed
-//    synchronously in `layoutSubviews`. Animating them alongside the frame is
-//    exactly what produces a pointer that rubber-bands away from its target and
-//    snaps back.
+//    synchronously in `layoutSubviews`.
 //  * **The first placement is instant.** The card is laid out before any target
 //    rect exists, at a bottom-anchored fallback position, so animating the first
 //    real placement would make every tooltip visibly fly up from the bottom of
@@ -55,9 +53,8 @@ internal final class UPExperienceTooltipWrapper: UIView {
     ///
     /// Passthrough, and that is not optional: it wraps the masked card, so if it
     /// claimed hits itself, every tap the card's mask correctly rejected — a
-    /// rounded corner, the strip beside the pointer — would die here instead of
-    /// reaching the backdrop. The mask would produce dead zones rather than
-    /// passthrough.
+    /// rounded corner — would die here instead of reaching the backdrop. The mask
+    /// would produce dead zones rather than passthrough.
     let shadowWrappingView = UPExperienceTooltipPassthroughView()
 
     /// Clipped to the tooltip outline. Holds the card.
@@ -82,9 +79,8 @@ internal final class UPExperienceTooltipWrapper: UIView {
     /// Gap between target and card.
     var distanceFromTarget: CGFloat = 0
 
-    /// Pointer size, or `nil` for no pointer — which also removes its reserved
-    /// layout space and collapses the outline to a plain rounded rect.
-    var pointerSize: CGSize?
+    /// Length an enabled pointer keeps in the layout. No pointer is drawn.
+    var pointerLength: CGFloat = 0
 
     /// Size the card's content asked for.
     private var preferredContentSize: CGSize?
@@ -93,9 +89,6 @@ internal final class UPExperienceTooltipWrapper: UIView {
 
     /// The side actually chosen. `nil` before the first real placement.
     private(set) var resolvedPlacement: TooltipPlacement?
-
-    /// How far the card was shifted off centre, which steers the pointer.
-    private var offsetFromCenter: CGFloat = 0
 
     /// Whether a real target has been placed yet. Gates the first-placement
     /// instant rule. Cleared by a parked Flow overlay, which returns in place.
@@ -140,9 +133,6 @@ internal final class UPExperienceTooltipWrapper: UIView {
             return self.backdropView.convert(hotspot, to: self.contentWrapperView)
         }
 
-        // The card clips to the tooltip outline, so it must not also clip to its
-        // own bounds — the pointer lives outside them.
-        contentWrapperView.clipsToBounds = false
         contentWrapperView.layer.mask = maskLayer
         contentWrapperView.layer.addSublayer(borderLayer)
 
@@ -179,9 +169,8 @@ internal final class UPExperienceTooltipWrapper: UIView {
     /// Applies a border, drawn on the shared outline.
     ///
     /// The stroke is set to **twice** the requested width and drawn on the same
-    /// path as the mask; the mask then trims the outer half. That is cheaper and
-    /// exactly aligned, where computing a second inset path would have to
-    /// re-derive the pointer geometry and could not be guaranteed to match.
+    /// path as the mask; the mask then trims the outer half, so the two are
+    /// exactly aligned.
     func applyBorder(color: UIColor?, width: CGFloat?) {
         guard let color, let width, width > 0 else {
             borderLayer.lineWidth = 0
@@ -209,9 +198,7 @@ internal final class UPExperienceTooltipWrapper: UIView {
     /// Never animated, and the `CATransaction` is what enforces that. `maskLayer`
     /// and `borderLayer` are standalone `CAShapeLayer`s, so assigning their
     /// `path` inside an active `UIView.animate` transaction would inherit that
-    /// block's duration and curve — and an animated mask path alongside an
-    /// animated frame is exactly the rubber-banding pointer this file's header
-    /// warns about.
+    /// block's duration and curve.
     private func rebuildShape() {
         let bounds = contentWrapperView.bounds
         guard bounds.width > 0, bounds.height > 0 else { return }
@@ -220,55 +207,15 @@ internal final class UPExperienceTooltipWrapper: UIView {
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
 
-        let inset = cardView.pointerInset
-        // Never let the corner radius exceed half of either usable dimension, or
-        // the corner arcs overlap and the outline folds in on itself.
-        let radius = min(
-            LayoutValues.cornerRadius,
-            (bounds.height - inset.top - inset.bottom) / 2,
-            (bounds.width - inset.left - inset.right) / 2
-        )
+        // Never let the corner radius exceed half of either dimension, or the
+        // corner arcs overlap and the outline folds in on itself.
+        let radius = min(LayoutValues.cornerRadius, bounds.height / 2, bounds.width / 2)
 
-        let path = outlinePath(in: bounds, cornerRadius: max(radius, 0))
+        // A plain rounded rect: tooltips draw no pointer.
+        let path = UIBezierPath(roundedRect: bounds, cornerRadius: max(radius, 0)).cgPath
         maskLayer.path = path
         borderLayer.path = path
         shadowWrappingView.layer.shadowPath = path
-    }
-
-    /// The card outline: rounded box plus pointer, or a plain rounded rect when
-    /// there is no pointer or no placement yet.
-    private func outlinePath(in bounds: CGRect, cornerRadius: CGFloat) -> CGPath {
-        guard let pointerSize, let placement = resolvedPlacement else {
-            return UIBezierPath(roundedRect: bounds, cornerRadius: cornerRadius).cgPath
-        }
-
-        // The box is the card minus the strip the pointer occupies.
-        let inset = cardView.pointerInset
-        let mainRect = bounds.inset(by: inset)
-
-        let edge = TooltipPointerShape.Edge(placement: placement)
-        let sideLength = placement.isVertical ? mainRect.width : mainRect.height
-
-        // Clamp the pointer's base so it can never be wider than the flat part of
-        // the edge between the two corner arcs.
-        let constrained = CGSize(
-            width: min(pointerSize.width, max(sideLength - cornerRadius * 2, 0)),
-            height: pointerSize.height
-        )
-
-        let pointer = TooltipPointerShape(
-            edge: edge,
-            size: constrained,
-            // Square tip: the payload carries no pointer corner radius, so there
-            // is nothing to round it from. `TooltipPointerShape` keeps the field
-            // because the path code needs it; feeding it a real value is additive
-            // if a radius is ever added to the contract.
-            cornerRadius: 0,
-            offset: offsetFromCenter
-        )
-
-        return CGPath.userpilotTooltip(
-            around: mainRect, boxCornerRadius: cornerRadius, pointer: pointer)
     }
 
     // MARK: Positioning
@@ -289,8 +236,6 @@ internal final class UPExperienceTooltipWrapper: UIView {
 
         guard let targetRect else {
             resolvedPlacement = nil
-            offsetFromCenter = 0
-            cardView.pointerInset = .zero
             applyFrame(
                 TooltipLayoutEngine.fallbackFrame(
                     containerBounds: bounds,
@@ -320,15 +265,13 @@ internal final class UPExperienceTooltipWrapper: UIView {
                 targetRect: spreadTargetRect(targetRect),
                 preferredContentSize: preferredContentSize,
                 borderInsets: contentWrapperView.layoutMargins,
-                pointerLength: pointerSize?.height ?? 0,
+                pointerLength: pointerLength,
                 distanceFromTarget: distanceFromTarget,
                 preferredPlacement: preferredPlacement
             )
         )
 
         resolvedPlacement = output.placement
-        offsetFromCenter = output.offsetFromCenter
-        cardView.pointerInset = output.pointerInset
 
         applyFrame(output.frame, animated: animated)
         backdropView.setKeyhole(targetRect, animated: animated)
