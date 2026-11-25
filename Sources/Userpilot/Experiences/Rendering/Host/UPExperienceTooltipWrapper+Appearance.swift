@@ -74,6 +74,6 @@ internal extension UPExperienceTooltipWrapper {
     }
 
     private func appearanceDuration(_ duration: TimeInterval) -> TimeInterval {
-        UIAccessibility.isReduceMotionEnabled ? 0 : duration
+        isReduceMotionEnabled() ? 0 : duration
     }
 }

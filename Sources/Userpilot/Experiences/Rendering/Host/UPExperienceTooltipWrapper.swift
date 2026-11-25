@@ -7,18 +7,21 @@
 //
 //  Hosts a tooltip: the keyhole backdrop, and the card positioned against its
 //  target. Owns everything visual that is not the card's own content — the
-//  shape mask, the border, the shadow, and the reposition animation.
+//  rounded clip, the border, the shadow, and the glide between placements.
 //
 //  Placement maths live in `TooltipLayoutEngine` so they can be reasoned about
 //  on their own.
 //
-//  The animation split here is the part most likely to be "simplified" by
-//  mistake, so it is worth stating plainly:
+//  The motion here is the part most likely to be "simplified" by mistake, so it
+//  is worth stating plainly:
 //
-//  * **The frame animates.** Only `shadowWrappingView.frame`, at 300 ms linear,
-//    and only after the first placement.
-//  * **The mask, border and shadow paths never animate.** They are recomputed
-//    synchronously in `layoutSubviews`.
+//  * **One glide.** After the first placement, the card's frame, its shadow
+//    path and the cutout move together, linearly over 300 ms, each from what is
+//    on screen (`CALayer+TooltipGlide`). A change during a glide continues it
+//    from where it is. Reduce Motion moves them at once.
+//  * **The outline is the card's own rounded bounds.** The clip and the border
+//    follow the gliding bounds by themselves, so a card changing size keeps its
+//    rounded corners; only the shadow path glides explicitly.
 //  * **The first placement is instant.** The card is laid out before any target
 //    rect exists, at a bottom-anchored fallback position, so animating the first
 //    real placement would make every tooltip visibly fly up from the bottom of
@@ -35,8 +38,6 @@ internal final class UPExperienceTooltipWrapper: UIView {
     // MARK: Nested Types
 
     private enum LayoutValues {
-        /// Reposition duration and curve.
-        static let repositionDuration: TimeInterval = 0.3
         /// Corner radius of the card. Follows the precedent set by the existing
         /// containers, which hardcode their radius rather than theming it.
         static let cornerRadius = Constants.Theme.tooltipCornerRadius
@@ -51,10 +52,10 @@ internal final class UPExperienceTooltipWrapper: UIView {
     /// shadow needs an unclipped layer while the card itself must clip to its
     /// tooltip shape — one view cannot do both.
     ///
-    /// Passthrough, and that is not optional: it wraps the masked card, so if it
-    /// claimed hits itself, every tap the card's mask correctly rejected — a
-    /// rounded corner — would die here instead of reaching the backdrop. The mask
-    /// would produce dead zones rather than passthrough.
+    /// Passthrough, and that is not optional: it wraps the clipped card, so if it
+    /// claimed hits itself, every tap the card's outline correctly rejected — a
+    /// rounded corner — would die here instead of reaching the backdrop. The
+    /// outline would produce dead zones rather than passthrough.
     let shadowWrappingView = UPExperienceTooltipPassthroughView()
 
     /// Clipped to the tooltip outline. Holds the card.
@@ -94,16 +95,8 @@ internal final class UPExperienceTooltipWrapper: UIView {
     /// instant rule. Cleared by a parked Flow overlay, which returns in place.
     var hasPositionedOnce = false
 
-    // MARK: Layers
-
-    private let maskLayer = CAShapeLayer()
-
-    private let borderLayer: CAShapeLayer = {
-        let layer = CAShapeLayer()
-        layer.fillColor = nil
-        layer.lineWidth = 0
-        return layer
-    }()
+    /// Reduce Motion, read by every glide and appearance; replaceable in tests.
+    var isReduceMotionEnabled: () -> Bool = { UIAccessibility.isReduceMotionEnabled }
 
     // MARK: Initialization
 
@@ -133,8 +126,9 @@ internal final class UPExperienceTooltipWrapper: UIView {
             return self.backdropView.convert(hotspot, to: self.contentWrapperView)
         }
 
-        contentWrapperView.layer.mask = maskLayer
-        contentWrapperView.layer.addSublayer(borderLayer)
+        // Clipped to its own rounded bounds, so the outline follows every glide.
+        contentWrapperView.clipsToBounds = true
+        contentWrapperView.layer.cornerCurve = .continuous
 
         cardView.onPreferredContentSizeChanged = { [weak self] size in
             self?.updatePreferredContentSize(size)
@@ -166,20 +160,17 @@ internal final class UPExperienceTooltipWrapper: UIView {
         shadowWrappingView.layer.shadowOffset = CGSize(width: 0, height: 4)
     }
 
-    /// Applies a border, drawn on the shared outline.
-    ///
-    /// The stroke is set to **twice** the requested width and drawn on the same
-    /// path as the mask; the mask then trims the outer half, so the two are
-    /// exactly aligned.
+    /// Applies a border inside the card's rounded outline, so it follows the
+    /// card through every glide.
     func applyBorder(color: UIColor?, width: CGFloat?) {
         guard let color, let width, width > 0 else {
-            borderLayer.lineWidth = 0
+            contentWrapperView.layer.borderWidth = 0
             contentWrapperView.layoutMargins = .zero
             return
         }
 
-        borderLayer.strokeColor = color.cgColor
-        borderLayer.lineWidth = width * 2
+        contentWrapperView.layer.borderColor = color.cgColor
+        contentWrapperView.layer.borderWidth = width
         contentWrapperView.layoutMargins = UIEdgeInsets(
             top: width, left: width, bottom: width, right: width)
     }
@@ -193,14 +184,13 @@ internal final class UPExperienceTooltipWrapper: UIView {
         positionContent(animated: false)
     }
 
-    /// Recomputes the outline and everything drawn from it.
+    /// Rounds the card for its frame and shapes the shadow to match: a plain
+    /// rounded rect, since tooltips draw no pointer.
     ///
-    /// Never animated, and the `CATransaction` is what enforces that. `maskLayer`
-    /// and `borderLayer` are standalone `CAShapeLayer`s, so assigning their
-    /// `path` inside an active `UIView.animate` transaction would inherit that
-    /// block's duration and curve.
-    private func rebuildShape() {
-        let bounds = contentWrapperView.bounds
+    /// Set with actions disabled, so neither value picks up an implicit
+    /// animation; the shadow path glides explicitly, with the frame.
+    private func updateOutline() {
+        let bounds = shadowWrappingView.bounds
         guard bounds.width > 0, bounds.height > 0 else { return }
 
         CATransaction.begin()
@@ -209,13 +199,9 @@ internal final class UPExperienceTooltipWrapper: UIView {
 
         // Never let the corner radius exceed half of either dimension, or the
         // corner arcs overlap and the outline folds in on itself.
-        let radius = min(LayoutValues.cornerRadius, bounds.height / 2, bounds.width / 2)
-
-        // A plain rounded rect: tooltips draw no pointer.
-        let path = UIBezierPath(roundedRect: bounds, cornerRadius: max(radius, 0)).cgPath
-        maskLayer.path = path
-        borderLayer.path = path
-        shadowWrappingView.layer.shadowPath = path
+        let radius = max(min(LayoutValues.cornerRadius, bounds.height / 2, bounds.width / 2), 0)
+        contentWrapperView.layer.cornerRadius = radius
+        shadowWrappingView.layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath
     }
 
     // MARK: Positioning
@@ -223,9 +209,9 @@ internal final class UPExperienceTooltipWrapper: UIView {
     /// Places the card against its target, or at the fallback position when
     /// there is no target yet.
     ///
-    /// **Every placement must also resize the card and recut its shape.** The
-    /// frame assigned here is `shadowWrappingView`'s; `contentWrapperView`,
-    /// `cardView`, the mask, the border and the shadow path all derive from it,
+    /// **Every placement must also resize the card and reshape its outline.**
+    /// The frame assigned here is `shadowWrappingView`'s; `contentWrapperView`,
+    /// `cardView`, the corner radius and the shadow path all derive from it,
     /// and none of them is constraint-driven. Setting a subview's frame dirties
     /// only that subview, so `layoutSubviews` is *not* re-entered and would never
     /// catch up — the card would keep the size and outline of whatever placement
@@ -233,6 +219,7 @@ internal final class UPExperienceTooltipWrapper: UIView {
     /// sync happens inside `positionContentView`.
     func positionContent(animated: Bool) {
         guard bounds != .zero else { return }
+        let glides = shouldGlide(animated)
 
         guard let targetRect else {
             resolvedPlacement = nil
@@ -244,11 +231,11 @@ internal final class UPExperienceTooltipWrapper: UIView {
                     preferredContentSize: preferredContentSize,
                     borderInsets: contentWrapperView.layoutMargins
                 ),
-                animated: animated
+                glides: glides
             )
             // Close the keyhole too, or a target that goes away leaves a hole cut
             // where it used to be.
-            backdropView.setKeyhole(nil, animated: animated)
+            backdropView.setKeyhole(nil, animated: glides)
             return
         }
 
@@ -273,8 +260,8 @@ internal final class UPExperienceTooltipWrapper: UIView {
 
         resolvedPlacement = output.placement
 
-        applyFrame(output.frame, animated: animated)
-        backdropView.setKeyhole(targetRect, animated: animated)
+        applyFrame(output.frame, glides: glides)
+        backdropView.setKeyhole(targetRect, animated: glides)
 
         // Latched only once a placement has actually happened, so a target rect
         // assigned before the view has bounds cannot consume the single instant
@@ -290,49 +277,58 @@ internal final class UPExperienceTooltipWrapper: UIView {
         return rect.insetBy(dx: -spread, dy: -spread)
     }
 
-    /// Assigns the card frame and resizes everything derived from it.
+    /// Whether a move glides: after the first placement, or while a glide is
+    /// still running, so a change during it continues from where it is. Never
+    /// under Reduce Motion, where the card and cutout still land in the right
+    /// place, just without the travel.
+    private func shouldGlide(_ animated: Bool) -> Bool {
+        (animated || shadowWrappingView.layer.userpilotIsGliding("position")) && !isReduceMotionEnabled()
+    }
+
+    /// Assigns the card frame and everything derived from it, then glides them
+    /// there from what is on screen, or stops a running glide so they land at
+    /// once. An unchanged frame leaves a running glide alone.
     ///
-    /// Only the frame animates. Reduce Motion collapses the duration to zero
-    /// rather than skipping the update, so the card still lands in the right
-    /// place — just without the travel. Cheap and expected of us.
-    private func applyFrame(_ frame: CGRect, animated: Bool) {
-        let duration = animated && !UIAccessibility.isReduceMotionEnabled
-            ? LayoutValues.repositionDuration
-            : 0
+    /// The card's content is laid out for the new frame at once; only its
+    /// clip, shadow and position travel.
+    private func applyFrame(_ frame: CGRect, glides: Bool) {
+        guard frame != shadowWrappingView.frame else { return }
+        let glided = glidedValues
+        let onScreen = glided.map { $0.layer.userpilotOnScreenValue(forKeyPath: $0.keyPath) }
 
-        let apply = { [weak self] in
-            guard let self else { return }
-            self.shadowWrappingView.frame = frame
-            self.contentWrapperView.frame = self.shadowWrappingView.bounds
-            self.cardView.frame = self.contentWrapperView.bounds
+        UIView.performWithoutAnimation {
+            shadowWrappingView.frame = frame
+            contentWrapperView.frame = shadowWrappingView.bounds
+            cardView.frame = contentWrapperView.bounds
         }
+        updateOutline()
 
-        guard duration > 0 else {
-            apply()
-            rebuildShape()
-            return
+        for (value, from) in zip(glided, onScreen) {
+            if glides {
+                value.layer.userpilotGlide(value.keyPath, from: from)
+            } else {
+                value.layer.userpilotStopGlide(value.keyPath)
+            }
         }
+    }
 
-        UIView.animate(
-            withDuration: duration,
-            delay: 0,
-            options: [.curveLinear, .beginFromCurrentState],
-            animations: apply
-        )
-
-        // Deliberately outside the animation block: the frame assignments above
-        // take effect on the model layer immediately, so the outline is rebuilt
-        // from final geometry — and keeping it out of the block is half of what
-        // stops the mask, border and shadow paths animating along with it.
-        rebuildShape()
+    /// Every layer value a glide moves: the card's frame, its rounded clip and
+    /// its shadow path.
+    private var glidedValues: [(layer: CALayer, keyPath: String)] {
+        [
+            (shadowWrappingView.layer, "position"), (shadowWrappingView.layer, "bounds"),
+            (shadowWrappingView.layer, "shadowPath"),
+            (contentWrapperView.layer, "position"), (contentWrapperView.layer, "bounds")
+        ]
     }
 
     /// Re-runs placement when the content's measured size changes.
     private func updatePreferredContentSize(_ size: CGSize) {
         guard size != preferredContentSize else { return }
         preferredContentSize = size
-        // Never animated: a content size change is not a reposition. Without
-        // this, an image finishing loading would visibly slide the card.
+        // A content size change is not a reposition, so it starts no glide: an
+        // image finishing loading must not slide the card. One already running
+        // carries on to the new frame.
         positionContent(animated: false)
     }
 }

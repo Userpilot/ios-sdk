@@ -8,7 +8,8 @@
 //  Draws a full-screen dim with an even-odd CAShapeLayer keyhole.
 //  A positive corner-radius floor preserves path structure for interpolation.
 //  Appear/disappear animations collapse the hole at its centre, and explicit
-//  mask updates disable implicit Core Animation actions.
+//  mask updates disable implicit Core Animation actions. The hole glides with
+//  the card (`CALayer+TooltipGlide`); the wrapper decides when it glides.
 
 import UIKit
 
@@ -17,13 +18,6 @@ import UIKit
 /// Draws a dim with an even-odd rounded keyhole around the tooltip target. A tap inside the keyhole runs
 /// `onTargetTapped`; a tap on the dim is consumed without acting on it.
 internal final class UPExperienceTooltipBackdrop: UIView {
-
-    // MARK: Nested Types
-
-    private enum Constants {
-        /// Matches the keyhole path morph, so dim and hole move together.
-        static let animationDuration: TimeInterval = 0.3
-    }
 
     // MARK: Properties
 
@@ -116,9 +110,9 @@ internal final class UPExperienceTooltipBackdrop: UIView {
     ///
     /// - Parameters:
     ///   - rect: the target rect, or `nil` to close the hole entirely.
-    ///   - animated: whether to morph from the current hole. The first
+    ///   - animated: whether to glide from the hole on screen. The first
     ///     application must not animate, or the hole visibly flies in from the
-    ///     card's pre-target fallback position.
+    ///     card's pre-target fallback position. False under Reduce Motion.
     func setKeyhole(_ rect: CGRect?, animated: Bool) {
         let previous = keyholeRect
         keyholeRect = rect
@@ -130,38 +124,39 @@ internal final class UPExperienceTooltipBackdrop: UIView {
 
     // MARK: Mask
 
-    /// Cuts the hole, optionally morphing from the previous one.
+    /// Cuts the hole, optionally gliding from the one on screen.
     ///
     /// Both the appearing and disappearing cases are expressed as a morph
     /// between a real rect and a zero-size rect at the same centre. That keeps
     /// the two paths structurally identical — same subpaths, same control points
     /// — which is the precondition for `CABasicAnimation` on `path` producing
-    /// anything sensible rather than a scramble.
+    /// anything sensible rather than a scramble. An unchanged hole leaves a
+    /// running glide alone; a new one without a glide stops it, so the hole
+    /// lands with the card.
     private func applyMask(for rect: CGRect?, from previous: CGRect? = nil, animated: Bool = false) {
         guard bounds != .zero else { return }
 
         let newPath = maskPath(for: rect, collapsingFrom: previous)
+        guard newPath != maskLayer.path else { return }
 
-        // Reduce Motion collapses the morph, matching what the card's frame
-        // already does — otherwise the card snaps into place while the hole
-        // crawls after it.
-        let shouldAnimate = animated && !UIAccessibility.isReduceMotionEnabled
-
-        if shouldAnimate, let oldPath = maskPath(for: previous, collapsingFrom: rect) {
-            let animation = CABasicAnimation(keyPath: "path")
-            animation.fromValue = oldPath
-            animation.toValue = newPath
-            animation.duration = Constants.animationDuration
-            animation.timingFunction = CAMediaTimingFunction(name: .linear)
-            maskLayer.add(animation, forKey: "keyhole")
-        }
+        // An interrupted glide continues from the hole on screen, not from the
+        // previous target's hole.
+        let onScreen = maskLayer.userpilotIsGliding("path")
+            ? maskLayer.userpilotOnScreenValue(forKeyPath: "path")
+            : maskPath(for: previous, collapsingFrom: rect)
 
         // Assigning `path` outside a transaction would let Core Animation add
-        // its own implicit animation on top of the explicit one above.
+        // its own implicit animation on top of the explicit glide.
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         maskLayer.path = newPath
         CATransaction.commit()
+
+        if animated {
+            maskLayer.userpilotGlide("path", from: onScreen)
+        } else {
+            maskLayer.userpilotStopGlide("path")
+        }
     }
 
     /// Builds the even-odd mask: the full bounds, with the keyhole appended as a

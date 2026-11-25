@@ -49,7 +49,7 @@ internal extension UPExperienceTooltipWrapper {
     /// Restores the previous dim and animates to the one `applyStyle` just set, linearly like the glide. Reduce
     /// Motion switches it instead, as it does every other tooltip animation.
     private func fadeDim(from previous: UIColor?, duration: TimeInterval) {
-        guard duration > 0, !UIAccessibility.isReduceMotionEnabled,
+        guard duration > 0, !isReduceMotionEnabled(),
               let dim = backdropView.backgroundColor, dim != previous else { return }
         backdropView.backgroundColor = previous
         UIView.animate(

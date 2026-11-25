@@ -18,11 +18,11 @@ import UIKit
 
 // MARK: - Masked Hit Testing
 
-/// A view whose touchable area is its mask, not its bounds.
+/// A view whose touchable area is its rounded outline, not its bounds.
 ///
-/// The card's bounds are a rectangle, but its visible shape is the tooltip
-/// outline — so without this the transparent corners would still swallow taps
-/// meant for the backdrop behind them.
+/// The card's bounds are a rectangle, but its visible shape is clipped to its
+/// rounded corners — so without this the transparent corners would still
+/// swallow taps meant for the backdrop behind them.
 internal final class UPExperienceTooltipMaskedView: UIView {
 
     /// The target hotspot's rect in this view's coordinate space, when one is
@@ -37,9 +37,7 @@ internal final class UPExperienceTooltipMaskedView: UIView {
             return nil
         }
 
-        guard let maskPath = (layer.mask as? CAShapeLayer)?.path else {
-            return super.hitTest(point, with: event)
-        }
-        return maskPath.contains(point) ? super.hitTest(point, with: event) : nil
+        let outline = UIBezierPath(roundedRect: bounds, cornerRadius: layer.cornerRadius)
+        return outline.contains(point) ? super.hitTest(point, with: event) : nil
     }
 }
