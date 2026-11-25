@@ -16,6 +16,8 @@ internal final class UPExperienceCarouselController: UIPageViewController,
     private let state: ExperienceRenderState
     private let model: ExperienceViewModel
     private var isTransitioning = false
+    /// Each page is built once and kept, so a page swiped back to keeps its scroll position.
+    private var pages: [Int: Page] = [:]
 
     init(state: ExperienceRenderState, model: ExperienceViewModel) {
         self.state = state
@@ -62,7 +64,10 @@ internal final class UPExperienceCarouselController: UIPageViewController,
 
     private func page(at index: Int) -> Page? {
         guard model.flowContent?.steps.indices.contains(index) == true else { return nil }
-        return Page(state: state, model: model, index: index)
+        if let page = pages[index] { return page }
+        let page = Page(state: state, model: model, index: index)
+        pages[index] = page
+        return page
     }
 
     // The pager is always left-to-right; RTL content swaps which neighbour is "before".
