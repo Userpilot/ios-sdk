@@ -22,7 +22,6 @@ extension Constants {
         static let dimSlideOutDegree = 40
         static let whiteColor = "#FFFFFF"
         static let grayColor = "#ACB5BD".color
-        static let distanceBetweenSections = CGFloat(12)
         static let contentTopMargin = CGFloat(10)
 
         static let blurImageSize = CGSize(width: 64, height: 64)

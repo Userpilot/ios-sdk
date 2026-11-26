@@ -187,7 +187,7 @@ internal final class UPExperienceTooltipCard: UIView {
     private func bodyBottomSpace() -> CGFloat {
         let base = TooltipStyle.contentInset
         guard progress != nil, !style.isBarProgress else { return base }
-        return base + TooltipStyle.stepsProgressHeight + TooltipStyle.sectionSpacing
+        return base + TooltipStyle.stepsProgressHeight + UPExperienceLayout.tooltipSectionSpacing
     }
 
     private func contentHeight(forWidth cardWidth: CGFloat) -> CGFloat {

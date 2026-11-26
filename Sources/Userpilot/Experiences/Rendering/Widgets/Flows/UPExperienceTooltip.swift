@@ -17,12 +17,12 @@ internal struct UPExperienceTooltip: View {
     let action: (ButtonAction?) -> Void
 
     var body: some View {
-        VStack(spacing: TooltipStyle.sectionSpacing) {
+        VStack(spacing: UPExperienceLayout.tooltipSectionSpacing) {
             if let title = content.title {
                 UPExperienceRichText(line: title, width: width)
             }
             if !content.body.isEmpty {
-                VStack(spacing: TooltipStyle.paragraphSpacing) {
+                VStack(spacing: UPExperienceLayout.tooltipParagraphSpacing) {
                     ForEach(content.body.indices, id: \.self) { index in
                         UPExperienceRichText(line: content.body[index], width: width)
                     }
