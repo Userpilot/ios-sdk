@@ -25,6 +25,15 @@ internal final class UPExperienceTooltipCard: UIView {
     /// Last size reported, so an unchanged re-measure does not re-enter layout.
     private(set) var reportedContentSize: CGSize?
 
+    /// The widest the card may be, the overlay less both edge margins, set by the wrapper. The content is measured
+    /// against it, never against the card's current width, so a wider step after a narrow one keeps its natural
+    /// width, as on Android.
+    var maximumWidth: CGFloat = 0 {
+        didSet {
+            if abs(maximumWidth - oldValue) > 0.5 { setNeedsLayout() }
+        }
+    }
+
     private let scrollView = UIScrollView()
     private let bodyController = UIHostingController(rootView: AnyView(EmptyView()))
     private let closeController = UIHostingController(rootView: AnyView(EmptyView()))
@@ -41,7 +50,7 @@ internal final class UPExperienceTooltipCard: UIView {
     private var textScaling = false
     /// The width the body was last built for; a new width re-wraps its text.
     private var bodyWidth: CGFloat = 0
-    /// The last measurement, valid until the step or the card width changes.
+    /// The last measurement, valid until the step or `maximumWidth` changes.
     private var measured: (width: CGFloat, size: CGSize)?
 
     init() {
@@ -121,8 +130,8 @@ internal final class UPExperienceTooltipCard: UIView {
     }
 
     private func reportPreferredContentSizeIfNeeded() {
-        guard bounds.width > 0 else { return }
-        let size = measuredContentSize(fittingWidth: bounds.width)
+        guard bounds.width > 0, maximumWidth > 0 else { return }
+        let size = measuredContentSize(fittingWidth: maximumWidth)
         guard size != reportedContentSize else { return }
         reportedContentSize = size
         onPreferredContentSizeChanged?(size)
@@ -183,7 +192,10 @@ internal final class UPExperienceTooltipCard: UIView {
 
     private func contentHeight(forWidth cardWidth: CGFloat) -> CGFloat {
         let width = bodyContentWidth(forCardWidth: cardWidth)
-        let measuring = UIHostingController(rootView: bodyView(width: width))
+        // Detached, the measuring controller would not get the card's text size; given it, the height follows the
+        // same size as the width and the drawn body.
+        let measuring = UIHostingController(
+            rootView: bodyView(width: width).environment(\.sizeCategory, systemSizeCategory))
         let body = measuring.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
         return bodyTop() + ceil(body) + bodyBottomSpace()
     }

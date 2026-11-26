@@ -51,11 +51,12 @@ enum TooltipFixture {
         )
     }
 
-    /// A tooltip step at `position` `order + 1` with a "Got it" button line and its own target selector.
+    /// A tooltip step at `position` `order + 1` with a `buttonTitle` button line and its own target selector.
     static func step(
         id: Int,
         order: Int,
         hasButtonLine: Bool = true,
+        buttonTitle: String = "Got it",
         hasSelector: Bool = true,
         deepLink: String? = nil,
         mobileTheme: ExperienceTheme = ExperienceTheme(),
@@ -64,7 +65,7 @@ enum TooltipFixture {
         Step(
             id: id,
             order: order,
-            sections: hasButtonLine ? [buttonSection(title: "Got it")] : [],
+            sections: hasButtonLine ? [buttonSection(title: buttonTitle)] : [],
             buttonAction: ButtonAction(buttonAction: "next", deepLink: deepLink),
             mobileTheme: mobileTheme,
             targeting: StepTargeting(selector: hasSelector ? selector(id: id) : nil),

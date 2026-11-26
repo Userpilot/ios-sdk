@@ -181,6 +181,8 @@ internal final class UPExperienceTooltipWrapper: UIView {
         super.layoutSubviews()
 
         backdropView.frame = bounds
+        // The widest the layout engine lets the card be; the card measures its content against it.
+        cardView.maximumWidth = max(0, bounds.width - layoutMargins.left - layoutMargins.right)
         positionContent(animated: false)
     }
 
