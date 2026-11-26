@@ -71,6 +71,11 @@ final class DebuggerPanelModelTests: XCTestCase {
         )
     }
 
+    func testTabTraits_markOnlyTheSelectedTab() {
+        XCTAssertEqual(DebuggerPanel.tabTraits(isSelected: true), .isSelected)
+        XCTAssertEqual(DebuggerPanel.tabTraits(isSelected: false), [])
+    }
+
     func testConfig_startsWithTheStatusSectionReadAgainWithTheSnapshot() {
         let reader = StubStatusReader()
         let model = makeModel(store: DebugEventStore(), reader: reader)

@@ -108,6 +108,8 @@ internal final class DebuggerOverlayView: UIView {
         expanded = true
         dimView.isUserInteractionEnabled = true
         panelView.isUserInteractionEnabled = true
+        // VoiceOver stays in the open panel, as in any sheet; escape closes it.
+        panelView.accessibilityViewIsModal = true
         panelModel.onShown()
         let apply = {
             self.dimView.alpha = 1
@@ -126,6 +128,7 @@ internal final class DebuggerOverlayView: UIView {
         // Interaction follows current state; no old fade completion can disable a reopened panel.
         dimView.isUserInteractionEnabled = false
         panelView.isUserInteractionEnabled = false
+        panelView.accessibilityViewIsModal = false
         setPanelAlpha(animated: animated, apply: apply)
     }
 
@@ -229,6 +232,13 @@ internal final class DebuggerOverlayView: UIView {
 
     @objc private func dimTapped() {
         hidePanel(animated: true)
+    }
+
+    /// VoiceOver's two-finger Z closes the open panel, like its close control; with the panel closed it does nothing.
+    override func accessibilityPerformEscape() -> Bool {
+        guard expanded else { return false }
+        hidePanel(animated: true)
+        return true
     }
 
     private func layoutPanel() {

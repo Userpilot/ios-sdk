@@ -95,6 +95,7 @@ internal struct DebuggerPanel: View {
             ForEach(DebuggerPanelModel.Tab.allCases, id: \.self) { tab in
                 Button(action: { model.select(tab) }, label: { tabLabel(tab) })
                     .buttonStyle(PlainButtonStyle())
+                    .accessibility(addTraits: Self.tabTraits(isSelected: tab == model.selectedTab))
             }
         }
         .frame(height: Constants.tabHeight)
@@ -108,6 +109,11 @@ internal struct DebuggerPanel: View {
             .foregroundColor(tab == model.selectedTab ? DebuggerPalette.brand : DebuggerPalette.secondary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
+    }
+
+    /// The selected tab says it is selected.
+    static func tabTraits(isSelected: Bool) -> AccessibilityTraits {
+        isSelected ? .isSelected : []
     }
 
     /// A bar under the selected tab that slides to the next one.

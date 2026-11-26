@@ -56,6 +56,9 @@ internal final class CaptureFloatingButtonViewController: UIViewController {
         onClose: { [weak self] in self?.onExit() }
     ))
 
+    /// Reads a message to VoiceOver; replaceable in tests.
+    var announce: (String) -> Void = { UIAccessibility.post(notification: .announcement, argument: $0) }
+
     /// Transient capture status shown to the operator; it never takes a touch.
     private lazy var messageHost = UIHostingController(rootView: CaptureToast(text: ""))
 
@@ -139,8 +142,9 @@ internal final class CaptureFloatingButtonViewController: UIViewController {
         pillView.isHidden = hidden
     }
 
-    /// Briefly shows `text` to the operator, then fades it out.
+    /// Briefly shows `text` to the operator, then fades it out. VoiceOver reads it, as the toast never takes focus.
     func showMessage(_ text: String) {
+        announce(text)
         messageHost.rootView = CaptureToast(text: text)
         layoutMessage()
         messageHost.view.layer.removeAllAnimations()

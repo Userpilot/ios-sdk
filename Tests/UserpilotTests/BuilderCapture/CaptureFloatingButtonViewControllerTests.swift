@@ -24,6 +24,16 @@ final class CaptureFloatingButtonViewControllerTests: XCTestCase {
         XCTAssertEqual(controller.pillView.center, CGPoint(x: 50, y: 25))
     }
 
+    func testShowMessage_announcesItToVoiceOver() {
+        let controller = layOut(CGSize(width: 390, height: 844))
+        var announced: [String] = []
+        controller.announce = { announced.append($0) }
+
+        controller.showMessage(BuilderCaptureStrings.captureFailedTitle)
+
+        XCTAssertEqual(announced, ["Capture failed"])
+    }
+
     private func layOut(_ size: CGSize) -> CaptureFloatingButtonViewController {
         let controller = CaptureFloatingButtonViewController(onCapture: {}, onExit: {})
         controller.loadViewIfNeeded()

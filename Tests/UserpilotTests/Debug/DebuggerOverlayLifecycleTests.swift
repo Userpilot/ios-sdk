@@ -60,6 +60,33 @@ final class DebuggerOverlayLifecycleTests: XCTestCase {
         XCTAssertNil(host.debugWindow)
     }
 
+    func testPanel_isModalForVoiceOverOnlyWhileOpen() {
+        let overlay = makeOverlay()
+        XCTAssertFalse(overlay.panelView.accessibilityViewIsModal)
+
+        overlay.showPanel(animated: false)
+        XCTAssertTrue(overlay.panelView.accessibilityViewIsModal)
+
+        overlay.hidePanel(animated: false)
+        XCTAssertFalse(overlay.panelView.accessibilityViewIsModal)
+    }
+
+    func testEscape_closesTheOpenPanel() {
+        let overlay = makeOverlay()
+        overlay.showPanel(animated: false)
+
+        XCTAssertTrue(overlay.accessibilityPerformEscape())
+
+        XCTAssertFalse(overlay.panelView.isUserInteractionEnabled)
+        XCTAssertFalse(overlay.panelView.accessibilityViewIsModal)
+    }
+
+    func testEscape_whenThePanelIsClosed_isNotHandled() {
+        let overlay = makeOverlay()
+
+        XCTAssertFalse(overlay.accessibilityPerformEscape())
+    }
+
     func testPill_forFirstLayout_restsOnTheRightHalfwayDown() {
         let overlay = makeOverlay()
         overlay.layoutIfNeeded()
