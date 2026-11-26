@@ -196,7 +196,7 @@ final class DebuggerManagerWindowTests: XCTestCase {
         let labels = shownItems(panel).flatMap { item -> [String] in
             switch item {
             case .header(let title): return [DebuggerHeaderRow.displayTitle(title)]
-            case .row(let key, let value): return [key, value]
+            case .row(let key, let value, _): return [key, value]
             }
         }
         XCTAssertTrue(labels.contains("FLOW 40 · RUN 1 · COMPLETED"))

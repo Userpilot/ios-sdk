@@ -34,7 +34,8 @@ internal final class DebuggerManager: DebuggerManaging, LifecycleDelegate {
         self.windowHost = DebugWindowHost(
             eventStore: eventStore,
             configFactory: container.resolve(DebugConfigSnapshotMaking.self),
-            userFactory: container.resolve(DebugUserSnapshotMaking.self)
+            userFactory: container.resolve(DebugUserSnapshotMaking.self),
+            statusReader: container.resolve(DebugStatusReading.self)
         )
         windowHost.onExitRequested = { [weak self] in self?.hide() }
     }

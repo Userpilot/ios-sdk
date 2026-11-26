@@ -18,16 +18,19 @@ internal final class DebugWindowHost {
     private let eventStore: DebugEventStoring
     private let configFactory: DebugConfigSnapshotMaking
     private let userFactory: DebugUserSnapshotMaking
+    private let statusReader: DebugStatusReading
     private(set) var debugWindow: DebugUIWindow?
 
     init(
         eventStore: DebugEventStoring,
         configFactory: DebugConfigSnapshotMaking,
-        userFactory: DebugUserSnapshotMaking
+        userFactory: DebugUserSnapshotMaking,
+        statusReader: DebugStatusReading
     ) {
         self.eventStore = eventStore
         self.configFactory = configFactory
         self.userFactory = userFactory
+        self.statusReader = statusReader
     }
 
     func show() {
@@ -41,7 +44,10 @@ internal final class DebugWindowHost {
             return
         }
         let root = DebuggerOverlayViewController(
-            eventStore: eventStore, configFactory: configFactory, userFactory: userFactory
+            eventStore: eventStore,
+            configFactory: configFactory,
+            userFactory: userFactory,
+            statusReader: statusReader
         )
         root.onExitRequested = { [weak self] in self?.onExitRequested?() }
         debugWindow = DebugUIWindow(root: root, windowScene: scene)

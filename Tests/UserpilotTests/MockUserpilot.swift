@@ -39,6 +39,7 @@ class MockUserpilot: Userpilot {
         container.register(DebugFontCataloging.self, value: debugFontCatalog)
         container.register(DebugConfigSnapshotMaking.self, value: debugConfigFactory)
         container.register(DebugUserSnapshotMaking.self, value: debugUserFactory)
+        container.registerLazy(DebugStatusReading.self, initializer: DebugStatusReader.init)
         container.register(DebuggerManaging.self, value: debuggerManager)
         container.register(AnalyticsPublishing.self, value: analyticsPublisher)
         container.register(DataStoring.self, value: storage)

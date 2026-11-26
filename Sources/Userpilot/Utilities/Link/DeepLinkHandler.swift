@@ -5,7 +5,8 @@
 //  Created by Userpilot on 16/10/2025.
 //  Copyright © 2025 Userpilot. All rights reserved.
 //
-//  Handles deep link URLs for the Userpilot SDK: experience previews and Builder QR capture links.
+//  Handles deep link URLs for the Userpilot SDK: experience previews, Builder QR capture links and the
+//  debugger's deep-link test.
 //  Manages deferred URL handling when app scenes are not yet active.
 //
 
@@ -29,12 +30,17 @@ internal final class DeepLinkHandler: DeepLinkHandling, LifecycleDelegate {
         /// A capture link whose `platform` is Android, refused before capture starts.
         case otherPlatformCapture
 
+        /// `sdk/debugger_check/{nonce}`: the debugger's deep-link test reached the SDK.
+        case debuggerCheck(nonce: String)
+
         init?(url: URL, token: String) {
             guard url.scheme?.lowercased() == "userpilot-\(token)".lowercased(), url.host == "sdk" else { return nil }
             let parts = url.path.split(separator: "/").map(String.init)
             switch (parts.first, parts.count) {
             case ("experience_preview", 2):
                 self = .preview(experienceID: parts[1], queryItems: url.queryItems)
+            case (DebugStatusReader.checkRoute, 2):
+                self = .debuggerCheck(nonce: parts[1])
             case (Constants.BuilderCapture.Link.route, 1):
                 let values = DeepLinkHandler.captureLinkValues(in: url)
                 self = CaptureLink.isForOtherPlatform(values[.platform])
@@ -78,6 +84,12 @@ internal final class DeepLinkHandler: DeepLinkHandling, LifecycleDelegate {
             return false
         }
 
+        // The debugger's deep-link test: claimed with no navigation, analytics or log (the scheme holds the token).
+        if case let .debuggerCheck(nonce) = action {
+            container?.resolve(DebugStatusReading.self).receiveDeepLinkCheck(nonce)
+            return true
+        }
+
         logger?.info("🔗 Deep link handling: %{public}@", url.redactedDescription)
         // Only the failing field's name; never a link value.
         switch action {
@@ -88,7 +100,7 @@ internal final class DeepLinkHandler: DeepLinkHandling, LifecycleDelegate {
             logger?.error("❌ Capture link rejected: %{public}@", field?.rawValue ?? "")
         case .otherPlatformCapture:
             logger?.error("❌ Capture link rejected: %{public}@", CaptureLink.Field.platform.rawValue)
-        case .capture, .preview:
+        case .capture, .preview, .debuggerCheck:
             break
         }
 
@@ -146,6 +158,9 @@ internal final class DeepLinkHandler: DeepLinkHandling, LifecycleDelegate {
                 }
             case .otherPlatformCapture:
                 container?.resolve(BuilderCaptureCoordinating.self).rejectOtherPlatformLink()
+            case .debuggerCheck:
+                // Handled in `didHandleURL(_:)`, never deferred.
+                break
             }
         }
     }

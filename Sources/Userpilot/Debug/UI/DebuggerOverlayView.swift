@@ -67,12 +67,14 @@ internal final class DebuggerOverlayView: UIView {
         frame: CGRect,
         eventStore: DebugEventStoring,
         configFactory: DebugConfigSnapshotMaking,
-        userFactory: DebugUserSnapshotMaking
+        userFactory: DebugUserSnapshotMaking,
+        statusReader: DebugStatusReading
     ) {
         self.panelModel = DebuggerPanelModel(
             eventStore: eventStore,
             configFactory: configFactory,
-            userFactory: userFactory
+            userFactory: userFactory,
+            statusReader: statusReader
         )
         super.init(frame: frame)
         backgroundColor = .clear

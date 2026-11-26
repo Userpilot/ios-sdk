@@ -232,6 +232,7 @@ public class Userpilot: NSObject {
         container.registerLazy(DebugFontCataloging.self, initializer: DebugFontCatalog.init(container:))
         container.registerLazy(DebugConfigSnapshotMaking.self, initializer: DebugConfigSnapshotFactory.init)
         container.registerLazy(DebugUserSnapshotMaking.self, initializer: DebugUserSnapshotFactory.init)
+        container.registerLazy(DebugStatusReading.self, initializer: DebugStatusReader.init)
         container.registerLazy(DebuggerManaging.self, initializer: DebuggerManager.init)
         container.registerEager(AnalyticsPublishing.self, initializer: AnalyticsPublisher.init)
         container.registerEager(

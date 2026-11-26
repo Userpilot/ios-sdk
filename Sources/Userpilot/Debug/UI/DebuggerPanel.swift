@@ -54,7 +54,11 @@ internal struct DebuggerPanel: View {
             indicator
             DebuggerPalette.divider
                 .frame(height: 1 / UIScreen.main.scale)
-            DebuggerList(content: model.content(for: model.selectedTab)) { value in model.copy(value) }
+            DebuggerList(
+                content: model.content(for: model.selectedTab),
+                onCopy: { value in model.copy(value) },
+                onAction: { action in model.perform(action) }
+            )
                 // A fresh list per tab, so each starts at its top.
                 .id(model.selectedTab)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -11,7 +11,8 @@
 import SwiftUI
 
 /// One debugger tab's rows in a scroll view, or a centred text when there are none. The store keeps at most 50
-/// events per channel, so a `VStack` holds them on iOS 13, which has no lazy stack.
+/// events per channel, so a `VStack` holds them on iOS 13, which has no lazy stack. A tap on a property row passes
+/// its value to `onCopy`; a Status row's button passes its action to `onAction`.
 internal struct DebuggerList: View {
 
     // MARK: Nested Types
@@ -50,6 +51,8 @@ internal struct DebuggerList: View {
     let content: Content
     /// Called with a property's value when its row is tapped.
     let onCopy: (String) -> Void
+    /// Called with a Status row's action when its button is tapped.
+    let onAction: (DebugStatusAction) -> Void
 
     // MARK: Body
 
@@ -90,8 +93,8 @@ internal struct DebuggerList: View {
         switch item {
         case .header(let title):
             DebuggerHeaderRow(title: title)
-        case .row(let key, let value):
-            DebuggerPropertyRow(key: key, value: value) { onCopy(value) }
+        case let .row(key, value, actions):
+            DebuggerPropertyRow(key: key, value: value, actions: actions, onTap: { onCopy(value) }, onAction: onAction)
         }
     }
 

@@ -217,6 +217,60 @@ final class DeepLinkHandlerTests: XCTestCase {
         XCTAssertTrue(logger.renderedLines.contains("❌ Capture link rejected: platform"), "\(logger.renderedLines)")
     }
 
+    // MARK: - Debugger Check Tests
+
+    func testDidHandleURL_debuggerCheckLink_handsTheNonceToThisInstancesReaderAndIsClaimed() {
+        // Claimed at once, even before a scene is active: nothing is deferred.
+        mockTopControllerGetting.hasActiveWindowScenes = false
+        let reader = MockDebugStatusReader()
+        mockUserpilot.container.register(DebugStatusReading.self, value: reader)
+        let coordinator = MockBuilderCaptureCoordinator()
+        mockUserpilot.container.register(BuilderCaptureCoordinating.self, value: coordinator)
+        var previewed = false
+        mockExperiencesPublisher.onTriggerPreviewExperience = { _, _ in previewed = true }
+
+        XCTAssertTrue(deepLinkHandler.didHandleURL(URL(string: "userpilot-nx-12345://sdk/debugger_check/nonce-1")!))
+
+        XCTAssertEqual(reader.received, ["nonce-1"])
+        XCTAssertTrue(coordinator.startedLinks.isEmpty)
+        XCTAssertEqual(coordinator.rejections, 0)
+        mockTopControllerGetting.hasActiveWindowScenes = true
+        deepLinkHandler.onSceneActive()
+        XCTAssertFalse(previewed)
+    }
+
+    func testDidHandleURL_debuggerCheckLink_isNeverLogged() {
+        let logger = MockLogger()
+        mockUserpilot.config.logger = logger
+        mockUserpilot.container.register(DebugStatusReading.self, value: MockDebugStatusReader())
+
+        XCTAssertTrue(deepLinkHandler.didHandleURL(URL(string: "userpilot-nx-12345://sdk/debugger_check/nonce-1")!))
+
+        XCTAssertTrue(logger.renderedLines.isEmpty, "\(logger.renderedLines)")
+    }
+
+    func testDidHandleURL_otherHostsSchemesAndRoutes_areNotDebuggerChecks() {
+        let reader = MockDebugStatusReader()
+        mockUserpilot.container.register(DebugStatusReading.self, value: reader)
+
+        for link in [
+            "userpilot-nx-12345://debugger_check/nonce-1",
+            "userpilot-nx-99999://sdk/debugger_check/nonce-1",
+            "userpilot-nx-12345://sdk/debugger_check",
+            "userpilot-nx-12345://sdk/debugger_check/nonce-1/extra"
+        ] {
+            XCTAssertFalse(deepLinkHandler.didHandleURL(URL(string: link)!), link)
+        }
+        XCTAssertTrue(reader.received.isEmpty)
+    }
+
+    func testAction_debuggerCheckLink_forStagingToken_keepsTheStagingScheme() {
+        let url = URL(string: "userpilot-stg-nx-12345://sdk/debugger_check/nonce-1")!
+
+        XCTAssertEqual(DeepLinkHandler.Action(url: url, token: "STG-NX-12345"), .debuggerCheck(nonce: "nonce-1"))
+        XCTAssertNil(DeepLinkHandler.Action(url: url, token: "NX-12345"))
+    }
+
     // MARK: - DidHandleURL Tests
 
     func testDidHandleURL_validURL_returnsTrue() {
@@ -348,6 +402,19 @@ final class DeepLinkHandlerTests: XCTestCase {
         wait(for: [expectation], timeout: 1.0)
         XCTAssertEqual(triggeredExperienceID, "EX-123")
     }
+}
+
+/// Records the nonces the deep-link handler passes to the debugger.
+private final class MockDebugStatusReader: DebugStatusReading {
+    var scheme = "userpilot-nx-12345"
+    var connection = DebugConnectionState.connected
+    var deepLinkCheck = DebugDeepLinkCheckState.notRun
+    var onDeepLinkCheckChange: (() -> Void)?
+    private(set) var received: [String] = []
+
+    func isSchemeRegistered() -> Bool { true }
+    func startDeepLinkCheck() {}
+    func receiveDeepLinkCheck(_ nonce: String) { received.append(nonce) }
 }
 
 private final class MockTopControllerGetting: TopControllerGetting {

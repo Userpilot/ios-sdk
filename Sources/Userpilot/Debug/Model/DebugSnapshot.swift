@@ -43,5 +43,6 @@ internal struct DebugSnapshot: Equatable {
 /// Single-pass config/user list item.
 internal enum DebugListItem: Equatable {
     case header(String)
-    case row(key: String, value: String)
+    /// A property; Status rows add the buttons under their value.
+    case row(key: String, value: String, actions: [DebugStatusAction] = [])
 }

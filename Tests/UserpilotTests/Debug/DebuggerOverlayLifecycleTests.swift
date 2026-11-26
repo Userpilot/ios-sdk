@@ -43,7 +43,10 @@ final class DebuggerOverlayLifecycleTests: XCTestCase {
     func testWindowHide_removesPanelObserversEvenIfAViewIsStillRetained() throws {
         let store = ObserverTrackingStore()
         let host = DebugWindowHost(
-            eventStore: store, configFactory: StubDebugConfigFactory(), userFactory: StubDebugUserFactory()
+            eventStore: store,
+            configFactory: StubDebugConfigFactory(),
+            userFactory: StubDebugUserFactory(),
+            statusReader: DebugStatusReader(token: "NX-1", socket: nil)
         )
         host.show()
         let overlay = try XCTUnwrap(host.debugWindow?.rootViewController?.view as? DebuggerOverlayView)
@@ -104,7 +107,8 @@ final class DebuggerOverlayLifecycleTests: XCTestCase {
             frame: CGRect(x: 0, y: 0, width: 390, height: 844),
             eventStore: store,
             configFactory: StubDebugConfigFactory(),
-            userFactory: StubDebugUserFactory()
+            userFactory: StubDebugUserFactory(),
+            statusReader: DebugStatusReader(token: "NX-1", socket: nil)
         )
         return overlay
     }

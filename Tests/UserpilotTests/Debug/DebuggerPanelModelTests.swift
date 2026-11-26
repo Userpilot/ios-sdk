@@ -53,7 +53,7 @@ final class DebuggerPanelModelTests: XCTestCase {
 
         XCTAssertEqual(
             model.content(for: .config),
-            .properties(model.configItems, emptyText: DebuggerStrings.emptyEvents)
+            .properties(statusItems() + model.configItems, emptyText: DebuggerStrings.emptyEvents)
         )
         XCTAssertEqual(model.content(for: .user).emptyText, DebuggerStrings.emptyEvents)
         XCTAssertEqual(model.content(for: .flow).emptyText, DebuggerStrings.emptyFlows)
@@ -71,13 +71,140 @@ final class DebuggerPanelModelTests: XCTestCase {
         )
     }
 
+    func testConfig_startsWithTheStatusSectionReadAgainWithTheSnapshot() {
+        let reader = StubStatusReader()
+        let model = makeModel(store: DebugEventStore(), reader: reader)
+        XCTAssertEqual(Array(configItems(model).prefix(4)), statusItems())
+
+        reader.schemeRegistered = false
+        model.select(.user)
+        model.select(.config)
+
+        XCTAssertEqual(Array(configItems(model).prefix(4)), statusItems(schemeRegistered: false))
+    }
+
+    func testConnection_refreshesEverySecondOnlyWhileThePanelIsOpen() {
+        let reader = StubStatusReader()
+        let scheduler = ManualScheduler()
+        let model = makeModel(store: DebugEventStore(), reader: reader, scheduler: scheduler)
+        model.onShown()
+        XCTAssertEqual(scheduler.delays, [1])
+
+        reader.connection = .connecting
+        XCTAssertEqual(configItems(model)[1], .row(key: "Connection", value: "Connected"))
+        scheduler.fireNext()
+        XCTAssertEqual(configItems(model)[1], .row(key: "Connection", value: "Connecting"))
+        XCTAssertEqual(scheduler.delays, [1, 1])
+
+        model.onHidden()
+        reader.connection = .disconnected
+        scheduler.fireNext()
+        XCTAssertEqual(configItems(model)[1], .row(key: "Connection", value: "Connecting"))
+        XCTAssertEqual(scheduler.delays, [1, 1])
+    }
+
+    func testDeepLinkRow_followsTheTestOnlyWhileThePanelIsOpen() {
+        let reader = StubStatusReader()
+        let model = makeModel(store: DebugEventStore(), reader: reader)
+        model.onShown()
+
+        reader.changeCheck(to: .testing)
+        XCTAssertEqual(configItems(model)[3], .row(key: "Deep link", value: "Testing…"))
+        reader.changeCheck(to: .failed)
+        XCTAssertEqual(Array(configItems(model).prefix(4)), statusItems(deepLink: .failed))
+
+        model.onHidden()
+        XCTAssertNil(reader.onDeepLinkCheckChange)
+    }
+
+    func testPerform_startsTheTestAndOpensTheGuide() {
+        let reader = StubStatusReader()
+        let opener = RecordingURLOpener()
+        let model = makeModel(store: DebugEventStore(), reader: reader, opener: opener)
+
+        model.perform(.testDeepLink)
+        XCTAssertEqual(reader.startCount, 1)
+        XCTAssertTrue(opener.urls.isEmpty)
+
+        model.perform(.openSchemeGuide)
+        XCTAssertEqual(opener.urls, [DebugStatus.schemeGuideURL])
+    }
+
     private func makeModel(
         store: DebugEventStoring,
         config: DebugConfigSnapshotMaking = CountingSnapshotFactory(title: "SDK"),
-        user: DebugUserSnapshotMaking = CountingSnapshotFactory(title: "User")
+        user: DebugUserSnapshotMaking = CountingSnapshotFactory(title: "User"),
+        reader: DebugStatusReading = StubStatusReader(),
+        opener: URLOpening = RecordingURLOpener(),
+        scheduler: ManualScheduler = ManualScheduler()
     ) -> DebuggerPanelModel {
-        DebuggerPanelModel(eventStore: store, configFactory: config, userFactory: user)
+        DebuggerPanelModel(
+            eventStore: store,
+            configFactory: config,
+            userFactory: user,
+            statusReader: reader,
+            urlOpener: opener,
+            schedule: scheduler.schedule
+        )
     }
+
+    private func configItems(_ model: DebuggerPanelModel) -> [DebugListItem] {
+        guard case let .properties(items, _) = model.content(for: .config) else { return [] }
+        return items
+    }
+
+    private func statusItems(
+        schemeRegistered: Bool = true,
+        deepLink: DebugDeepLinkCheckState = .notRun
+    ) -> [DebugListItem] {
+        DebugStatus(
+            connection: .connected,
+            scheme: "userpilot-nx-1",
+            schemeRegistered: schemeRegistered,
+            deepLink: deepLink
+        ).toListItems()
+    }
+}
+
+/// Live status values a test sets; `changeCheck(to:)` reports a new deep-link state as the reader does.
+private final class StubStatusReader: DebugStatusReading {
+    let scheme = "userpilot-nx-1"
+    var connection = DebugConnectionState.connected
+    var schemeRegistered = true
+    private(set) var deepLinkCheck = DebugDeepLinkCheckState.notRun
+    var onDeepLinkCheckChange: (() -> Void)?
+    private(set) var startCount = 0
+
+    func isSchemeRegistered() -> Bool { schemeRegistered }
+    func startDeepLinkCheck() { startCount += 1 }
+    func receiveDeepLinkCheck(_ nonce: String) {}
+
+    func changeCheck(to state: DebugDeepLinkCheckState) {
+        deepLinkCheck = state
+        onDeepLinkCheckChange?()
+    }
+}
+
+/// Holds scheduled work until the test fires it.
+private final class ManualScheduler {
+    private(set) var delays: [TimeInterval] = []
+    private var pending: [() -> Void] = []
+
+    func schedule(_ delay: TimeInterval, _ work: @escaping () -> Void) {
+        delays.append(delay)
+        pending.append(work)
+    }
+
+    func fireNext() {
+        guard !pending.isEmpty else { return }
+        pending.removeFirst()()
+    }
+}
+
+private final class RecordingURLOpener: URLOpening {
+    private(set) var urls: [URL?] = []
+
+    func open(_ url: URL) { urls.append(url) }
 }
 
 /// A one-section snapshot that counts how often it was built.

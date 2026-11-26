@@ -19,15 +19,18 @@ internal final class DebuggerOverlayViewController: UIViewController {
     private let eventStore: DebugEventStoring
     private let configFactory: DebugConfigSnapshotMaking
     private let userFactory: DebugUserSnapshotMaking
+    private let statusReader: DebugStatusReading
 
     init(
         eventStore: DebugEventStoring,
         configFactory: DebugConfigSnapshotMaking,
-        userFactory: DebugUserSnapshotMaking
+        userFactory: DebugUserSnapshotMaking,
+        statusReader: DebugStatusReading
     ) {
         self.eventStore = eventStore
         self.configFactory = configFactory
         self.userFactory = userFactory
+        self.statusReader = statusReader
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -47,7 +50,8 @@ internal final class DebuggerOverlayViewController: UIViewController {
             frame: UIScreen.main.bounds,
             eventStore: eventStore,
             configFactory: configFactory,
-            userFactory: userFactory
+            userFactory: userFactory,
+            statusReader: statusReader
         )
         overlay.onExitRequested = { [weak self] in self?.onExitRequested?() }
         view = overlay

@@ -8,10 +8,12 @@
 //  What the debugger panel shows: the selected tab, each tab's rows and the copied toast.
 //
 
-import Foundation
+import UIKit
 
 /// What the debugger panel shows. Event tabs follow the store only while the panel is open; Config, User and Flow
-/// rebuild their snapshots when the panel opens or the tab is selected. Main thread only.
+/// rebuild their snapshots when the panel opens or the tab is selected. Config starts with the Status section
+/// (`DebugStatus`): while the panel is open its connection refreshes every second and its deep-link test follows
+/// the status reader. Main thread only.
 internal final class DebuggerPanelModel: ObservableObject {
 
     // MARK: Nested Types
@@ -34,11 +36,15 @@ internal final class DebuggerPanelModel: ObservableObject {
     private enum Constants {
         /// How long "Copied" stays before it fades.
         static let copiedVisibleDuration: TimeInterval = 1.2
+        /// How often the Status section's connection is read while the panel is open.
+        static let statusRefreshInterval: TimeInterval = 1
     }
 
     // MARK: Properties
 
     @Published private(set) var selectedTab = Tab.config
+    /// Read with the Config snapshot; the first read is in init, where Config is the selected tab.
+    @Published private(set) var status: DebugStatus?
     @Published private(set) var configItems: [DebugListItem] = []
     @Published private(set) var userItems: [DebugListItem] = []
     @Published private(set) var flowItems: [DebugListItem] = []
@@ -51,7 +57,12 @@ internal final class DebuggerPanelModel: ObservableObject {
     private let eventStore: DebugEventStoring
     private let configFactory: DebugConfigSnapshotMaking
     private let userFactory: DebugUserSnapshotMaking
+    private let statusReader: DebugStatusReading
+    private let urlOpener: URLOpening
+    private let schedule: DebugScheduling
     private var observerIds: [UUID] = []
+    /// Changes on every open and close, so only the open panel's refresh keeps running.
+    private var statusRefreshGeneration = 0
     /// Counts copies, so only the latest one hides the toast.
     private var copyCount = 0
 
@@ -60,11 +71,17 @@ internal final class DebuggerPanelModel: ObservableObject {
     init(
         eventStore: DebugEventStoring,
         configFactory: DebugConfigSnapshotMaking,
-        userFactory: DebugUserSnapshotMaking
+        userFactory: DebugUserSnapshotMaking,
+        statusReader: DebugStatusReading,
+        urlOpener: URLOpening = UIApplication.shared,
+        schedule: @escaping DebugScheduling = DebugScheduler.main
     ) {
         self.eventStore = eventStore
         self.configFactory = configFactory
         self.userFactory = userFactory
+        self.statusReader = statusReader
+        self.urlOpener = urlOpener
+        self.schedule = schedule
         refreshStaticTab()
     }
 
@@ -77,7 +94,8 @@ internal final class DebuggerPanelModel: ObservableObject {
     /// The rows of `tab`, or the text shown when it has none.
     func content(for tab: Tab) -> DebuggerList.Content {
         switch tab {
-        case .config: return .properties(configItems, emptyText: DebuggerStrings.emptyEvents)
+        case .config:
+            return .properties((status?.toListItems() ?? []) + configItems, emptyText: DebuggerStrings.emptyEvents)
         case .user: return .properties(userItems, emptyText: DebuggerStrings.emptyEvents)
         case .flow: return .properties(flowItems, emptyText: DebuggerStrings.emptyFlows)
         case .manual: return .events(manualEvents)
@@ -114,11 +132,33 @@ internal final class DebuggerPanelModel: ObservableObject {
         }
     }
 
+    /// Runs a Status row's button.
+    func perform(_ action: DebugStatusAction) {
+        switch action {
+        case .testDeepLink:
+            statusReader.startDeepLinkCheck()
+        case .openSchemeGuide:
+            guard let url = DebugStatus.schemeGuideURL else { return }
+            urlOpener.open(url)
+        }
+    }
+
     // MARK: Store
+
+    private func readStatus() -> DebugStatus {
+        DebugStatus(
+            connection: statusReader.connection,
+            scheme: statusReader.scheme,
+            schemeRegistered: statusReader.isSchemeRegistered(),
+            deepLink: statusReader.deepLinkCheck
+        )
+    }
 
     private func refreshStaticTab() {
         switch selectedTab {
-        case .config: configItems = configFactory.create().toListItems()
+        case .config:
+            status = readStatus()
+            configItems = configFactory.create().toListItems()
         case .user: userItems = userFactory.create().toListItems()
         case .flow: flowItems = DebugSnapshot(sections: eventStore.flowRuns.map(\.section)).toListItems()
         case .manual, .autoCapture, .internalSDK: break
@@ -127,6 +167,11 @@ internal final class DebuggerPanelModel: ObservableObject {
 
     private func startObserving() {
         stopObserving()
+        statusReader.onDeepLinkCheckChange = { [weak self] in
+            guard let self else { return }
+            self.status?.deepLink = self.statusReader.deepLinkCheck
+        }
+        scheduleStatusRefresh(statusRefreshGeneration)
         observerIds = [
             observeEvents(.manual, into: \.manualEvents),
             observeEvents(.autoCapture, into: \.autoEvents),
@@ -156,5 +201,16 @@ internal final class DebuggerPanelModel: ObservableObject {
     private func stopObserving() {
         observerIds.forEach { eventStore.removeObserver($0) }
         observerIds = []
+        statusReader.onDeepLinkCheckChange = nil
+        statusRefreshGeneration += 1
+    }
+
+    /// Reads the connection every second until the panel closes.
+    private func scheduleStatusRefresh(_ generation: Int) {
+        schedule(Constants.statusRefreshInterval) { [weak self] in
+            guard let self, self.statusRefreshGeneration == generation else { return }
+            self.status?.connection = self.statusReader.connection
+            self.scheduleStatusRefresh(generation)
+        }
     }
 }
