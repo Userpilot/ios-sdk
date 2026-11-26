@@ -27,6 +27,14 @@ internal final class TooltipRecoveryController {
     /// Completion receives `nil` when the target resolved, or the failure to act on.
     typealias Attempt = (@escaping (TargetResolutionError?) -> Void) -> Void
 
+    /// Runs a ladder retry after a delay in milliseconds. A cancelled work item must not run.
+    typealias Schedule = (_ delayMilliseconds: Int, _ work: DispatchWorkItem) -> Void
+
+    /// Runs the retry on the main queue after its delay.
+    static let mainQueue: Schedule = { delayMilliseconds, work in
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(delayMilliseconds), execute: work)
+    }
+
     // MARK: Properties
 
     /// Called when a failure can never be recovered from, so the caller can give
@@ -42,6 +50,7 @@ internal final class TooltipRecoveryController {
     var onAttemptAbandoned: (() -> Void)?
 
     private let attempt: Attempt
+    private let schedule: Schedule
     private let scrollObserver: TooltipScrollObserver
 
     /// Remaining ladder intervals, consumed from the front.
@@ -74,13 +83,16 @@ internal final class TooltipRecoveryController {
     ///     array means no timed retries — the author asked to fail straight to
     ///     the parked state.
     ///   - scrollObserver: source of scroll notifications, observing from the first timed retry until recovery ends.
+    ///   - schedule: runs each ladder retry after its delay; tests pass a virtual clock.
     ///   - attempt: performs one resolution.
     init(
         retryIntervals: [Int],
         scrollObserver: TooltipScrollObserver = TooltipScrollObserver(scrollViews: { [] }),
+        schedule: @escaping Schedule = TooltipRecoveryController.mainQueue,
         attempt: @escaping Attempt
     ) {
         self.remainingIntervals = retryIntervals
+        self.schedule = schedule
         self.scrollObserver = scrollObserver
         self.attempt = attempt
         scrollObserver.delegate = self
@@ -146,10 +158,7 @@ internal final class TooltipRecoveryController {
             self?.attemptNow()
         }
         pendingRetry = workItem
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + .milliseconds(delayMilliseconds),
-            execute: workItem
-        )
+        schedule(delayMilliseconds, workItem)
     }
 
     /// Stops the timer and waits for the user to scroll.
