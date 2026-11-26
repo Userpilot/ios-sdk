@@ -57,6 +57,46 @@ final class DebuggerOverlayLifecycleTests: XCTestCase {
         XCTAssertNil(host.debugWindow)
     }
 
+    func testPill_forFirstLayout_restsOnTheRightHalfwayDown() {
+        let overlay = makeOverlay()
+        overlay.layoutIfNeeded()
+
+        let resting = pillRestingRect(overlay)
+        XCTAssertEqual(overlay.pillView.center, CGPoint(x: resting.maxX, y: resting.midY))
+    }
+
+    func testPill_forThrowLeftFromTheRightHalf_docksLeft() {
+        let overlay = makeOverlay()
+        overlay.layoutIfNeeded()
+
+        overlay.onFabDragged(deltaX: -60, deltaY: 100)
+        overlay.onFabDragEnded(velocity: CGPoint(x: -3_000, y: 0))
+
+        XCTAssertEqual(overlay.pillView.center, CGPoint(x: pillRestingRect(overlay).minX, y: 522))
+    }
+
+    func testPill_forRotation_keepsItsSideAndFraction() {
+        let overlay = makeOverlay()
+        overlay.layoutIfNeeded()
+        overlay.onFabDragged(deltaX: -260, deltaY: -200)
+        overlay.onFabDragEnded(velocity: .zero)
+        let portrait = pillRestingRect(overlay)
+        let fraction = (overlay.pillView.center.y - portrait.minY) / portrait.height
+
+        overlay.frame = CGRect(x: 0, y: 0, width: 844, height: 390)
+        overlay.layoutIfNeeded()
+
+        let landscape = pillRestingRect(overlay)
+        XCTAssertEqual(overlay.pillView.center.x, landscape.minX)
+        XCTAssertEqual(overlay.pillView.center.y, landscape.minY + fraction * landscape.height, accuracy: 0.01)
+    }
+
+    private func pillRestingRect(_ overlay: DebuggerOverlayView) -> CGRect {
+        UPFloatingPillDocking.restingRect(
+            container: overlay.bounds.size, insets: overlay.safeAreaInsets, pill: UPFloatingPill.size
+        )
+    }
+
     private func makeOverlay() -> DebuggerOverlayView {
         let store = DebugEventStore()
         store.start()

@@ -19,15 +19,9 @@ internal final class CaptureFloatingButtonViewController: UIViewController {
     // MARK: Nested Types
 
     private enum Constants {
-        /// Inset from the safe area so the parked widget is fully on screen.
-        static let edgeMargin: CGFloat = 16
-        /// Fraction of the screen height the widget starts at.
-        static let initialVerticalPosition: CGFloat = 0.75
-        static let snapDamping: CGFloat = 0.75
-        static let snapDuration: TimeInterval = 0.45
-        /// Below this projected travel a throw counts as a drop, and the button
-        /// snaps straight to the nearer side instead of following a direction.
-        static let flickThreshold: CGFloat = 500
+        /// Where the pill starts in its resting rectangle: right, three-quarters down, below the debugger pill's
+        /// halfway start so the two never start on top of each other.
+        static let initialDockFraction = CGPoint(x: 1, y: 0.75)
         static let messageInset: CGFloat = 24
         static let messageBottomInset: CGFloat = 16
         static let messageVisibleDuration: TimeInterval = 2.5
@@ -45,12 +39,12 @@ internal final class CaptureFloatingButtonViewController: UIViewController {
     /// Where the button was when the current drag began, in view coordinates.
     private var dragOrigin: CGPoint = .zero
 
-    /// Fractional dock position within restingBounds, preserved across bounds changes.
-    private var dockFraction = CGPoint(x: 1, y: Constants.initialVerticalPosition)
+    /// Where the pill rests, as a fraction of its resting rectangle (`UPFloatingPillDocking`).
+    private var dockFraction = Constants.initialDockFraction
 
-    /// Bounds the dock fraction was last applied against, so layout only
+    /// The resting rectangle the dock fraction was last applied to, so layout only
     /// repositions when the geometry actually changed.
-    private var appliedBounds: CGRect = .zero
+    private var appliedResting: CGRect?
 
     /// The widget. It owns its own appearance; this controller owns its position.
     private lazy var pillHost = UIHostingController(rootView: UPFloatingPill(
@@ -65,7 +59,8 @@ internal final class CaptureFloatingButtonViewController: UIViewController {
     /// Transient capture status shown to the operator; it never takes a touch.
     private lazy var messageHost = UIHostingController(rootView: CaptureToast(text: ""))
 
-    private var pillView: UIView { pillHost.view }
+    /// The pill's view, which this controller positions; visible to tests.
+    var pillView: UIView { pillHost.view }
 
     // MARK: Initialization
 
@@ -130,14 +125,11 @@ internal final class CaptureFloatingButtonViewController: UIViewController {
         // then. Repositioning on every pass would yank the button back after the
         // operator moved it; never repositioning would strand it off-screen after
         // a rotation, with no way to reach it.
-        let bounds = restingBounds
-        guard !bounds.isNull, !bounds.isEmpty, bounds != appliedBounds else { return }
+        let resting = restingRect
+        guard resting != appliedResting else { return }
 
-        appliedBounds = bounds
-        pillView.center = CGPoint(
-            x: bounds.minX + bounds.width * dockFraction.x,
-            y: bounds.minY + bounds.height * dockFraction.y
-        )
+        appliedResting = resting
+        pillView.center = UPFloatingPillDocking.position(fraction: dockFraction, rect: resting)
     }
 
     // MARK: Visibility
@@ -190,6 +182,7 @@ internal final class CaptureFloatingButtonViewController: UIViewController {
     @objc private func buttonDragged(_ recognizer: UIPanGestureRecognizer) {
         switch recognizer.state {
         case .began:
+            UPFloatingPillDocking.catchSettling(pillView)
             dragOrigin = pillView.center
 
         case .changed:
@@ -210,105 +203,27 @@ internal final class CaptureFloatingButtonViewController: UIViewController {
 
     // MARK: Edge Snapping
 
-    /// Allowed widget-centre bounds inside the safe area. Callers handle a null rect on very small windows.
-    private var restingBounds: CGRect {
-        let safe = view.bounds.inset(by: view.safeAreaInsets)
-        return safe.insetBy(
-            dx: pillView.bounds.width / 2 + Constants.edgeMargin,
-            dy: pillView.bounds.height / 2 + Constants.edgeMargin
+    /// Where the pill's centre may rest: the view less its safe area, half the pill and the margin.
+    private var restingRect: CGRect {
+        UPFloatingPillDocking.restingRect(
+            container: view.bounds.size,
+            insets: view.safeAreaInsets,
+            pill: pillView.bounds.size
         )
     }
 
-    /// Animates the widget to its resting edge and records the dock fraction.
+    /// Springs the widget to its resting edge and records the dock fraction.
     private func snapToEdge(from point: CGPoint, velocity: CGPoint) {
-        let bounds = restingBounds
-        guard !bounds.isNull, !bounds.isEmpty else { return }
+        let resting = restingRect
+        let destination = UPFloatingPillDocking.restingPoint(release: point, velocity: velocity, rect: resting)
 
-        let projected = CGPoint(
-            x: point.x + Self.project(initialVelocity: velocity.x),
-            y: point.y + Self.project(initialVelocity: velocity.y)
-        )
-        let destination = Self.restingPoint(from: point, to: projected, within: bounds)
-
-        // Recorded as a fraction so the position survives a rotation. See
-        // `dockFraction`.
-        dockFraction = CGPoint(
-            x: (destination.x - bounds.minX) / bounds.width,
-            y: (destination.y - bounds.minY) / bounds.height
-        )
-        appliedBounds = bounds
-
-        UIView.animate(
-            withDuration: Constants.snapDuration,
-            delay: 0,
-            usingSpringWithDamping: Constants.snapDamping,
-            initialSpringVelocity: 0,
-            options: [.beginFromCurrentState, .allowUserInteraction],
-            animations: { [weak self] in self?.pillView.center = destination },
-            completion: nil
-        )
-    }
-
-    /// Distance a flick travels while decelerating to zero at UIKit's normal
-    /// scroll deceleration rate. This is the standard UIScrollView projection.
-    private static func project(initialVelocity: CGFloat) -> CGFloat {
-        let decelerationRate = UIScrollView.DecelerationRate.normal.rawValue
-        return (initialVelocity / 1_000) * decelerationRate / (1 - decelerationRate)
-    }
-
-    /// Clamps or projects the released position along its velocity, then docks to a vertical edge.
-    private static func restingPoint(
-        from initial: CGPoint,
-        to projected: CGPoint,
-        within rect: CGRect
-    ) -> CGPoint {
-        var point: CGPoint
-
-        if !rect.contains(initial) {
-            point = CGPoint(
-                x: min(max(initial.x, rect.minX), rect.maxX),
-                y: min(max(initial.y, rect.minY), rect.maxY)
-            )
-        } else if hypot(projected.x - initial.x, projected.y - initial.y)
-                    < Constants.flickThreshold {
-            point = CGPoint(
-                x: initial.x < rect.midX ? rect.minX : rect.maxX,
-                y: initial.y
-            )
-        } else {
-            point = edgeIntersection(from: initial, to: projected, within: rect)
+        // Recorded as a fraction so the position survives a rotation; a rect with
+        // no room keeps the previous fraction. See `dockFraction`.
+        if let fraction = UPFloatingPillDocking.fraction(point: destination, rect: resting) {
+            dockFraction = fraction
         }
-
-        // Never park on the top or bottom edge — slide to the nearer side.
-        if point.y == rect.minY || point.y == rect.maxY {
-            point.x = point.x < rect.midX ? rect.minX : rect.maxX
-        }
-
-        return point
-    }
-
-    /// Returns the nearest forward intersection between the throw direction and the resting rectangle.
-    private static func edgeIntersection(
-        from initial: CGPoint,
-        to projected: CGPoint,
-        within rect: CGRect
-    ) -> CGPoint {
-        let angle = atan2(projected.y - initial.y, projected.x - initial.x)
-        let deltaX = cos(angle)
-        let deltaY = sin(angle)
-
-        let distances = [
-            (rect.maxX - initial.x) / deltaX,
-            (rect.maxY - initial.y) / deltaY,
-            (rect.minX - initial.x) / deltaX,
-            (rect.minY - initial.y) / deltaY
-        ].map { $0.isFinite && $0 > 0 ? $0 : CGFloat.greatestFiniteMagnitude }
-
-        guard let travel = distances.min(), travel < .greatestFiniteMagnitude else {
-            return initial
-        }
-
-        return CGPoint(x: initial.x + travel * deltaX, y: initial.y + travel * deltaY)
+        appliedResting = resting
+        UPFloatingPillDocking.settle(pillView, from: point, to: destination, velocity: velocity)
     }
 }
 

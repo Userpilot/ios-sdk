@@ -22,9 +22,12 @@ internal final class DebuggerOverlayView: UIView {
         static let dim = UIColor(red: 0, green: 0, blue: 0, alpha: 0x99 / 255)
         static let panelMargin: CGFloat = 12
         static let panelHeightFraction: CGFloat = 0.92
+        /// Where the pill starts in its resting rectangle: right, halfway down, above the capture pill's
+        /// three-quarters start so the two never start on top of each other.
+        static let initialDockFraction = CGPoint(x: 1, y: 0.5)
     }
 
-    /// The panel fade and the pill's docking slide.
+    /// The panel fade.
     static let fadeDuration: TimeInterval = 0.2
 
     // MARK: Properties
@@ -53,9 +56,10 @@ internal final class DebuggerOverlayView: UIView {
 
     private let dimView = UIView()
     private var expanded = false
-    private var fabOrigin: CGPoint?
-    private var dockedRight = true
-    private var lastSize: CGSize = .zero
+    /// Where the pill rests, as a fraction of its resting rectangle (`UPFloatingPillDocking`).
+    private var dockFraction = Constants.initialDockFraction
+    /// The resting rectangle `dockFraction` was last applied to; a new one (rotation, resizing) moves the pill.
+    private var appliedResting: CGRect?
 
     // MARK: Initialization
 
@@ -163,38 +167,42 @@ internal final class DebuggerOverlayView: UIView {
     }
 
     func onFabDragged(deltaX: CGFloat, deltaY: CGFloat) {
-        guard var origin = fabOrigin else { return }
-        origin.x += deltaX
-        origin.y += deltaY
-        fabOrigin = origin
-        pillView.frame.origin = origin
+        pillView.center.x += deltaX
+        pillView.center.y += deltaY
     }
 
-    func onFabDragEnded() {
-        let snapped = DebuggerFabDocking.snappedOrigin(
-            current: fabOrigin ?? pillView.frame.origin,
-            bounds: bounds,
-            safeArea: safeAreaInsets
-        )
-        fabOrigin = snapped
-        dockedRight = snapped.x + DebuggerFabDocking.size.width / 2 >= bounds.midX
-        UIView.animate(withDuration: Self.fadeDuration) {
-            self.pillView.frame.origin = snapped
+    /// Rests the pill by `UPFloatingPillDocking` and springs it there from the finger's `velocity`.
+    func onFabDragEnded(velocity: CGPoint) {
+        let resting = restingRect
+        let release = pillView.center
+        let rest = UPFloatingPillDocking.restingPoint(release: release, velocity: velocity, rect: resting)
+        if let fraction = UPFloatingPillDocking.fraction(point: rest, rect: resting) {
+            dockFraction = fraction
         }
+        appliedResting = resting
+        UPFloatingPillDocking.settle(pillView, from: release, to: rest, velocity: velocity)
     }
 
     @objc private func pillDragged(_ gesture: UIPanGestureRecognizer) {
         guard isPillAttached else { return }
         switch gesture.state {
-        case .began, .changed:
-            let delta = gesture.translation(in: self)
-            gesture.setTranslation(.zero, in: self)
-            onFabDragged(deltaX: delta.x, deltaY: delta.y)
+        case .began:
+            // A new drag catches a settling pill where it is.
+            UPFloatingPillDocking.catchSettling(pillView)
+            applyDrag(gesture)
+        case .changed:
+            applyDrag(gesture)
         case .ended, .cancelled:
-            onFabDragEnded()
+            onFabDragEnded(velocity: gesture.velocity(in: self))
         default:
             break
         }
+    }
+
+    private func applyDrag(_ gesture: UIPanGestureRecognizer) {
+        let delta = gesture.translation(in: self)
+        gesture.setTranslation(.zero, in: self)
+        onFabDragged(deltaX: delta.x, deltaY: delta.y)
     }
 
     // MARK: Layout and Hit Testing
@@ -235,22 +243,18 @@ internal final class DebuggerOverlayView: UIView {
         )
     }
 
+    /// Where the pill's centre may rest: the overlay less its safe area, half the pill and the margin.
+    private var restingRect: CGRect {
+        UPFloatingPillDocking.restingRect(container: bounds.size, insets: safeAreaInsets, pill: UPFloatingPill.size)
+    }
+
+    /// Places the pill at its dock when rotation, resizing or the safe area change its resting rectangle.
     private func layoutFab() {
-        if fabOrigin == nil {
-            fabOrigin = DebuggerFabDocking.initialOrigin(bounds: bounds, safeArea: safeAreaInsets)
-            dockedRight = true
-        } else if lastSize != .zero && lastSize != bounds.size {
-            let currentY = fabOrigin?.y ?? 0
-            fabOrigin = DebuggerFabDocking.dockedOrigin(
-                dockedRight: dockedRight,
-                originY: currentY * (bounds.height / max(lastSize.height, 1)),
-                bounds: bounds,
-                safeArea: safeAreaInsets
-            )
-        }
-        lastSize = bounds.size
-        if let origin = fabOrigin {
-            pillView.frame = CGRect(origin: origin, size: DebuggerFabDocking.size)
-        }
+        pillView.bounds.size = UPFloatingPill.size
+        let resting = restingRect
+        guard resting != appliedResting else { return }
+        appliedResting = resting
+        pillView.layer.removeAllAnimations()
+        pillView.center = UPFloatingPillDocking.position(fraction: dockFraction, rect: resting)
     }
 }
