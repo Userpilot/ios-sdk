@@ -126,6 +126,11 @@ internal final class UPExperienceTooltipWrapper: UIView {
             return self.backdropView.convert(hotspot, to: self.contentWrapperView)
         }
 
+        // No border, so no border insets: UIKit's default 8 pt margins would reach the layout engine as a border
+        // and make every card 16 pt wider and taller than its content. Android's card adds nothing either.
+        contentWrapperView.layoutMargins = .zero
+        contentWrapperView.insetsLayoutMarginsFromSafeArea = false
+
         // Clipped to its own rounded bounds, so the outline follows every glide.
         contentWrapperView.clipsToBounds = true
         contentWrapperView.layer.cornerCurve = .continuous

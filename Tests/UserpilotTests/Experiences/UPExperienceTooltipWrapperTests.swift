@@ -28,6 +28,16 @@ final class UPExperienceTooltipWrapperTests: XCTestCase {
         XCTAssertTrue(shadow.contains(edge))
     }
 
+    func testCard_isTheSizeOfItsContent_withNoBorderMargin() throws {
+        // Pointer off: an enabled pointer keeps its length in the frame, on both platforms.
+        let wrapper = makeWrapper(presentation: TooltipFixture.presentation(pointerEnabled: false))
+        let content = try XCTUnwrap(wrapper.cardView.reportedContentSize)
+
+        // Android adds nothing around the measured content: the card has no border.
+        XCTAssertEqual(wrapper.shadowWrappingView.frame.size, content)
+        XCTAssertEqual(wrapper.contentWrapperView.layoutMargins, .zero)
+    }
+
     func testFlowStepCard_sitsAtTheGapBelowTheLitTarget() {
         let wrapper = makeWrapper(presentation: TooltipFixture.presentation(pointerEnabled: false))
 
