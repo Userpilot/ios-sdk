@@ -99,6 +99,23 @@ final class DebugConfigSnapshotFactoryTests: XCTestCase {
         withExtendedLifetime(window) {}
     }
 
+    func testDeepLinkSection_forStagingToken_keepsTheStagingPrefix() {
+        let factory = DebugConfigSnapshotFactory(
+            config: Userpilot.Config(token: "STG-NX-Debug"),
+            storage: MockStorage(),
+            fontCatalog: StubFontCatalog(appFonts: [], systemFonts: []),
+            owner: nil
+        )
+
+        let snapshot = factory.create()
+
+        XCTAssertEqual(row(snapshot, "Default Scheme"), "userpilot-stg-nx-debug")
+        XCTAssertEqual(
+            row(snapshot, "Example Experience Preview"),
+            "userpilot-stg-nx-debug://sdk/experience_preview/{experienceId}"
+        )
+    }
+
     func testHumanize_convertsSnakeCaseToReadableLabel() {
         XCTAssertEqual(DebugPropertyLabel.humanize("sdk_version"), "SDK Version")
         XCTAssertEqual(DebugPropertyLabel.humanize("apns_token"), "APNS Token")

@@ -203,9 +203,9 @@ internal final class DebugConfigSnapshotFactory: DebugConfigSnapshotMaking {
         DebugProperty(key: DebugPropertyLabel.humanize(key), value: value)
     }
 
+    /// `userpilot-` and the token in lowercase, staging prefix kept, as the deep-link handler matches it.
     static func defaultScheme(for token: String) -> String {
-        let normalized = token.replacingOccurrences(of: "STG-", with: "", options: .caseInsensitive)
-        return "userpilot-\(normalized.lowercased())"
+        "userpilot-\(token.lowercased())"
     }
 
     private static let sectionSDK = "SDK"
