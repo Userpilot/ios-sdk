@@ -40,7 +40,7 @@ internal final class UPExperienceTooltipWrapper: UIView {
     private enum LayoutValues {
         /// Corner radius of the card. Follows the precedent set by the existing
         /// containers, which hardcode their radius rather than theming it.
-        static let cornerRadius = Constants.Theme.tooltipCornerRadius
+        static let cornerRadius = UPExperienceLayout.tooltipCardRadius
     }
 
     // MARK: Subviews

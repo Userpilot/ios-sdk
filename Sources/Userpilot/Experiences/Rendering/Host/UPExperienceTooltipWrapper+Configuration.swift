@@ -35,15 +35,15 @@ internal extension UPExperienceTooltipWrapper {
         fadeDim(from: previousDim, duration: dimFadeDuration)
 
         preferredPlacement = presentation.preferredPlacement
-        distanceFromTarget = Constants.Theme.tooltipGap
+        distanceFromTarget = UPExperienceLayout.tooltipTargetGap
         pointerLength = presentation.pointerLength
 
-        let margin = Constants.Theme.tooltipEdgeMargin
+        let margin = UPExperienceLayout.tooltipEdgeMargin
         layoutMargins = UIEdgeInsets(
             top: margin, left: margin, bottom: margin, right: margin)
 
-        backdropView.keyholeSpread = Constants.Theme.tooltipHighlightPadding
-        backdropView.keyholeCornerRadius = Constants.Theme.tooltipHighlightCornerRadius
+        backdropView.keyholeSpread = UPExperienceLayout.tooltipHighlightPadding
+        backdropView.keyholeCornerRadius = UPExperienceLayout.tooltipHighlightRadius
     }
 
     /// Restores the previous dim and animates to the one `applyStyle` just set, linearly like the glide. Reduce

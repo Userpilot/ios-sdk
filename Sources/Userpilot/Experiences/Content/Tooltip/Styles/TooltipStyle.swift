@@ -19,7 +19,7 @@ internal struct TooltipStyle {
     static let sectionSpacing = Constants.Theme.distanceBetweenSections
     /// Between body paragraphs.
     static let paragraphSpacing: CGFloat = 8
-    static let cornerRadius = Constants.Theme.tooltipCornerRadius
+    static let cornerRadius = UPExperienceLayout.tooltipCardRadius
     /// A 44pt hit target with a 24pt close glyph.
     static let closeButtonSize: CGFloat = 44
     static let closeButtonGlyphInset: CGFloat = 10

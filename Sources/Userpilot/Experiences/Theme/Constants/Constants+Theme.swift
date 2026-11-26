@@ -82,17 +82,9 @@ extension Constants {
         static let manual = "manual"
         static let borderRadius = 0
 
-        // Tooltips
-        /// Gap between the target and the card.
-        static let tooltipGap: CGFloat = 8
-        /// Minimum distance from the card to the screen edges.
-        static let tooltipEdgeMargin: CGFloat = 16
+        // Tooltips: the pointer length and the timings. The card's own sizes live in `UPExperienceLayout`.
         /// The length an enabled pointer keeps in the layout; none is drawn.
         static let tooltipPointerHeight: CGFloat = 8
-        /// How far the lit hole extends beyond the target.
-        static let tooltipHighlightPadding: CGFloat = 4
-        static let tooltipHighlightCornerRadius: CGFloat = 4
-        static let tooltipCornerRadius: CGFloat = 12
         /// Delays between target lookups, in milliseconds, consumed in order rather than as a total deadline.
         static let tooltipRetryIntervals = [300, 600, 900, 1_200]
         /// Gap between the two lookups that must agree before a found target reveals.

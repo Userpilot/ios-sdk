@@ -89,4 +89,14 @@ internal enum UPExperienceLayout {
     static let dialogMaxWidth: CGFloat = 600
     /// Cards other than full screen hug their content, up to this share of the space between the bars.
     static let cardMaxHeightFraction: CGFloat = 0.8
+    /// Space between a tooltip's highlighted target and its card.
+    static let tooltipTargetGap: CGFloat = 8
+    /// A tooltip card keeps this far from the screen edges.
+    static let tooltipEdgeMargin: CGFloat = 16
+    /// The highlight around a tooltip's target reaches this far past it.
+    static let tooltipHighlightPadding: CGFloat = 4
+    /// Corner radius of the highlight around a tooltip's target.
+    static let tooltipHighlightRadius: CGFloat = 4
+    /// Corner radius of a tooltip card; other cards use the theme's radius.
+    static let tooltipCardRadius: CGFloat = 12
 }

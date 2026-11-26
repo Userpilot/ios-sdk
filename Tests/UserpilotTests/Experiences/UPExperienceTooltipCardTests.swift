@@ -26,7 +26,7 @@ final class UPExperienceTooltipCardTests: XCTestCase {
         show(TooltipFixture.step(id: 1, order: 1, buttonTitle: "Continue to the next part of the tour"), on: wrapper)
 
         let wide = try XCTUnwrap(wrapper.cardView.reportedContentSize)
-        let natural = wrapper.cardView.measuredContentSize(fittingWidth: 400 - 2 * 16)
+        let natural = wrapper.cardView.measuredContentSize(fittingWidth: 400 - 2 * UPExperienceLayout.tooltipEdgeMargin)
         XCTAssertGreaterThan(natural.width, narrow.width)
         XCTAssertEqual(wide, natural)
     }
@@ -73,6 +73,6 @@ final class UPExperienceTooltipCardTests: XCTestCase {
         )
         card.setupView(
             step: step, style: TooltipStyle(theme: ExperienceTheme()), isRTL: false, stepIndex: 0, stepCount: 1)
-        return card.measuredContentSize(fittingWidth: 400 - 2 * 16)
+        return card.measuredContentSize(fittingWidth: 400 - 2 * UPExperienceLayout.tooltipEdgeMargin)
     }
 }

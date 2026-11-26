@@ -33,7 +33,7 @@ internal final class UPExperienceTooltipBackdrop: UIView {
     /// animating from wherever the hole was before.
     private(set) var keyholeRect: CGRect?
 
-    /// How far the hole extends beyond the target — `Constants.Theme.tooltipHighlightPadding`.
+    /// How far the hole extends beyond the target — `UPExperienceLayout.tooltipHighlightPadding`.
     ///
     /// Clamped to zero or more. A negative value makes `insetBy` produce a
     /// non-standardised rect, and `CGRect.contains` then rejects *every* point —
@@ -43,7 +43,7 @@ internal final class UPExperienceTooltipBackdrop: UIView {
         didSet { keyholeSpread = max(0, keyholeSpread) }
     }
 
-    /// Corner radius of the hole — `Constants.Theme.tooltipHighlightCornerRadius`.
+    /// Corner radius of the hole — `UPExperienceLayout.tooltipHighlightRadius`.
     var keyholeCornerRadius: CGFloat = 0
 
     /// Bounds the mask was last cut for, so a layout pass that changed nothing

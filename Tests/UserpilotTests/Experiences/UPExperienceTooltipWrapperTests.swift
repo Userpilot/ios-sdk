@@ -22,7 +22,7 @@ final class UPExperienceTooltipWrapperTests: XCTestCase {
         XCTAssertGreaterThan(card.bounds.width, 60)
 
         // On the edge facing the target, just past the rounded corner: a pointer's strip, were one drawn.
-        let edge = CGPoint(x: Constants.Theme.tooltipCornerRadius + 2, y: 1)
+        let edge = CGPoint(x: UPExperienceLayout.tooltipCardRadius + 2, y: 1)
         XCTAssertNotNil(card.hitTest(edge, with: nil))
         let shadow = try XCTUnwrap(wrapper.shadowWrappingView.layer.shadowPath)
         XCTAssertTrue(shadow.contains(edge))
@@ -31,8 +31,8 @@ final class UPExperienceTooltipWrapperTests: XCTestCase {
     func testFlowStepCard_sitsAtTheGapBelowTheLitTarget() {
         let wrapper = makeWrapper(presentation: TooltipFixture.presentation(pointerEnabled: false))
 
-        let lit = target.maxY + Constants.Theme.tooltipHighlightPadding
-        XCTAssertEqual(wrapper.shadowWrappingView.frame.minY, lit + Constants.Theme.tooltipGap)
+        let lit = target.maxY + UPExperienceLayout.tooltipHighlightPadding
+        XCTAssertEqual(wrapper.shadowWrappingView.frame.minY, lit + UPExperienceLayout.tooltipTargetGap)
     }
 
     // MARK: Glide
@@ -49,7 +49,7 @@ final class UPExperienceTooltipWrapperTests: XCTestCase {
             XCTAssertEqual(controlPoints(of: glide.timingFunction), [0, 0, 1, 1], keyPath)
             XCTAssertTrue(isEqual(glide.toValue, layer.value(forKeyPath: keyPath)), keyPath)
         }
-        XCTAssertEqual(wrapper.contentWrapperView.layer.cornerRadius, Constants.Theme.tooltipCornerRadius)
+        XCTAssertEqual(wrapper.contentWrapperView.layer.cornerRadius, UPExperienceLayout.tooltipCardRadius)
         XCTAssertTrue(wrapper.contentWrapperView.clipsToBounds)
     }
 
@@ -117,7 +117,7 @@ final class UPExperienceTooltipWrapperTests: XCTestCase {
         }
         XCTAssertEqual(wrapper.backdropView.keyholeRect, next)
         XCTAssertEqual(wrapper.shadowWrappingView.frame.minY,
-                       next.maxY + Constants.Theme.tooltipHighlightPadding + Constants.Theme.tooltipGap)
+                       next.maxY + UPExperienceLayout.tooltipHighlightPadding + UPExperienceLayout.tooltipTargetGap)
     }
 
     func testLayoutInsideARotationsAnimation_movesTheCardWithIt() {
