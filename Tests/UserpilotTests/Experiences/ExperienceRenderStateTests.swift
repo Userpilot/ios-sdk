@@ -214,6 +214,27 @@ final class ExperienceRenderStateTests: XCTestCase {
         XCTAssertEqual(revised.npsStep, 1)
     }
 
+    /// "Update score" goes back only from the feedback stage, as Android's `reviseNPSScore` does; a late tap on the
+    /// thank-you stage would reopen the scale and let the answer be submitted twice.
+    func testUpdateScore_returnsToTheScaleOnlyFromTheFeedbackStage() throws {
+        let nps = try scoreBasedNPS()
+        userpilot.experiencesPublisher.onGetActiveMobileContent = { .nps(content: nps) }
+        var published: [SDKEvent] = []
+        userpilot.experiencesPublisher.onPublishInternalSDKEvent = { published.append($0) }
+        let state = ExperienceRenderState(.nps(NPSViewModel(container: userpilot.container)))
+        state.start()
+        state.selectNPSScore(9)
+        state.submitNPS()
+
+        state.updateNPSScore()
+        state.selectNPSScore(2)
+        state.submitNPS()
+
+        XCTAssertEqual(state.npsStep, 2)
+        XCTAssertEqual(state.npsScore, 9)
+        XCTAssertEqual(published.count, 1)
+    }
+
     private func flow() throws -> FlowContent {
         try XCTUnwrap(MockContentFactory.makeFlowContentPayload().toJSONString()?.toFlowContent()?.flowContent)
     }

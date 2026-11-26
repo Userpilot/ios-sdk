@@ -32,9 +32,10 @@ extension ExperienceRenderState {
         refresh()
     }
 
-    // "Change score" goes back to the score stage, keeping the typed feedback.
+    /// "Change score" goes back to the score stage, keeping the typed feedback. Only from the feedback stage, as
+    /// Android's `reviseNPSScore` does: a late tap on the thank-you stage must not reopen the scale.
     func updateNPSScore() {
-        guard !isClosing else { return }
+        guard !isClosing, npsStep == 1 else { return }
         npsStep = 0
         refresh()
     }
