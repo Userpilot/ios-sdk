@@ -19,6 +19,11 @@ extension Constants {
         static let maxNameLength = 255
 
         static let encoderQueueLabel = "com.userpilot.capture-encoder-queue"
+
+        /// The iOS tooltips guide's section on making elements targetable, linked from a no-target capture.
+        static let targetableGuideURL = URL(
+            string: "https://docs.userpilot.com/developer/installation/mobile/ios/tooltips#make-elements-targetable"
+        )
     }
 }
 

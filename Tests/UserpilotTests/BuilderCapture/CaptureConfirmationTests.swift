@@ -27,6 +27,21 @@ final class CaptureConfirmationTests: XCTestCase {
                 + "Tooltips authored against this capture can't find a target.")
     }
 
+    func testHelpLink_whenNothingIsTargetable_linksToTheTargetableGuide() throws {
+        let link = try XCTUnwrap(BuilderCaptureStrings.targetableHelpLink(count: 0))
+
+        XCTAssertEqual(link.title, "Make elements targetable")
+        XCTAssertEqual(
+            link.url.absoluteString,
+            "https://docs.userpilot.com/developer/installation/mobile/ios/tooltips#make-elements-targetable"
+        )
+    }
+
+    func testHelpLink_whenElementsAreTargetable_isNil() {
+        XCTAssertNil(BuilderCaptureStrings.targetableHelpLink(count: 1))
+        XCTAssertNil(BuilderCaptureStrings.targetableHelpLink(count: 12))
+    }
+
     func testSaveReportsTheTrimmedName() {
         XCTAssertEqual(
             CaptureConfirmationViewController.screenName(typed: "  Checkout \n", suggested: "Home"), "Checkout")

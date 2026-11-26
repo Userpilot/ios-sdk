@@ -5,7 +5,8 @@
 //  Created by Userpilot on 25/11/2026.
 //  Copyright © 2026 Userpilot. All rights reserved.
 //
-//  Draws the confirmation sheet's content: preview, element count, screen name, Retry and Save.
+//  Draws the confirmation sheet's content: preview, element count (and the targetable guide when nothing is),
+//  screen name, Retry and Save.
 //
 
 import SwiftUI
@@ -58,6 +59,8 @@ internal struct CaptureConfirmationView: View {
                 .foregroundColor(Color(targetableElementCount > 0 ? UIColor.secondaryLabel : UIColor.systemOrange))
                 .fixedSize(horizontal: false, vertical: true)
 
+            BuilderCaptureStrings.targetableHelpLink(count: targetableElementCount).map(CaptureHelpLink.init)
+
             CaptureNameField(text: $screenName)
                 .padding(.leading, ConfirmationLayout.fieldTextInset)
                 .frame(height: ConfirmationLayout.controlHeight)
@@ -96,6 +99,27 @@ private enum ConfirmationLayout {
     /// Space between the field's border and its text.
     static let fieldTextInset: CGFloat = 8
     static let pressedOpacity: Double = 0.7
+}
+
+// MARK: - CaptureHelpLink
+
+/// A brand-coloured text button that opens its guide in the browser.
+private struct CaptureHelpLink: View {
+    let link: BuilderCaptureStrings.HelpLink
+
+    var body: some View {
+        Button(
+            action: { UIApplication.shared.open(link.url) },
+            label: {
+                Text(link.title)
+                    .font(.system(size: ConfirmationLayout.bodyFontSize, weight: .medium))
+                    .foregroundColor(Color(UPFloatingPill.Palette.brand))
+                    .frame(minHeight: ConfirmationLayout.controlHeight, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+        )
+        .buttonStyle(PlainButtonStyle())
+    }
 }
 
 // MARK: - CaptureActionButtonStyle

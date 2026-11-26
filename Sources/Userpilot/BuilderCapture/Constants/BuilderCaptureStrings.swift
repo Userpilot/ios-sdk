@@ -28,9 +28,23 @@ internal enum BuilderCaptureStrings {
         Tooltips authored against this capture can't find a target.
         """
 
+    static let targetableGuide = "Make elements targetable"
+
     /// The line under the preview: how many elements are targetable, or the warning when none is.
     static func targetableSummary(count: Int) -> String {
         count > 0 ? String(format: targetableSummaryFormat, count) : noTargetsWarning
+    }
+
+    /// A guide's link text and address.
+    struct HelpLink: Equatable {
+        let title: String
+        let url: URL
+    }
+
+    /// The guide linked under the summary: how to make elements targetable when none is; nil otherwise.
+    static func targetableHelpLink(count: Int) -> HelpLink? {
+        guard count <= 0, let url = Constants.BuilderCapture.targetableGuideURL else { return nil }
+        return HelpLink(title: targetableGuide, url: url)
     }
 
     // MARK: Upload progress
