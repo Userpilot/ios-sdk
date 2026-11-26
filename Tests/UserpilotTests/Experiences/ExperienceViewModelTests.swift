@@ -310,6 +310,22 @@ extension ExperienceViewModelTests {
         XCTAssertTrue(events.isEmpty)
     }
 
+    func testAnOutcomeThePublisherDrops_leavesTheRunAsThePublisherKeepsIt() {
+        var outcomes: [FlowStepOutcome] = []
+        let publisher = userpilot.experiencesPublisher
+        publisher.onPublishFlowStepOutcome = { outcomes.append($0) }
+        startFlowStep(position: 2)
+        publisher.dropsFlowStepOutcomes = true
+        viewModel.onDismissStep()   // it would end the run, but the publisher keeps its run open
+        publisher.dropsFlowStepOutcomes = false
+        XCTAssertEqual(viewModel.flowSegment?.run, publisher.flowRun(rendererID: viewModel.rendererID))
+
+        viewModel.onDismissStep()
+
+        XCTAssertEqual(outcomes.flatMap { $0.events.map(\.eventName) }, ["dismissed_mobile_content"])
+        XCTAssertEqual(outcomes.first?.run.hasEnded, true)
+    }
+
     func testProgress_usesTheFlowsStepsCountAndPosition_onlyForAFlowStep() {
         startFlowStep(position: 2)
         XCTAssertEqual(viewModel.progressStepsCount, 3)

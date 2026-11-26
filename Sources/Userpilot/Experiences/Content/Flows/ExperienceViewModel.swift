@@ -35,12 +35,22 @@ internal final class ExperienceViewModel: BaseExperienceViewModel, ExperienceRep
     /// Flow content to display.
     private(set) var flowContent: FlowContent?
 
-    /// Set when this renderer shows one step of a Flow walk; its steps then report through `FlowStepEvents`.
-    private var flowSegment: FlowSegment?
+    /// Set when this renderer shows one step of a Flow walk; its steps then report through `FlowStepEvents`. Its run
+    /// is never read here: the publisher's operation owns the run, and `flowSegment` reads it there.
+    private var presentedSegment: FlowSegment?
+
+    /// The segment with the run as the publisher keeps it now; nil outside a Flow, before `onStart`, or once the
+    /// publisher no longer owns this renderer.
+    var flowSegment: FlowSegment? {
+        guard var segment = presentedSegment, let run = experiencesPublisher.flowRun(rendererID: rendererID)
+        else { return nil }
+        segment.run = run
+        return segment
+    }
 
     /// Whether this renderer shows a Flow step; only then does a slideout show progress.
     var isFlowSegment: Bool {
-        flowSegment != nil
+        presentedSegment != nil
     }
 
     /// Visible position may move backward; engagement advances only beyond the furthest step.
@@ -77,7 +87,7 @@ internal final class ExperienceViewModel: BaseExperienceViewModel, ExperienceRep
         }
 
         self.flowContent = flowContent
-        flowSegment = experience?.flowSegment()
+        presentedSegment = experience?.flowSegment()
         prepareThemes(for: flowContent)
         bindData?(canBindContent(flowContent))
     }
@@ -114,7 +124,7 @@ internal final class ExperienceViewModel: BaseExperienceViewModel, ExperienceRep
 
     /// Steps the progress view draws: the whole Flow's `steps_count` for a Flow step, else this content's steps.
     var progressStepsCount: Int {
-        flowSegment?.stepsCount ?? carouselStepsCount
+        presentedSegment?.stepsCount ?? carouselStepsCount
     }
 
     /// Progress index for carousel `page`: a Flow step's `position - 1` kept inside its steps, else the page itself.
@@ -124,9 +134,9 @@ internal final class ExperienceViewModel: BaseExperienceViewModel, ExperienceRep
 
     /// A Flow step's place in its progress view for carousel `page`; nil outside a Flow.
     func flowStepsProgress(_ page: Int) -> FlowStepsProgress? {
-        guard let flowSegment else { return nil }
+        guard let presentedSegment else { return nil }
         let position = flowContent?.steps[safe: page]?.position
-        return FlowStepsProgress(stepsCount: flowSegment.stepsCount, stepIndex: position.map { $0 - 1 } ?? page)
+        return FlowStepsProgress(stepsCount: presentedSegment.stepsCount, stepIndex: position.map { $0 - 1 } ?? page)
     }
 
     // MARK: - Experience Event Handling
@@ -140,8 +150,9 @@ internal final class ExperienceViewModel: BaseExperienceViewModel, ExperienceRep
         else { return }
         didSendSeenContentEvent = true
 
-        if let flowSegment {
-            reportFlowStep(FlowStepEvents.shown(flowSegment, step))
+        // A Flow step reports on the publisher's run; nothing once the publisher no longer owns this renderer.
+        if isFlowSegment {
+            if let flowSegment { reportFlowStep(FlowStepEvents.shown(flowSegment, step)) }
             return
         }
 
@@ -153,8 +164,8 @@ internal final class ExperienceViewModel: BaseExperienceViewModel, ExperienceRep
      advances, or opens the link when it is the Flow's last step.
      */
     func onExperienceCompleted(_ action: ButtonAction) {
-        if let flowSegment, let step = flowContent?.steps.first {
-            reportFlowAction(flowSegment, step, action)
+        if isFlowSegment {
+            if let flowSegment, let step = flowContent?.steps.first { reportFlowAction(flowSegment, step, action) }
             return
         }
         setCompletionDeepLink(action.deepLink)
@@ -170,7 +181,7 @@ internal final class ExperienceViewModel: BaseExperienceViewModel, ExperienceRep
      */
     func onStepChanged(_ step: Int) {
         currentStep = step
-        guard flowSegment == nil, step > furthestStep else { return }
+        guard !isFlowSegment, step > furthestStep else { return }
         furthestStep = step
 
         guard let flowContent else { return }
@@ -182,8 +193,10 @@ internal final class ExperienceViewModel: BaseExperienceViewModel, ExperienceRep
     /// Flow step reports through `FlowStepEvents.closed`, with the state from its own `dismiss_action`.
     /// Renderer teardown is reported separately.
     func onDismissStep() {
-        if let flowSegment, let step = flowContent?.steps.first {
-            reportFlowStep(FlowStepEvents.closed(flowSegment, step))
+        if isFlowSegment {
+            if let flowSegment, let step = flowContent?.steps.first {
+                reportFlowStep(FlowStepEvents.closed(flowSegment, step))
+            }
             return
         }
         guard let flowContent else { return }
@@ -201,10 +214,10 @@ internal final class ExperienceViewModel: BaseExperienceViewModel, ExperienceRep
     }
 
     /// Hands the outcome's run and events to the publisher in one call, then fires its callbacks, so a host
-    /// reacting inside a callback already finds the outcome published. An outcome without events reports nothing.
+    /// reacting inside a callback already finds the outcome published. The publisher keeps the run; nothing is
+    /// kept here. An outcome without events reports nothing.
     private func reportFlowStep(_ outcome: FlowStepOutcome) {
         guard !outcome.events.isEmpty, flowContent != nil else { return }
-        flowSegment?.run = outcome.run
         experiencesPublisher.publishFlowStepOutcome(outcome, rendererID: rendererID)
         notifyHost(outcome.callbacks)
     }
