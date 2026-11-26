@@ -178,6 +178,32 @@ final class UPFloatingPillDockingTests: XCTestCase {
         XCTAssertEqual(UPFloatingPillDocking.springDuration, 0.45)
     }
 
+    func testSettle_withReduceMotion_movesStraightToTheRest() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 640))
+        let pill = UIView(frame: CGRect(x: 0, y: 0, width: 112, height: 56))
+        window.addSubview(pill)
+        let rest = CGPoint(x: 280, y: 300)
+
+        UPFloatingPillDocking.settle(
+            pill, from: CGPoint(x: 160, y: 300), to: rest, velocity: CGPoint(x: 900, y: 0), reduceMotion: true)
+
+        XCTAssertEqual(pill.center, rest)
+        XCTAssertNil(pill.layer.animationKeys())
+    }
+
+    func testSettle_withoutReduceMotion_springsToTheRest() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 640))
+        let pill = UIView(frame: CGRect(x: 0, y: 0, width: 112, height: 56))
+        window.addSubview(pill)
+        let rest = CGPoint(x: 280, y: 300)
+
+        UPFloatingPillDocking.settle(
+            pill, from: CGPoint(x: 160, y: 300), to: rest, velocity: CGPoint(x: 900, y: 0), reduceMotion: false)
+
+        XCTAssertEqual(pill.center, rest)
+        XCTAssertNotNil(pill.layer.animationKeys())
+    }
+
     private func rest(_ release: CGPoint, _ velocity: CGPoint) -> CGPoint {
         UPFloatingPillDocking.restingPoint(release: release, velocity: velocity, rect: rect)
     }

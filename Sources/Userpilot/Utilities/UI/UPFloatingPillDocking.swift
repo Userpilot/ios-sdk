@@ -115,7 +115,18 @@ internal enum UPFloatingPillDocking {
     // MARK: Animation
 
     /// Springs `view`'s centre from `from` to `to`, starting at the release `velocity` along that path.
-    static func settle(_ view: UIView, from start: CGPoint, to rest: CGPoint, velocity: CGPoint) {
+    /// With Reduce Motion on, the pill moves straight to its rest, as Android does with animations off.
+    static func settle(
+        _ view: UIView,
+        from start: CGPoint,
+        to rest: CGPoint,
+        velocity: CGPoint,
+        reduceMotion: Bool = UIAccessibility.isReduceMotionEnabled
+    ) {
+        guard !reduceMotion else {
+            view.center = rest
+            return
+        }
         view.center = start
         UIView.animate(
             withDuration: springDuration,
