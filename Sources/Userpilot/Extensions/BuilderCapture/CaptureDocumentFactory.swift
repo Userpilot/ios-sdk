@@ -29,20 +29,17 @@ internal extension CaptureDocument {
     ///   Builder would map clicks against an image narrower than the real one.
     ///
     /// - Parameters:
-    ///   - captureID: the QR link's `capture_id`.
     ///   - screenshot: the rendered screen.
     ///   - elementTree: the tree read from the same admitted window.
     ///   - screen: the original screen-session event, without analytics-only decorations. Its title is the
     ///     suggested `display_name` until the operator saves another name.
     static func make(
-        captureID: String,
         screenshot: UserpilotScreenshot,
         elementTree: ElementNode,
         screen: ScreenPayload
     ) -> CaptureDocument {
         CaptureDocument(
             schemaVersion: CaptureDocument.schemaVersion,
-            captureID: captureID,
             capturedAt: CaptureDocument.timestamp(for: Date()),
             displayName: "",
             app: CaptureAppInfo(),

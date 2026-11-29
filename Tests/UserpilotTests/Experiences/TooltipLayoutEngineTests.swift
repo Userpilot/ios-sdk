@@ -9,7 +9,7 @@
 import XCTest
 @testable import Userpilot
 
-/// Side selection, main-axis placement, shrink-to-fit and cross-axis clamping, in points, against a 400 x 800
+/// Side selection, main-axis placement, edge pinning and cross-axis clamping, in points, against a 400 x 800
 /// container with a 16 pt edge margin (safe bounds 16...384 x 16...784) and an 8 pt gap. The same cases as
 /// Android's `TooltipLayoutEngineTest`.
 final class TooltipLayoutEngineTests: XCTestCase {
@@ -36,12 +36,11 @@ final class TooltipLayoutEngineTests: XCTestCase {
         XCTAssertEqual(output.frame, rect(108, 350, 258, 450))
     }
 
-    func testNothingFits_shrinksTheCardVerticallyToTheMinimumContentHeight() {
+    func testNothingFits_keepsTheFullCardPinnedToTheRoomierSafeEdge() {
         let output = layout(target: rect(20, 30, 380, 770))
 
         XCTAssertEqual(output.placement, .bottom)
-        XCTAssertEqual(output.frame, rect(100, 784 - TooltipLayoutEngine.minContentHeight, 300, 784))
-        XCTAssertEqual(output.frame.height, TooltipLayoutEngine.minContentHeight)
+        XCTAssertEqual(output.frame, rect(100, 684, 300, 784))
     }
 
     func testCardPushedOffCentreByTheEdge_reportsHowFarItMoved() {

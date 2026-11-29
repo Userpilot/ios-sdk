@@ -6,7 +6,7 @@
 //  Copyright © 2026 Userpilot. All rights reserved.
 //
 //  Process-wide Builder capture state: whether capture mode is on, which coordinator owns it and which
-//  capture ids are spent.
+//  capture sessions the backend closed.
 //
 
 import Foundation
@@ -14,7 +14,7 @@ import Foundation
 /// Process-wide capture state shared by every SDK instance. Only one capture session runs in a process;
 /// while it does, no experience shows from any SDK instance.
 ///
-/// Thread safety: `isActive` and `endedCaptureIDs` are atomic and readable from any thread;
+/// Thread safety: `isActive` and `endedSessionIDs` are atomic and readable from any thread;
 /// `ExperiencesPublisher` reads `isActive` on its experience queue and on main. The coordinator that owns
 /// the session writes everything on main, and `owner` is read on main only. Nothing is persisted: a killed
 /// process forgets all of it.
@@ -27,9 +27,9 @@ internal enum BuilderCaptureMode {
     /// including repeat screen events, keep flowing.
     static var isActive: Bool { active.value }
 
-    /// Capture ids whose session ended (Saved or 401, Close, logout). One QR code is one capture,
-    /// so a link with one of these ids is refused.
-    static var endedCaptureIDs: Set<String> { ended.value }
+    /// Session ids the backend closed: a 401, or a 422 that ends the session (screenshot limit, other OS).
+    /// A link with one of these ids is refused; Close and logout leave the QR code usable.
+    static var endedSessionIDs: Set<String> { ended.value }
 
     /// The coordinator that owns the running session, so another instance's link can stop it. Main only.
     private(set) static var owner: BuilderCaptureCoordinating?
@@ -47,9 +47,9 @@ internal enum BuilderCaptureMode {
         active.value = false
     }
 
-    /// One QR code is one capture: `captureID` cannot start capture mode again in this process.
-    static func markEnded(_ captureID: String) {
-        ended.update { $0.union([captureID]) }
+    /// The backend closed `sessionID`: its QR code cannot start capture mode again in this process.
+    static func markEnded(_ sessionID: String) {
+        ended.update { $0.union([sessionID]) }
     }
 
     #if DEBUG

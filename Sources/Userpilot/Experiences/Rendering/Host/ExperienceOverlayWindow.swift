@@ -97,9 +97,7 @@ internal final class ExperienceOverlayWindow: UIWindow, LifecycleDelegate {
     /// to the underlying window. Without this, a fully-covered overlay window
     /// would steal every touch even when no experience is being presented.
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        // A tooltip stays hidden while resolving its target. UIKit's modal container
-        // must not intercept the scrolling that can bring that target into view.
-        if Self.showsNothing(rootViewController?.presentedViewController) { return nil }
+        if passesTouch(at: point, through: rootViewController?.presentedViewController) { return nil }
         guard let result = super.hitTest(point, with: event) else { return nil }
 
         // The overlay's root view itself never claims touches — only its
@@ -110,12 +108,15 @@ internal final class ExperienceOverlayWindow: UIWindow, LifecycleDelegate {
         return result
     }
 
-    /// True while the presented experience draws nothing: a tooltip resolving its target or parked.
-    /// An anchored host stays visible around its tooltip, so the check reads the tooltip's own view.
-    static func showsNothing(_ presented: UIViewController?) -> Bool {
+    /// A parked tooltip yields the whole window. A visible tooltip yields its active target cutout.
+    /// The shared presentation host stays visible in both cases, so inspect its tooltip child.
+    func passesTouch(at point: CGPoint, through presented: UIViewController?) -> Bool {
         guard let presented else { return false }
         let content = (presented as? UPExperienceHostingController)?.tooltipController ?? presented
-        return content.view.isHidden
+        if content.view.isHidden { return true }
+        guard let tooltip = content as? UPExperienceTooltipController else { return false }
+        let backdrop = tooltip.wrapperView.backdropView
+        return backdrop.passesTouch(at: convert(point, to: backdrop))
     }
 
     // MARK: - Presentation

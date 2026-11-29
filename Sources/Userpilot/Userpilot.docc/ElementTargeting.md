@@ -29,7 +29,6 @@ of the document.
 
 | Field | Value |
 | --- | --- |
-| `capture_id` | The `capture_id` from the Builder's QR link, also sent as the upload's `capture_id` part. |
 | `captured_at` | When the capture was taken, ISO 8601 in UTC. |
 | `display_name` | The name typed on the confirmation sheet, trimmed and cut at 255 Unicode code points. The sheet suggests the screen title; a blank name keeps the title. |
 | `app`, `sdk`, `device`, `viewport` | Nested objects. `sdk.name` is a path, not a dotted key. |

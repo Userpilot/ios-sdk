@@ -42,7 +42,7 @@ internal extension URL {
     /// Scheme, host, and path only — the query string is dropped.
     ///
     /// Use this instead of `absoluteString` whenever a URL is logged. Deep links
-    /// into the SDK carry credentials in their query (`?capture_id=…&token=…` on
+    /// into the SDK carry credentials in their query (`?session_id=…&token=…` on
     /// a Builder capture link), and a log line is exactly the wrong place for a
     /// credential to end up. The path alone identifies which link arrived, which
     /// is all a log needs to say.

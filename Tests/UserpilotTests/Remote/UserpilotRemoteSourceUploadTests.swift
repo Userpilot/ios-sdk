@@ -17,14 +17,14 @@ final class UserpilotRemoteSourceUploadTests: XCTestCase {
     private var logger: MockLogger!
     private var remoteSource: UserpilotRemoteSource!
     private let link = CaptureLink.from(
-        captureID: "1b6c920c-dd09-4a4c-83c8-7130cb5fd5a6",
+        sessionID: "1b6c920c-dd09-4a4c-83c8-7130cb5fd5a6",
         platform: "ios",
         token: "secret-builder-token"
     )!
     private let uploadURL = URL(string: Environment.getCaptureUploadUrl())!
-    private let document = Data(#"{"capture_id":"1b6c920c-dd09-4a4c-83c8-7130cb5fd5a6","schema_version":1}"#.utf8)
+    private let document = Data(#"{"schema_version":1}"#.utf8)
     private lazy var upload = CaptureUpload(
-        captureID: link.captureID, screenshot: Data([0x89, 0x50, 0x4E, 0x47]), document: document
+        sessionID: link.sessionID, screenshot: Data([0x89, 0x50, 0x4E, 0x47]), document: document
     )
 
     override func setUpWithError() throws {
@@ -72,13 +72,13 @@ final class UserpilotRemoteSourceUploadTests: XCTestCase {
         let parts = try multipartParts(of: sent.body, boundary: boundary)
 
         XCTAssertEqual(parts.map(\.headers), [
-            "Content-Disposition: form-data; name=\"capture_id\"",
+            "Content-Disposition: form-data; name=\"session_id\"",
             "Content-Disposition: form-data; name=\"screenshot\"; filename=\"screenshot.png\"\r\n"
                 + "Content-Type: image/png",
             "Content-Disposition: form-data; name=\"document\"; filename=\"capture.json\"\r\n"
                 + "Content-Type: application/json"
         ])
-        XCTAssertEqual(String(data: parts[0].content, encoding: .utf8), link.captureID)
+        XCTAssertEqual(String(data: parts[0].content, encoding: .utf8), link.sessionID)
         XCTAssertEqual(parts[1].content, upload.screenshot)
         let decoded = try XCTUnwrap(JSONSerialization.jsonObject(with: parts[2].content) as? NSDictionary)
         XCTAssertEqual(decoded, try XCTUnwrap(JSONSerialization.jsonObject(with: document) as? NSDictionary))

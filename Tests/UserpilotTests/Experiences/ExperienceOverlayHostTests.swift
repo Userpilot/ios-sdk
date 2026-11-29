@@ -39,20 +39,33 @@ final class ExperienceOverlayHostTests: XCTestCase {
 
     /// The anchored host stays visible while its tooltip waits for a target, so the overlay must read the
     /// tooltip's own view. Otherwise UIKit's modal container swallows the scroll that would reveal the target.
-    func testOverlayYieldsTouchesWhileTheAnchoredTooltipShowsNothing() throws {
+    func testOverlayYieldsTouchesWhileParkedAndOnlyInsideTheActiveTargetWhenVisible() throws {
         let harness = TooltipTestHarness(flow: TooltipFixture.flowContent(stepCount: 1))
         let host = UPExperienceHostingController(
             state: ExperienceRenderState(.tooltip(harness.makeViewModel())), style: .anchored)
         let tooltip = try XCTUnwrap(host.tooltipController)
-        host.loadViewIfNeeded()
+        let overlay = ExperienceOverlayWindow(owningInstance: harness.userpilot)
+        defer { overlay.teardown() }
+        host.view.frame = overlay.bounds
+        overlay.addSubview(host.view)
+        let backdrop = tooltip.wrapperView.backdropView
+        let hole = CGRect(x: 100, y: 120, width: 50, height: 40)
+        backdrop.setKeyhole(hole, animated: false)
+        let target = backdrop.convert(CGPoint(x: hole.midX, y: hole.midY), to: overlay)
+        let outside = backdrop.convert(CGPoint.zero, to: overlay)
 
         XCTAssertFalse(host.view.isHidden)
         XCTAssertTrue(tooltip.view.isHidden)
-        XCTAssertTrue(ExperienceOverlayWindow.showsNothing(host))
+        XCTAssertTrue(overlay.passesTouch(at: outside, through: host))
 
         tooltip.view.isHidden = false
-        XCTAssertFalse(ExperienceOverlayWindow.showsNothing(host))
-        XCTAssertFalse(ExperienceOverlayWindow.showsNothing(nil))
+        backdrop.onTargetTapped = {}
+        XCTAssertTrue(overlay.passesTouch(at: target, through: host))
+        XCTAssertFalse(overlay.passesTouch(at: outside, through: host))
+
+        backdrop.onTargetTapped = nil
+        XCTAssertFalse(overlay.passesTouch(at: target, through: host))
+        XCTAssertFalse(overlay.passesTouch(at: target, through: nil))
     }
 }
 

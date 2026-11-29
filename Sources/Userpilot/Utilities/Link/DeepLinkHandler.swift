@@ -24,7 +24,7 @@ internal final class DeepLinkHandler: DeepLinkHandling, LifecycleDelegate {
         /// Preview for draft content with experience ID and optional query parameters
         case preview(experienceID: String, queryItems: [URLQueryItem])
 
-        /// `sdk/capture?capture_id&platform&token`; nil when a value is missing or blank, or the platform is not iOS.
+        /// `sdk/capture?platform&session_id&token`; nil when a value is missing or blank, or the platform is not iOS.
         case capture(link: CaptureLink?)
 
         /// A capture link whose `platform` is Android, refused before capture starts.
@@ -46,7 +46,7 @@ internal final class DeepLinkHandler: DeepLinkHandling, LifecycleDelegate {
                 self = CaptureLink.isForOtherPlatform(values[.platform])
                     ? .otherPlatformCapture
                     : .capture(link: CaptureLink.from(
-                        captureID: values[.captureID], platform: values[.platform], token: values[.token]))
+                        sessionID: values[.sessionID], platform: values[.platform], token: values[.token]))
             default:
                 return nil
             }
@@ -96,7 +96,7 @@ internal final class DeepLinkHandler: DeepLinkHandling, LifecycleDelegate {
         case .capture(link: nil):
             let values = Self.captureLinkValues(in: url)
             let field = CaptureLink.invalidField(
-                captureID: values[.captureID], platform: values[.platform], token: values[.token])
+                sessionID: values[.sessionID], platform: values[.platform], token: values[.token])
             logger?.error("❌ Capture link rejected: %{public}@", field?.rawValue ?? "")
         case .otherPlatformCapture:
             logger?.error("❌ Capture link rejected: %{public}@", CaptureLink.Field.platform.rawValue)

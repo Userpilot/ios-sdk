@@ -30,16 +30,16 @@ extension Constants {
 extension Constants.BuilderCapture {
     enum Keys {}
 
-    /// The QR deep link `userpilot-{app_token}://sdk/capture?capture_id=…&token=…`;
+    /// The QR deep link `userpilot-{app_token}://sdk/capture?platform=…&session_id=…&token=…`;
     /// `CaptureLink.Field` names its query items.
     enum Link {
         /// The single path segment after the `sdk` host.
         static let route = "capture"
     }
 
-    /// Multipart upload of one confirmed capture: `capture_id`, `screenshot` and `document` parts.
+    /// Multipart upload of one confirmed capture: `session_id`, `screenshot` and `document` parts.
     enum Upload {
-        static let captureIDPart = "capture_id"
+        static let sessionIDPart = "session_id"
         static let screenshotPart = "screenshot"
         static let documentPart = "document"
         static let screenshotFileName = "screenshot.png"
@@ -59,7 +59,6 @@ extension Constants.BuilderCapture {
 extension Constants.BuilderCapture.Keys {
     enum Document: String, CodingKey {
         case schemaVersion = "schema_version"
-        case captureID = "capture_id"
         case capturedAt = "captured_at"
         case displayName = "display_name"
         case app

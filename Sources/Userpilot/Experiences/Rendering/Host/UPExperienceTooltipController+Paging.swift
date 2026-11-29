@@ -154,6 +154,7 @@ internal extension UPExperienceTooltipController {
         wrapperView.backdropView.onTargetTapped = viewModel.presentation.hasTargetTapAction
             ? { [weak self] in self?.onTargetTapped() }
             : nil
+        wrapperView.backdropView.hostWindow = admitTargetHost()
     }
 
     /// A target that can never resolve.

@@ -20,9 +20,6 @@ internal struct CaptureDocument: Encodable {
     /// which versions the scoring contract.
     let schemaVersion: Int
 
-    /// The QR link's `capture_id`, equal to the upload's `capture_id` part. One QR code, one capture.
-    let captureID: String
-
     /// When the capture was taken, ISO 8601.
     let capturedAt: String
 

@@ -135,14 +135,12 @@ internal enum TooltipLayoutEngine {
     /// 1. The preferred side, but only if it actually fits.
     /// 2. Otherwise the roomier vertical side, if either is viable.
     /// 3. Otherwise the roomier horizontal side, if either is viable.
-    /// 4. Otherwise nothing fits: take the roomier vertical side and shrink the
-    ///    card's **height** to suit.
+    /// 4. Otherwise nothing fits: take the roomier vertical side and pin the card,
+    ///    at its full size, to that safe edge over the target, so its content is never cut.
     ///
-    /// Step 4 excludes the horizontal sides deliberately. Shrinking height
-    /// terminates; shrinking width re-wraps the text, which changes the required
-    /// height, which re-enters layout — an oscillation with no fixed point. The
-    /// horizontal branches *do* shrink width when they are chosen in step 1 or
-    /// 3, but those are cases where the width was already known to fit.
+    /// Step 4 excludes the horizontal sides deliberately: a card pinned beside the
+    /// target would have to shrink its width, which re-wraps the text, changes the
+    /// required height and re-enters layout — an oscillation with no fixed point.
     ///
     /// The authored `fallback_placements` list is not consulted: the current layout keeps
     /// the fixed policy, which returns the same answer for the canonical
@@ -199,8 +197,8 @@ internal enum TooltipLayoutEngine {
         )
     }
 
-    /// Positions the card along the axis it was placed on, shrinking it if the
-    /// side cannot hold it.
+    /// Positions the card along the axis it was placed on. A vertical side that
+    /// cannot hold it gets the card pinned to its safe edge, over the target.
     ///
     /// The `min` / `max` against the safe bounds handle a target that is itself
     /// off-screen, and they guard opposite directions: `min` catches a target
@@ -227,7 +225,6 @@ internal enum TooltipLayoutEngine {
             if rect.height <= available {
                 rect.origin.y = min(target.minY - distance, safeBounds.maxY) - rect.height
             } else {
-                rect.size.height = max(available, minimumExtent)
                 rect.origin.y = safeBounds.minY
             }
 
@@ -235,7 +232,6 @@ internal enum TooltipLayoutEngine {
             if rect.height <= available {
                 rect.origin.y = max(target.maxY + distance, safeBounds.minY)
             } else {
-                rect.size.height = max(available, minimumExtent)
                 rect.origin.y = safeBounds.maxY - rect.height
             }
 

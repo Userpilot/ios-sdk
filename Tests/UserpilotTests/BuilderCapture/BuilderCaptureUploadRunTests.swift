@@ -26,7 +26,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
 
         XCTAssertEqual(delays, [2, 4, 8])
         XCTAssertEqual(remote.uploads.count, 4)
-        XCTAssertEqual(Set(remote.uploads.map(\.upload.captureID)), ["cap-retry"])
+        XCTAssertEqual(Set(remote.uploads.map(\.upload.sessionID)), ["cap-retry"])
         XCTAssertEqual(dialogs.alerts, [.saved])
     }
 
@@ -88,7 +88,9 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
     }
 
     func testTokenSizeAndRejectionFailuresMakeOneAttempt() throws {
-        let failures: [CaptureUploadError] = [.sessionExpired, .tooLarge, .rejected(statusCode: 422), .invalidToken]
+        let failures: [CaptureUploadError] = [
+            .sessionExpired, .tooLarge, .rejected(statusCode: 422), .invalidToken, .sessionClosed(reason: "Closed.")
+        ]
         for (index, failure) in failures.enumerated() {
             coordinator.start(link: makeLink())
             try save()
@@ -147,30 +149,56 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
 
     // MARK: - Lifecycle
 
-    func testSavedEndsCaptureModeAtOnceAndSpendsTheQRCode() throws {
-        let link = makeLink("cap-saved")
-        coordinator.start(link: link)
+    func testSavedKeepsCaptureModeAndTheNextScreenUploadsInTheSameSession() throws {
+        coordinator.start(link: makeLink("cap-saved"))
         try save()
         try finish(0, .success(()))
 
-        XCTAssertFalse(coordinator.isActive, "Capture mode ends on the result, before OK")
-        XCTAssertFalse(BuilderCaptureMode.isActive)
-        XCTAssertTrue(BuilderCaptureMode.endedCaptureIDs.contains("cap-saved"))
         XCTAssertEqual(dialogs.alerts, [.saved])
-        coordinator.start(link: link)
-        XCTAssertFalse(coordinator.isActive)
-        XCTAssertEqual(dialogs.alerts.last, .linkAlreadyUsed)
+        XCTAssertTrue(coordinator.isActive)
+        XCTAssertTrue(BuilderCaptureMode.isActive)
+        XCTAssertFalse(BuilderCaptureMode.endedSessionIDs.contains("cap-saved"))
+        dialogs.tap(.discard)
+        try save()
+        try finish(1, .success(()))
+
+        XCTAssertEqual(remote.uploads.map(\.upload.sessionID), ["cap-saved", "cap-saved"])
+        XCTAssertEqual(dialogs.alerts, [.saved, .saved])
+        XCTAssertTrue(coordinator.isActive)
     }
 
-    func testUnauthorizedEndsCaptureModeAtOnce() throws {
-        coordinator.start(link: makeLink("cap-401"))
+    func testUnauthorizedEndsCaptureModeAtOnceAndRefusesTheQRCode() throws {
+        let link = makeLink("cap-401")
+        coordinator.start(link: link)
         try save()
         try finish(0, .failure(.invalidToken))
 
         XCTAssertEqual(dialogs.alerts, [.failure(.invalidToken)])
         XCTAssertFalse(coordinator.isActive)
         XCTAssertFalse(BuilderCaptureMode.isActive)
-        XCTAssertTrue(BuilderCaptureMode.endedCaptureIDs.contains("cap-401"))
+        XCTAssertTrue(BuilderCaptureMode.endedSessionIDs.contains("cap-401"))
+        coordinator.start(link: link)
+        XCTAssertFalse(coordinator.isActive)
+        XCTAssertEqual(dialogs.alerts.last, .linkSessionEnded)
+    }
+
+    func testScreenshotLimitAndOtherOSSentencesEndCaptureModeAndRefuseTheQRCode() throws {
+        for (index, sentence) in [CaptureSessionSentence.limit, CaptureSessionSentence.otherOS].enumerated() {
+            let link = makeLink("cap-closed-\(index)")
+            coordinator.start(link: link)
+            try save()
+            let failure = CaptureUploadError.from(statusCode: 422, details: sentence)
+            try finish(index, failure.asFailure)
+
+            XCTAssertEqual(failure, .sessionClosed(reason: sentence))
+            XCTAssertEqual(dialogs.alerts.last, .failure(failure))
+            XCTAssertFalse(coordinator.isActive, sentence)
+            XCTAssertTrue(BuilderCaptureMode.endedSessionIDs.contains(link.sessionID))
+            coordinator.start(link: link)
+            XCTAssertFalse(coordinator.isActive)
+            XCTAssertEqual(dialogs.alerts.last, .linkSessionEnded)
+        }
+        XCTAssertEqual(remote.uploads.count, 2, "Never retried")
     }
 
     func testRejectedCaptureKeepsCaptureMode() throws {
@@ -196,7 +224,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
         XCTAssertTrue(remote.uploads[0].isCancelled)
         XCTAssertFalse(coordinator.isActive)
         XCTAssertFalse(BuilderCaptureMode.isActive)
-        XCTAssertTrue(BuilderCaptureMode.endedCaptureIDs.contains("cap-logout"))
+        XCTAssertFalse(BuilderCaptureMode.endedSessionIDs.contains("cap-logout"), "The QR code stays usable")
         XCTAssertTrue(dialogs.alerts.isEmpty)
     }
 

@@ -275,12 +275,12 @@ extension UserpilotRemoteSource: UserpilotRemoteSourcing {
     /**
      * Uploads one Builder capture to `url`, exactly as given.
      *
-     * The body has three parts: the `capture_id` text, the `screenshot` PNG and the `capture.json` `document`.
+     * The body has three parts: the `session_id` text, the `screenshot` PNG and the `capture.json` `document`.
      * The token travels only in the `Authorization` header. Logs carry the outcome category, HTTP status and
      * the backend's `details` code, never the token, URL, headers, body or raw transport error.
      *
      * - Parameters:
-     *   - upload: The prepared capture id, PNG and document bytes
+     *   - upload: The prepared session id, PNG and document bytes
      *   - token: The Builder session credential
      *   - url: The environment's capture upload URL
      *   - completion: Closure invoked once with success for any 2xx, or a safe `CaptureUploadError`
@@ -295,7 +295,7 @@ extension UserpilotRemoteSource: UserpilotRemoteSourcing {
     ) -> CaptureUploadCancellable {
         typealias Upload = Constants.BuilderCapture.Upload
         var body = MultipartFormBody()
-        body.append(field: Upload.captureIDPart, value: upload.captureID)
+        body.append(field: Upload.sessionIDPart, value: upload.sessionID)
         body.append(file: Upload.screenshotPart, fileName: Upload.screenshotFileName,
                     contentType: Upload.screenshotContentType, data: upload.screenshot)
         body.append(file: Upload.documentPart, fileName: Upload.documentFileName,

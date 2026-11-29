@@ -32,7 +32,7 @@ internal enum CaptureUploadRetryPolicy {
             return transientDelays.indices.contains(attempt - 1) ? transientDelays[attempt - 1] : nil
         case .throttled:
             return throttledAlready ? nil : throttleDelay
-        case .invalidToken, .sessionExpired, .tooLarge, .rejected, .cancelled:
+        case .invalidToken, .sessionExpired, .sessionClosed, .tooLarge, .rejected, .cancelled:
             return nil
         }
     }

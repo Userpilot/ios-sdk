@@ -19,6 +19,10 @@ internal enum CaptureUploadError: Error, Equatable {
     /// 401 `session_expired`, or any other 401: the capture session ended. Ends capture mode.
     case sessionExpired
 
+    /// 422 whose `details` sentence closes the QR code's session: its screenshot limit is reached, or it was
+    /// created for Android. `reason` is that sentence, shown as is. Ends capture mode.
+    case sessionClosed(reason: String)
+
     /// 413, or a part over the local size limit; this capture can never be sent.
     case tooLarge
 
@@ -40,6 +44,7 @@ internal enum CaptureUploadError: Error, Equatable {
         switch self {
         case .invalidToken: return "invalidToken"
         case .sessionExpired: return "sessionExpired"
+        case .sessionClosed: return "sessionClosed"
         case .tooLarge: return "tooLarge"
         case .rejected: return "rejected"
         case .throttled: return "throttled"
@@ -60,14 +65,24 @@ internal enum CaptureUploadError: Error, Equatable {
 
 internal extension CaptureUploadError {
 
+    /// The starts of the 422 `details` sentences that close the session; the backend sends no code for them.
+    static let sessionClosingSentencePrefixes = [
+        "This QR code has reached its limit",
+        "This QR code was created for"
+    ]
+
     /// The only mapping from a failed response to a category. `details` matters only for 401 and 422.
     static func from(statusCode: Int, details: String?) -> CaptureUploadError {
         switch statusCode {
         case 401: return details == "invalid_token" ? .invalidToken : .sessionExpired
         case 413: return .tooLarge
         case 422:
-            let reason = details?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false ? details : nil
-            return .rejected(statusCode: statusCode, reason: reason)
+            guard let reason = details?.trimmingCharacters(in: .whitespacesAndNewlines), !reason.isEmpty else {
+                return .rejected(statusCode: statusCode, reason: nil)
+            }
+            return sessionClosingSentencePrefixes.contains(where: reason.hasPrefix)
+                ? .sessionClosed(reason: reason)
+                : .rejected(statusCode: statusCode, reason: reason)
         case 429: return .throttled
         case 408, 500...599: return .transient(statusCode: statusCode)
         default: return .rejected(statusCode: statusCode)

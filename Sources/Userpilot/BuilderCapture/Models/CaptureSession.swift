@@ -13,18 +13,18 @@ import Foundation
 /// One Builder session, owned on main by `BuilderCaptureCoordinator`. Identity comparisons reject
 /// callbacks from a replaced session. No description: it holds the Builder credential.
 internal final class CaptureSession {
-    let captureID: String
+    let sessionID: String
     /// Refreshed when the same QR code is opened again; read at send time.
     private(set) var token: CaptureToken
 
     init(_ link: CaptureLink) {
-        captureID = link.captureID
+        sessionID = link.sessionID
         token = link.token
     }
 
-    /// Takes the newer token of a link with this session's capture id.
+    /// Takes the newer token of a link with this session's id.
     func refresh(with link: CaptureLink) {
-        guard link.captureID == captureID else { return }
+        guard link.sessionID == sessionID else { return }
         token = link.token
     }
 }
