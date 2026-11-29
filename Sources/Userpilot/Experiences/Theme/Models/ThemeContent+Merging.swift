@@ -37,7 +37,7 @@ func mergeFlowStepThemes(
     let flow = baseTheme?.flow
     let stepBackdrop = step.settings?.backdrop
     var carousel = (flow ?? baseTheme?.carousel).mergingFlowStep(contentTheme, stepTheme, stepBackdrop)
-    if step.stepType == .modal, let alignment = step.settings?.position?.modalAlignment {
+    if (step.stepType ?? .modal) == .modal, let alignment = step.settings?.position?.modalAlignment {
         carousel.general = GeneralStyle(contentAlignment: alignment, fontFamily: carousel.fontFamily)
     }
     return ThemeData(
