@@ -17,20 +17,16 @@ internal extension UIWindow {
     /// They stay drawn in the screenshot, dimmed, but cannot be targeted. The root keeps the
     /// window's frame, without a selector, like an Android Activity under an open dialog.
     func userpilotReachableTree(_ tree: ElementNode) -> ElementNode {
-        guard let container = userpilotModalContainer else { return tree }
-        let reachableRoots: [UIView]
-        if let index = subviews.firstIndex(where: { $0 === container }) {
-            // Anything presented later sits above the container, in a window subview of its own.
-            reachableRoots = Array(subviews[index...])
-        } else {
-            reachableRoots = [container]
-        }
+        guard let reachableRoots = userpilotModalReachableRoots else { return tree }
         return tree.keepingOnly { view in reachableRoots.contains { view.isDescendant(of: $0) } }
     }
 
-    /// Whether an open alert or sheet keeps the user from the screen under it.
-    var userpilotHasModalPresentation: Bool {
-        userpilotModalContainer != nil
+    /// The views the user can reach while an alert or sheet is open, or nil when none is open.
+    var userpilotModalReachableRoots: [UIView]? {
+        guard let container = userpilotModalContainer else { return nil }
+        // Anything presented later sits above the container, in a window subview of its own.
+        guard let index = subviews.firstIndex(where: { $0 === container }) else { return [container] }
+        return Array(subviews[index...])
     }
 
     /// The container of the top-most presentation that takes every touch outside it.

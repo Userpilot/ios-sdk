@@ -30,8 +30,13 @@ internal enum ScreenScrollState {
 
     /// Reads every visible vertical scroller in `window` and asks the main one.
     static func isAtEnd(in window: UIWindow, completion: @escaping (Bool) -> Void) {
+        isAtEnd(in: [window], of: window, completion: completion)
+    }
+
+    /// Reads only the scrollers under `roots`, such as an open alert or sheet, inside `window`.
+    static func isAtEnd(in roots: [UIView], of window: UIWindow, completion: @escaping (Bool) -> Void) {
         var areas: [ScrollArea] = []
-        collectVerticalScrollAreas(from: window, clippedTo: window.bounds, into: &areas)
+        roots.forEach { collectVerticalScrollAreas(from: $0, clippedTo: window.bounds, into: &areas) }
         isAtEnd(areas, completion: completion)
     }
 
