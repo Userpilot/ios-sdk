@@ -29,6 +29,14 @@ extension UIApplication: TopControllerGetting {
             .compactMap { $0 as? UIWindowScene }
     }
 
+    /// Windows of every connected window scene, regardless of activation state.
+    @available(iOS 13.0, *)
+    var allWindows: [UIWindow] {
+        self.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+    }
+
     // Prefer the active window scene, but in the case where there's no active scene, use
     // the one from the main app window.
     @available(iOS 13.0, *)

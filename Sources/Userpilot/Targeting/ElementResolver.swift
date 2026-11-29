@@ -51,7 +51,7 @@ internal final class ElementResolver: ElementTargeting {
             .compactMap { $0 as? UIWindowScene }
             .filter { $0.activationState == .foregroundActive }
             .flatMap(\.windows)
-        let candidates = windows.isEmpty ? UIApplication.shared.windows : windows
+        let candidates = windows.isEmpty ? UIApplication.shared.allWindows : windows
         let ordered = candidates.sorted {
             if $0.isKeyWindow != $1.isKeyWindow { return $0.isKeyWindow }
             return $0.windowLevel < $1.windowLevel

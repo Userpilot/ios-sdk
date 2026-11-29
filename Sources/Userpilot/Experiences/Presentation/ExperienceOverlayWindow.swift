@@ -226,7 +226,7 @@ internal final class ExperienceOverlayWindow: UIWindow, LifecycleDelegate {
         if let active = UIApplication.shared.activeWindowScenes.first {
             return active
         }
-        return UIApplication.shared.windows
+        return UIApplication.shared.allWindows
             .first(where: { !$0.isUserpilotWindow })?
             .windowScene
     }
