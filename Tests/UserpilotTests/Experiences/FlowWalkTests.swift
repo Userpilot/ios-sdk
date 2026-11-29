@@ -92,7 +92,8 @@ final class FlowWalkTests: XCTestCase {
         XCTAssertNil(presentation.pointerSize)
         // The dim reads `settings.backdrop` through the merged theme, so the step keeps it as authored.
         XCTAssertEqual(steps[0].settings?.backdrop, FlowBackdrop(enabled: true, color: "#112233", opacity: 40))
-        XCTAssertNil(presentation.targetTapActionId)
+        // A step with no button advances on its target.
+        XCTAssertEqual(presentation.targetTapActionId, "next")
     }
 
     func testTargetTapTooltip_advancesOnItsTarget_andDropsItsButtonLine() throws {
