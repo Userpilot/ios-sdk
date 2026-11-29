@@ -22,7 +22,8 @@ internal protocol ElementTargeting: AnyObject {
     ) -> [ElementMatch]
     /// Whether the admitted screen is at its end, so a missing tooltip target can be
     /// reported: its main scroll area cannot scroll further down, or nothing visible scrolls
-    /// vertically. False when the host can no longer be read. Completes on main.
+    /// vertically. False when the host can no longer be read, or while an open alert or sheet
+    /// keeps the screen from the user. Completes on main.
     func isScreenAtEnd(in host: ElementTargetHost, completion: @escaping (Bool) -> Void)
     func resolve(selector: ElementSelector, in host: ElementTargetHost,
                  completion: @escaping (Result<ResolvedTarget, TargetResolutionError>) -> Void)
@@ -86,11 +87,12 @@ internal final class ElementResolver: ElementTargeting {
     }
 
     /// Keeps full-window capture content and coordinates independent of autocapture settings.
+    /// An open alert or sheet keeps only what the user can reach under it.
     func captureLayout(in host: ElementTargetHost, completion: @escaping (ElementNode?) -> Void) {
         guard isValid(host), let window = host.window else { completion(nil); return }
-        strategy.captureLayout(in: window) { [weak self] tree in
-            guard let self, self.isValid(host) else { completion(nil); return }
-            completion(tree)
+        strategy.captureLayout(in: window) { [weak self, weak window] tree in
+            guard let self, let window, self.isValid(host) else { completion(nil); return }
+            completion(tree.map(window.userpilotReachableTree))
         }
     }
 
@@ -110,8 +112,12 @@ internal final class ElementResolver: ElementTargeting {
     }
 
     /// Asks the strategy first; a strategy without an answer uses the native scroll state.
+    /// False while an open alert or sheet keeps the screen from the user.
     func isScreenAtEnd(in host: ElementTargetHost, completion: @escaping (Bool) -> Void) {
-        guard isValid(host), let window = host.window else { completion(false); return }
+        guard isValid(host), let window = host.window, !window.userpilotHasModalPresentation else {
+            completion(false)
+            return
+        }
         guard let isScrolledToEnd = strategy.isScrolledToEnd else {
             ScreenScrollState.isAtEnd(in: window, completion: completion)
             return
