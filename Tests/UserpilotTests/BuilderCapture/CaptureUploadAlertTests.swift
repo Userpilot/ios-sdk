@@ -13,16 +13,21 @@ import XCTest
 
 final class CaptureUploadAlertTests: XCTestCase {
 
-    func testSavedEndsCaptureMode() {
+    func testSavedKeepsCaptureMode() {
         XCTAssertEqual(CaptureUploadAlert.saved, CaptureUploadAlert(
-            title: "Saved", message: "Continue in the web app.", buttons: [.init(title: "OK", action: .endSession)]))
-        XCTAssertTrue(CaptureUploadAlert.saved.endsSession)
+            title: "Saved", message: "Capture the next screen, or tap Close and continue in the web app.",
+            buttons: [.init(title: "OK", action: .discard)]))
+        XCTAssertFalse(CaptureUploadAlert.saved.endsSession)
     }
 
     func testTokenFailuresEndCaptureMode() {
         XCTAssertTrue(CaptureUploadAlert.failure(.invalidToken).endsSession)
         XCTAssertTrue(CaptureUploadAlert.failure(.sessionExpired).endsSession)
         XCTAssertFalse(CaptureUploadAlert.failure(.rejected(statusCode: 422)).endsSession)
+        let limit = CaptureSessionSentence.limit
+        XCTAssertEqual(CaptureUploadAlert.failure(.sessionClosed(reason: limit)), CaptureUploadAlert(
+            title: "Session ended", message: limit,
+            buttons: [.init(title: "OK", action: .endSession)]))
         XCTAssertEqual(CaptureUploadAlert.failure(.invalidToken), CaptureUploadAlert(
             title: "Invalid QR code", message: "This QR code isn't valid. Scan a new one.",
             buttons: [.init(title: "OK", action: .endSession)]))
@@ -61,8 +66,9 @@ final class CaptureUploadAlertTests: XCTestCase {
         let okOnly = [CaptureUploadAlert.Button(title: "OK", action: .discard)]
         XCTAssertEqual(CaptureUploadAlert.invalidLink, CaptureUploadAlert(
             title: "Invalid QR code", message: "This QR code isn't valid. Scan a new one.", buttons: okOnly))
-        XCTAssertEqual(CaptureUploadAlert.linkAlreadyUsed, CaptureUploadAlert(
-            title: "QR code already used", message: "This QR code was already used. Scan a new one.",
+        XCTAssertEqual(CaptureUploadAlert.linkSessionEnded, CaptureUploadAlert(
+            title: "QR code ended",
+            message: "This QR code's capture session has ended. Create a new QR code in the builder.",
             buttons: okOnly))
         XCTAssertEqual(CaptureUploadAlert.cannotCaptureYet, CaptureUploadAlert(
             title: "Can't capture yet",

@@ -25,14 +25,13 @@ final class BuilderCaptureCoordinatorTests: BuilderCaptureCoordinatorTestCase {
         XCTAssertTrue(coordinator.isActive)
         XCTAssertTrue(BuilderCaptureMode.isActive)
         let document = try XCTUnwrap(encoder.documents.last)
-        XCTAssertEqual(document.captureID, "cap-valid")
         XCTAssertEqual(document.displayName, "Checkout")
         XCTAssertEqual(document.screen.title, "Home")
         XCTAssertEqual(document.screen.name, "Home")
         let upload = try XCTUnwrap(remote.uploads.last)
         XCTAssertEqual(upload.url.absoluteString, Environment.getCaptureUploadUrl())
         XCTAssertEqual(upload.token.bearerHeader(), "Bearer token-a")
-        XCTAssertEqual(upload.upload.captureID, "cap-valid")
+        XCTAssertEqual(upload.upload.sessionID, "cap-valid")
     }
 
     func testStartClosesTheCurrentExperienceOfEveryInstance() {
@@ -65,7 +64,7 @@ final class BuilderCaptureCoordinatorTests: BuilderCaptureCoordinatorTestCase {
         XCTAssertEqual(remote.uploads.count, 2)
         XCTAssertEqual(remote.uploads[1].url.absoluteString, Environment.getCaptureUploadUrl())
         XCTAssertEqual(remote.uploads[1].token.bearerHeader(), "Bearer token-b")
-        XCTAssertEqual(remote.uploads[1].upload.captureID, "cap-refresh")
+        XCTAssertEqual(remote.uploads[1].upload.sessionID, "cap-refresh")
     }
 
     func testDifferentCaptureIDReplacesTheSessionAndCancelsTheUploadInFlight() throws {
@@ -79,9 +78,9 @@ final class BuilderCaptureCoordinatorTests: BuilderCaptureCoordinatorTestCase {
         XCTAssertTrue(dialogs.alerts.isEmpty, "A replaced upload's late result shows nothing")
         XCTAssertTrue(coordinator.isActive)
         XCTAssertTrue(BuilderCaptureMode.isActive)
-        XCTAssertFalse(BuilderCaptureMode.endedCaptureIDs.contains("cap-first"))
+        XCTAssertFalse(BuilderCaptureMode.endedSessionIDs.contains("cap-first"))
         try save()
-        XCTAssertEqual(remote.uploads.last?.upload.captureID, "cap-second")
+        XCTAssertEqual(remote.uploads.last?.upload.sessionID, "cap-second")
     }
 
     func testLinkForAnotherInstanceStopsItsSessionFirst() {
@@ -96,7 +95,7 @@ final class BuilderCaptureCoordinatorTests: BuilderCaptureCoordinatorTestCase {
         XCTAssertFalse(coordinator.isActive)
         XCTAssertTrue(otherCoordinator.isActive)
         XCTAssertTrue(BuilderCaptureMode.isActive)
-        XCTAssertTrue(BuilderCaptureMode.endedCaptureIDs.contains("cap-this-instance"), "Stopped like Close")
+        XCTAssertFalse(BuilderCaptureMode.endedSessionIDs.contains("cap-this-instance"), "Stopped like Close")
         otherCoordinator.stop()
         XCTAssertFalse(BuilderCaptureMode.isActive)
     }
@@ -146,16 +145,16 @@ final class BuilderCaptureCoordinatorTests: BuilderCaptureCoordinatorTestCase {
         XCTAssertEqual(dialogs.alerts, [.invalidLink])
     }
 
-    func testUsedCaptureIDShowsAlreadyUsedAndDoesNotStart() {
-        let link = makeLink("cap-used")
+    func testCloseLeavesTheQRCodeUsable() {
+        let link = makeLink("cap-closed")
         coordinator.start(link: link)
         coordinator.stop()
 
         coordinator.start(link: link)
 
-        XCTAssertFalse(coordinator.isActive)
-        XCTAssertFalse(BuilderCaptureMode.isActive)
-        XCTAssertEqual(dialogs.alerts, [.linkAlreadyUsed])
+        XCTAssertTrue(coordinator.isActive)
+        XCTAssertTrue(BuilderCaptureMode.isActive)
+        XCTAssertTrue(dialogs.alerts.isEmpty)
     }
 
     // MARK: - Capture entry

@@ -45,7 +45,8 @@ final class CaptureUploadRetryPolicyTests: XCTestCase {
 
     func testErrorsThatSendingAgainCannotFixEndTheRunAtOnce() {
         let failures: [CaptureUploadError] = [
-            .invalidToken, .sessionExpired, .tooLarge, .rejected(statusCode: 422), .cancelled
+            .invalidToken, .sessionExpired, .sessionClosed(reason: "Closed."), .tooLarge, .rejected(statusCode: 422),
+            .cancelled
         ]
         for failure in failures {
             XCTAssertNil(CaptureUploadRetryPolicy.nextDelay(after: failure, attempt: 1, throttledAlready: false),

@@ -14,18 +14,18 @@ import XCTest
 final class CaptureEncoderTests: XCTestCase {
 
     func testPrepareUploadEncodesThePNGAndDocumentInMemory() throws {
-        let fixture = CaptureFixture.make(captureID: "cap-encode")
+        let fixture = CaptureFixture.make()
         let prepared = expectation(description: "upload prepared")
         var result: Result<CaptureUpload, CaptureEncodingError>?
 
-        CaptureEncoder().prepareUpload(document: fixture.document, screenshot: fixture.image) {
+        CaptureEncoder().prepareUpload(sessionID: "cap-encode", document: fixture.document, screenshot: fixture.image) {
             result = $0
             prepared.fulfill()
         }
         wait(for: [prepared], timeout: 2)
 
         let upload = try XCTUnwrap(try result?.get())
-        XCTAssertEqual(upload.captureID, "cap-encode")
+        XCTAssertEqual(upload.sessionID, "cap-encode")
         XCTAssertNotNil(UIImage(data: upload.screenshot))
         let decoded = try XCTUnwrap(JSONSerialization.jsonObject(with: upload.document) as? NSDictionary)
         let expected = try XCTUnwrap(
@@ -35,7 +35,7 @@ final class CaptureEncoderTests: XCTestCase {
 
     func testPartsExactlyAtTheLimitAreSent() throws {
         let upload = try CaptureEncoder.makeUpload(
-            captureID: "cap-limit",
+            sessionID: "cap-limit",
             screenshot: Data(count: Constants.BuilderCapture.Upload.maxScreenshotBytes),
             document: Data(count: Constants.BuilderCapture.Upload.maxDocumentBytes)
         ).get()
@@ -46,9 +46,9 @@ final class CaptureEncoderTests: XCTestCase {
 
     func testOneByteOverEitherLimitIsTooLarge() {
         let screenshotOver = CaptureEncoder.makeUpload(
-            captureID: "cap-limit", screenshot: Data(count: 5_000_001), document: Data(count: 1))
+            sessionID: "cap-limit", screenshot: Data(count: 5_000_001), document: Data(count: 1))
         let documentOver = CaptureEncoder.makeUpload(
-            captureID: "cap-limit", screenshot: Data(count: 1), document: Data(count: 2_000_001))
+            sessionID: "cap-limit", screenshot: Data(count: 1), document: Data(count: 2_000_001))
 
         XCTAssertEqual(failure(of: screenshotOver), .tooLarge)
         XCTAssertEqual(failure(of: documentOver), .tooLarge)
@@ -63,7 +63,6 @@ final class CaptureEncoderTests: XCTestCase {
 /// A one-node capture of a 4 × 4 white image on the screen event `screen`.
 enum CaptureFixture {
     static func make(
-        captureID: String,
         screen: Event = Event(type: .screen("Admitted")),
         tree: ElementNode? = nil
     ) -> (document: CaptureDocument, image: UIImage) {
@@ -75,7 +74,6 @@ enum CaptureFixture {
         let root = tree ?? ElementNode(nodeID: "root", nativeType: "UIWindow", displayName: nil,
                                        bounds: bounds, visibleBounds: nil, selector: nil, children: [], view: nil)
         let document = CaptureDocument.make(
-            captureID: captureID,
             screenshot: UserpilotScreenshot(image: image, size: bounds.size, insets: .zero),
             elementTree: root,
             screen: ScreenPayload(event: screen)

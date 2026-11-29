@@ -98,8 +98,8 @@ class BuilderCaptureCoordinatorTestCase: XCTestCase {
         return coordinator
     }
 
-    func makeLink(_ captureID: String = UUID().uuidString, token: String = "token-a") -> CaptureLink {
-        guard let link = CaptureLink.from(captureID: captureID, platform: "ios", token: token) else {
+    func makeLink(_ sessionID: String = UUID().uuidString, token: String = "token-a") -> CaptureLink {
+        guard let link = CaptureLink.from(sessionID: sessionID, platform: "ios", token: token) else {
             fatalError("Invalid fixture link")
         }
         return link
@@ -169,6 +169,7 @@ final class CaptureEncoderStub: CaptureEncoding {
     private(set) var documents: [CaptureDocument] = []
 
     func prepareUpload(
+        sessionID: String,
         document: CaptureDocument,
         screenshot: UIImage,
         completion: @escaping (Result<CaptureUpload, CaptureEncodingError>) -> Void
@@ -178,9 +179,17 @@ final class CaptureEncoderStub: CaptureEncoding {
             completion(.failure(failure))
         } else {
             completion(.success(CaptureUpload(
-                captureID: document.captureID, screenshot: Data([0x89]), document: Data("{}".utf8))))
+                sessionID: sessionID, screenshot: Data([0x89]), document: Data("{}".utf8))))
         }
     }
+}
+
+/// The backend's 422 `details` sentences that close a capture session.
+enum CaptureSessionSentence {
+    static let limit = "This QR code has reached its limit of 50 screenshots. " +
+        "Create a new QR code in the builder."
+    static let otherOS = "This QR code was created for Android. Scan it with an Android device, " +
+        "or create an iOS QR code in the builder."
 }
 
 /// Shows nothing: holds each confirmation's completion and each alert's action for the test to answer.

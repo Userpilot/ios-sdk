@@ -58,7 +58,7 @@ final class ScreenSnapshotterTests: XCTestCase {
         XCTAssertEqual(screenshot.image.cgImage?.height, 50)
         let tree = ElementNode(nodeID: "root", nativeType: "Flutter", displayName: nil, bounds: .zero,
                                visibleBounds: nil, selector: nil, children: [], view: nil)
-        let document = CaptureDocument.make(captureID: "snapshot", screenshot: screenshot, elementTree: tree,
+        let document = CaptureDocument.make(screenshot: screenshot, elementTree: tree,
                                            screen: ScreenPayload(event: Event(type: .screen("test"))))
         XCTAssertEqual(document.viewport.height, 50)
         XCTAssertEqual(document.viewport.safeAreaInsets.top, 10)

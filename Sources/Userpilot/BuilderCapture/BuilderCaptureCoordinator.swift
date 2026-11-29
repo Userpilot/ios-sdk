@@ -16,15 +16,16 @@ import UIKit
 internal protocol BuilderCaptureCoordinating: AnyObject {
     /// Whether this instance owns the process's capture session. Read on main.
     var isActive: Bool { get }
-    /// Starts capture mode for a validated link. The same `capture_id` refreshes the token; a different
-    /// one replaces the session. A spent `capture_id` shows "QR code already used" instead.
+    /// Starts capture mode for a validated link. The same `session_id` refreshes the token; a different
+    /// one replaces the session. A session the backend closed shows "QR code ended" instead.
     func start(link: CaptureLink)
     /// A capture link with a missing or invalid value: cancels this instance's capture mode and shows
     /// "Invalid QR code".
     func rejectInvalidLink()
     /// A capture link created for Android: cancels this instance's capture mode and shows "QR code for Android".
     func rejectOtherPlatformLink()
-    /// Ends capture mode and spends its `capture_id`: Close, logout and instance teardown.
+    /// Ends capture mode: Close, logout and instance teardown. The QR code can start it again until its
+    /// session expires.
     func stop()
     /// Takes one capture; it needs an identified user on a tracked screen.
     func capture()
@@ -34,7 +35,7 @@ internal protocol BuilderCaptureCoordinating: AnyObject {
 /// Capture mode starts only from a QR link and is process-wide (`BuilderCaptureMode`): starting it
 /// silently closes the current experience of every instance, and every publisher admits none while it is on.
 /// A capture keeps its admitted host through experience dismissal, snapshotting and confirmation;
-/// Save encodes it in memory and uploads it in one retry run.
+/// Save encodes it in memory and uploads it in one retry run; capture mode stays on for the next screen.
 internal final class BuilderCaptureCoordinator: BuilderCaptureCoordinating {
 
     /// Reserves the capture slot before any asynchronous experience dismissal.
@@ -131,9 +132,9 @@ internal final class BuilderCaptureCoordinator: BuilderCaptureCoordinating {
     private func rejectLink(showing alert: CaptureUploadAlert) {
         performOnMain { [weak self] in
             guard let self else { return }
-            // Cancels only this instance's session, without spending its capture id.
+            // Cancels only this instance's session.
             if self.session != nil {
-                self.endSession(spendingCaptureID: false)
+                self.endSession(markingEnded: false)
                 self.logger.info("📸 Capture mode ended")
             }
             self.showAlert(alert)
@@ -143,7 +144,7 @@ internal final class BuilderCaptureCoordinator: BuilderCaptureCoordinating {
     func stop() {
         performOnMain { [weak self] in
             guard let self, self.session != nil else { return }
-            self.endSession(spendingCaptureID: true)
+            self.endSession(markingEnded: false)
             self.logger.info("📸 Capture mode ended")
         }
     }
@@ -157,23 +158,23 @@ internal final class BuilderCaptureCoordinator: BuilderCaptureCoordinating {
 
 private extension BuilderCaptureCoordinator {
 
-    /// One QR code is one capture; one capture session runs in the process.
+    /// One capture session runs in the process; a session the backend closed cannot start again.
     func startOnMain(_ link: CaptureLink) {
-        guard !BuilderCaptureMode.endedCaptureIDs.contains(link.captureID) else {
-            logger.info("📸 Capture link refused: QR code already used")
-            showAlert(.linkAlreadyUsed)
+        guard !BuilderCaptureMode.endedSessionIDs.contains(link.sessionID) else {
+            logger.info("📸 Capture link refused: QR code session ended")
+            showAlert(.linkSessionEnded)
             return
         }
-        if let session, session.captureID == link.captureID {
+        if let session, session.sessionID == link.sessionID {
             // The credential stays in memory for this session and is sent only as the upload's bearer header.
             session.refresh(with: link)
             logger.info("📸 Capture session refreshed")
             return
         }
-        // One session per process: another instance's session is stopped like Close, which spends its id.
-        // This instance's older QR code is replaced without spending it.
+        // One session per process: another instance's session is stopped like Close, and this instance's
+        // older QR code is replaced.
         if let owner = BuilderCaptureMode.owner, owner !== self { owner.stop() }
-        endSession(spendingCaptureID: false)
+        endSession(markingEnded: false)
         guard let host = targeting.admitHost(), let window = host.window else {
             logger.error("📸 Capture failed: no host window")
             return
@@ -187,11 +188,11 @@ private extension BuilderCaptureCoordinator {
     }
 
     /// Ends this instance's session: cancels the upload run, removes the capture window with its dialogs
-    /// and turns capture mode off. Close, logout, Saved and 401 also spend the capture id.
-    func endSession(spendingCaptureID: Bool) {
+    /// and turns capture mode off. `markingEnded` records a session the backend closed, so its QR code is refused.
+    func endSession(markingEnded: Bool) {
         guard let session else { return }
         cancelUpload()
-        if spendingCaptureID { BuilderCaptureMode.markEnded(session.captureID) }
+        if markingEnded { BuilderCaptureMode.markEnded(session.sessionID) }
         self.session = nil
         pending = nil
         BuilderCaptureMode.end(self)
@@ -231,7 +232,8 @@ private extension BuilderCaptureCoordinator {
         )
     }
 
-    /// Alerts with nothing left to act on: invalid link, used QR code, "Can't capture yet", Saved and 401.
+    /// Alerts with nothing left to act on: invalid link, ended QR code, "Can't capture yet" and the session
+    /// failures.
     /// Their OK changes nothing.
     func showAlert(_ alert: CaptureUploadAlert) {
         let presenter = captureWindow?.rootViewController ?? topControllerGetting.topViewController()
@@ -244,10 +246,10 @@ private extension BuilderCaptureCoordinator {
 extension BuilderCaptureCoordinator: LifecycleDelegate {
 
     /// Closing the scene that holds the capture controls ends capture mode, so experiences show again.
-    /// The QR code is not spent, so the operator can scan it again in another window.
+    /// The operator can scan the QR code again in another window.
     func onSceneDisconnected(_ scene: UIScene) {
         guard session != nil, scene === captureWindow?.windowScene else { return }
-        endSession(spendingCaptureID: false)
+        endSession(markingEnded: false)
         logger.info("📸 Capture mode ended: its window closed")
     }
 }
@@ -318,7 +320,7 @@ private extension BuilderCaptureCoordinator {
                 return
             }
             let document = CaptureDocument.make(
-                captureID: capture.session.captureID, screenshot: screenshot, elementTree: tree, screen: capture.screen
+                screenshot: screenshot, elementTree: tree, screen: capture.screen
             )
             self.presentConfirmation(capture, document: document, screenshot: screenshot.image, tree: tree)
         }
@@ -379,7 +381,9 @@ private extension BuilderCaptureCoordinator {
         upload = pendingUpload
         dialogs.showProgress(from: captureWindow?.rootViewController)
         // The encoder owns its inputs until encoding finishes.
-        encoder.prepareUpload(document: document, screenshot: screenshot) { [weak self] result in
+        encoder.prepareUpload(
+            sessionID: session.sessionID, document: document, screenshot: screenshot
+        ) { [weak self] result in
             performOnMain { [weak self] in
                 guard let self, self.upload === pendingUpload else { return }
                 switch result {
@@ -436,7 +440,8 @@ private extension BuilderCaptureCoordinator {
         }
     }
 
-    /// Saved ends the run at once; a failure waits for the next attempt or ends the run with its alert.
+    /// Saved ends the run at once and keeps capture mode on; a failure waits for the next attempt or ends
+    /// the run with its alert.
     func didFinishAttempt(_ pendingUpload: PendingUpload, result: Result<Void, CaptureUploadError>) {
         switch result {
         case .success:
@@ -470,13 +475,13 @@ private extension BuilderCaptureCoordinator {
         scheduleRetry(delay, work)
     }
 
-    /// Saved and the token failures end capture mode at once; their alert then only informs.
+    /// The session failures end capture mode at once; their alert then only informs.
     func finishRun(_ pendingUpload: PendingUpload, with alert: CaptureUploadAlert) {
         guard alert.endsSession else {
             showUploadAlert(alert, for: pendingUpload)
             return
         }
-        endSession(spendingCaptureID: true)
+        endSession(markingEnded: true)
         logger.info("📸 Capture mode ended")
         showAlert(alert)
     }
@@ -504,7 +509,7 @@ private extension BuilderCaptureCoordinator {
             releaseBytes(of: pendingUpload)
             buttonController?.setButtonHidden(false)
         case .endSession:
-            endSession(spendingCaptureID: true)
+            endSession(markingEnded: true)
             logger.info("📸 Capture mode ended")
         }
     }

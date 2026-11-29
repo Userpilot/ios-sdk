@@ -36,7 +36,7 @@ internal enum BuilderCaptureStrings {
 
     // MARK: Alerts
     static let savedTitle = "Saved"
-    static let savedMessage = "Continue in the web app."
+    static let savedMessage = "Capture the next screen, or tap Close and continue in the web app."
     static let invalidQRTitle = "Invalid QR code"
     static let invalidQRMessage = "This QR code isn't valid. Scan a new one."
     static let sessionEndedTitle = "Session ended"
@@ -46,8 +46,8 @@ internal enum BuilderCaptureStrings {
         This QR code was created for Android. Scan it with an Android device, \
         or create an iOS QR code in the builder.
         """
-    static let usedQRTitle = "QR code already used"
-    static let usedQRMessage = "This QR code was already used. Scan a new one."
+    static let endedQRTitle = "QR code ended"
+    static let endedQRMessage = "This QR code's capture session has ended. Create a new QR code in the builder."
     static let notReadyTitle = "Can't capture yet"
     static let notReadyMessage = "Sign in to the app and open a screen Userpilot tracks, then tap Capture again."
     static let captureFailedTitle = "Capture failed"

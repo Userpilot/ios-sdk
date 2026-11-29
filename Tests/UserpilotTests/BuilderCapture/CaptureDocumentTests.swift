@@ -13,11 +13,11 @@ import XCTest
 
 final class CaptureDocumentTests: XCTestCase {
 
-    func testDocumentCarriesTheLinkCaptureIDAndTheScreenshotFileName() throws {
-        let json = try encode(CaptureFixture.make(captureID: "cap-from-link").document)
+    func testDocumentCarriesNoCaptureIDAndTheScreenshotFileName() throws {
+        let json = try encode(CaptureFixture.make().document)
 
         XCTAssertEqual(json["schema_version"] as? Int, 1)
-        XCTAssertEqual(json["capture_id"] as? String, "cap-from-link")
+        XCTAssertNil(json["capture_id"], "Appex returns a capture_id for each screenshot")
         let screenshot = try XCTUnwrap(json["screenshot"] as? [String: Any])
         XCTAssertEqual(screenshot["file_name"] as? String, "screenshot.png")
         XCTAssertEqual(screenshot["format"] as? String, "png")
@@ -25,7 +25,7 @@ final class CaptureDocumentTests: XCTestCase {
     }
 
     func testDisplayNameIsTheTypedNameTrimmedAndCappedAtCodePoints() throws {
-        let document = CaptureFixture.make(captureID: "cap-name").document
+        let document = CaptureFixture.make().document
         XCTAssertEqual(try encode(document.named("  Checkout  "))["display_name"] as? String, "Checkout")
 
         // 254 + 2 code points: the skin-tone modifier is the 256th, so it is cut though the emoji is one Character.
@@ -36,7 +36,7 @@ final class CaptureDocumentTests: XCTestCase {
     }
 
     func testBlankTypedNameKeepsTheSuggestedName() {
-        let document = CaptureFixture.make(captureID: "cap-blank", screen: Event(type: .screen("Checkout"))).document
+        let document = CaptureFixture.make(screen: Event(type: .screen("Checkout"))).document
 
         XCTAssertEqual(document.displayName, "Checkout", "The screen title is the suggestion")
         XCTAssertEqual(document.named("   ").displayName, "Checkout")
@@ -44,7 +44,7 @@ final class CaptureDocumentTests: XCTestCase {
 
     func testScreenIsTheScreenEventObjectPlusItsName() throws {
         let event = Event(type: .screen("Checkout"), properties: ["source": "manual", "step": 2])
-        let json = try encode(CaptureFixture.make(captureID: "cap-screen", screen: event).document)
+        let json = try encode(CaptureFixture.make(screen: event).document)
 
         let screen = try XCTUnwrap(json["screen"] as? [String: Any])
         XCTAssertEqual(Set(screen.keys), ["name", "title", "metadata"])
@@ -55,7 +55,7 @@ final class CaptureDocumentTests: XCTestCase {
 
     func testScreenNameIsCutAtTheLimitWhileTheTitleIsUnchanged() throws {
         let title = String(repeating: "t", count: 300)
-        let json = try encode(CaptureFixture.make(captureID: "cap-long", screen: Event(type: .screen(title))).document)
+        let json = try encode(CaptureFixture.make(screen: Event(type: .screen(title))).document)
 
         let screen = try XCTUnwrap(json["screen"] as? [String: Any])
         XCTAssertEqual(screen["title"] as? String, title)
@@ -63,7 +63,7 @@ final class CaptureDocumentTests: XCTestCase {
     }
 
     func testScreenNameKeepsTheTitleUntrimmedWhileTheSuggestedDisplayNameIsTrimmed() {
-        let padded = CaptureFixture.make(captureID: "cap-padded", screen: Event(type: .screen("  Checkout  "))).document
+        let padded = CaptureFixture.make(screen: Event(type: .screen("  Checkout  "))).document
 
         XCTAssertEqual(padded.screen.name, "  Checkout  ")
         XCTAssertEqual(padded.displayName, "Checkout")
@@ -80,7 +80,7 @@ final class CaptureDocumentTests: XCTestCase {
         let root = ElementNode(nodeID: "root", nativeType: "UIWindow", displayName: nil, bounds: .zero,
                                visibleBounds: .zero, selector: nil, children: [offScreen, visible], view: nil)
 
-        let json = try encode(CaptureFixture.make(captureID: "cap-tree", tree: root).document)
+        let json = try encode(CaptureFixture.make(tree: root).document)
 
         let children = try XCTUnwrap((json["element_tree"] as? [String: Any])?["children"] as? [[String: Any]])
         XCTAssertEqual(children.count, 2)
@@ -89,8 +89,8 @@ final class CaptureDocumentTests: XCTestCase {
     }
 
     func testNoTokenOrURLAnywhereInTheDocument() throws {
-        let link = try XCTUnwrap(CaptureLink.from(captureID: "cap-secret", platform: "ios", token: "secret-token"))
-        let document = CaptureFixture.make(captureID: link.captureID).document
+        let link = try XCTUnwrap(CaptureLink.from(sessionID: "cap-secret", platform: "ios", token: "secret-token"))
+        let document = CaptureFixture.make().document
         let text = try XCTUnwrap(String(data: JSONEncoder().encode(document), encoding: .utf8))
 
         XCTAssertFalse(text.contains("secret-token"))

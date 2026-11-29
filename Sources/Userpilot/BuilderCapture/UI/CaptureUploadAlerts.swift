@@ -35,7 +35,7 @@ internal struct CaptureUploadAlert: Equatable {
     let message: String
     let buttons: [Button]
 
-    /// True for the results that end capture mode: Saved and the token failures.
+    /// True for the results that end capture mode: the token failures and a 422 that closes the session.
     var endsSession: Bool { buttons.contains { $0.action == .endSession } }
 }
 
@@ -45,12 +45,12 @@ internal extension CaptureUploadAlert {
 
     private typealias Strings = BuilderCaptureStrings
 
-    /// Saved (any 2xx), which ends capture mode: one QR code is one capture.
+    /// Saved (any 2xx). Capture mode stays on: OK shows the Capture button again for the next screen.
     static var saved: CaptureUploadAlert {
         CaptureUploadAlert(
             title: Strings.savedTitle,
             message: Strings.savedMessage,
-            buttons: [Button(title: Strings.okay, action: .endSession)]
+            buttons: [Button(title: Strings.okay, action: .discard)]
         )
     }
 
@@ -67,6 +67,9 @@ internal extension CaptureUploadAlert {
                 message: Strings.sessionEndedMessage,
                 buttons: [Button(title: Strings.okay, action: .endSession)]
             )
+        case let .sessionClosed(reason):
+            return CaptureUploadAlert(title: Strings.sessionEndedTitle, message: reason,
+                                      buttons: [Button(title: Strings.okay, action: .endSession)])
         case .tooLarge:
             return captureFailed(message: Strings.tooLargeMessage)
         case let .rejected(statusCode, reason):
@@ -95,11 +98,11 @@ internal extension CaptureUploadAlert {
                            buttons: [Button(title: Strings.okay, action: .discard)])
     }
 
-    /// A capture link whose session already ended in this process.
-    static var linkAlreadyUsed: CaptureUploadAlert {
+    /// A capture link whose session the backend closed earlier in this process.
+    static var linkSessionEnded: CaptureUploadAlert {
         CaptureUploadAlert(
-            title: Strings.usedQRTitle,
-            message: Strings.usedQRMessage,
+            title: Strings.endedQRTitle,
+            message: Strings.endedQRMessage,
             buttons: [Button(title: Strings.okay, action: .discard)]
         )
     }

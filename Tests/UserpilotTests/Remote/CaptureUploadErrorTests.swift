@@ -29,6 +29,14 @@ final class CaptureUploadErrorTests: XCTestCase {
         XCTAssertEqual(map(503), .transient(statusCode: 503))
     }
 
+    func testOnlyTheLimitAndOtherOSSentencesCloseTheSession() {
+        XCTAssertEqual(map(422, CaptureSessionSentence.limit), .sessionClosed(reason: CaptureSessionSentence.limit))
+        XCTAssertEqual(map(422, CaptureSessionSentence.otherOS), .sessionClosed(reason: CaptureSessionSentence.otherOS))
+        XCTAssertEqual(map(422, "session_id is required"),
+                       .rejected(statusCode: 422, reason: "session_id is required"))
+        XCTAssertEqual(map(422, "  "), .rejected(statusCode: 422))
+    }
+
     func testUnknown401DetailsIsSessionExpired() {
         XCTAssertEqual(map(401, "something_new"), .sessionExpired)
     }

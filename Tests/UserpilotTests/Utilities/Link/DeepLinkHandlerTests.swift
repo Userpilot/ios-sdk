@@ -128,39 +128,39 @@ final class DeepLinkHandlerTests: XCTestCase {
     // MARK: - Capture Link Tests
 
     func testAction_captureLink_decodesItsValues() throws {
-        let url = URL(string: "userpilot-nx-12345://sdk/capture?capture_id=cap-1&platform=ios&token=secret-token")!
+        let url = URL(string: "userpilot-nx-12345://sdk/capture?session_id=cap-1&platform=ios&token=secret-token")!
 
         guard case let .capture(link)? = DeepLinkHandler.Action(url: url, token: "NX-12345") else {
             return XCTFail("Expected capture action")
         }
         let decoded = try XCTUnwrap(link)
-        XCTAssertEqual(decoded.captureID, "cap-1")
+        XCTAssertEqual(decoded.sessionID, "cap-1")
         XCTAssertEqual(decoded.token.bearerHeader(), "Bearer secret-token")
     }
 
     func testAction_captureLinkKeepsARawPlusSign() throws {
         // A capture token can contain `+`; reading it as a space would break the credential.
-        let url = URL(string: "userpilot-nx-12345://sdk/capture?capture_id=cap+1&platform=ios&token=tok+en%2B1")!
+        let url = URL(string: "userpilot-nx-12345://sdk/capture?session_id=cap+1&platform=ios&token=tok+en%2B1")!
 
         guard case let .capture(link)? = DeepLinkHandler.Action(url: url, token: "NX-12345") else {
             return XCTFail("Expected capture action")
         }
         let decoded = try XCTUnwrap(link)
-        XCTAssertEqual(decoded.captureID, "cap+1")
+        XCTAssertEqual(decoded.sessionID, "cap+1")
         XCTAssertEqual(decoded.token.bearerHeader(), "Bearer tok+en+1")
     }
 
     func testAction_captureLinkWithAMissingValue_routesAsInvalid() {
-        for query in ["platform=ios&token=secret-token", "capture_id=cap-1&platform=ios",
-                      "capture_id=&platform=ios&token=secret-token", "capture_id=cap-1&token=secret-token",
-                      "capture_id=cap-1&platform=web&token=secret-token"] {
+        for query in ["platform=ios&token=secret-token", "session_id=cap-1&platform=ios",
+                      "session_id=&platform=ios&token=secret-token", "session_id=cap-1&token=secret-token",
+                      "session_id=cap-1&platform=web&token=secret-token"] {
             let url = URL(string: "userpilot-nx-12345://sdk/capture?\(query)")!
             XCTAssertEqual(DeepLinkHandler.Action(url: url, token: "NX-12345"), .capture(link: nil), query)
         }
     }
 
     func testAction_captureLinkNeedsExactlyOneSegment() {
-        let url = URL(string: "userpilot-nx-12345://sdk/capture/extra?capture_id=cap-1&token=t")!
+        let url = URL(string: "userpilot-nx-12345://sdk/capture/extra?session_id=cap-1&token=t")!
         XCTAssertNil(DeepLinkHandler.Action(url: url, token: "NX-12345"))
     }
 
@@ -175,11 +175,11 @@ final class DeepLinkHandlerTests: XCTestCase {
         mockTopControllerGetting.hasActiveWindowScenes = true
         let coordinator = MockBuilderCaptureCoordinator()
         mockUserpilot.container.register(BuilderCaptureCoordinating.self, value: coordinator)
-        let url = URL(string: "userpilot-nx-12345://sdk/capture?capture_id=cap-1&platform=ios&token=secret-token")!
+        let url = URL(string: "userpilot-nx-12345://sdk/capture?session_id=cap-1&platform=ios&token=secret-token")!
 
         XCTAssertTrue(deepLinkHandler.didHandleURL(url))
 
-        XCTAssertEqual(coordinator.startedLinks.map(\.captureID), ["cap-1"])
+        XCTAssertEqual(coordinator.startedLinks.map(\.sessionID), ["cap-1"])
         XCTAssertEqual(coordinator.rejections, 0)
     }
 
@@ -190,7 +190,7 @@ final class DeepLinkHandlerTests: XCTestCase {
         mockUserpilot.config.logger = logger
         let coordinator = MockBuilderCaptureCoordinator()
         mockUserpilot.container.register(BuilderCaptureCoordinating.self, value: coordinator)
-        let url = URL(string: "userpilot-nx-12345://sdk/capture?capture_id=cap-1&platform=ios")!
+        let url = URL(string: "userpilot-nx-12345://sdk/capture?session_id=cap-1&platform=ios")!
 
         XCTAssertTrue(deepLinkHandler.didHandleURL(url))
 
@@ -207,7 +207,7 @@ final class DeepLinkHandlerTests: XCTestCase {
         mockUserpilot.config.logger = logger
         let coordinator = MockBuilderCaptureCoordinator()
         mockUserpilot.container.register(BuilderCaptureCoordinating.self, value: coordinator)
-        let url = URL(string: "userpilot-nx-12345://sdk/capture?capture_id=cap-1&platform=android&token=secret")!
+        let url = URL(string: "userpilot-nx-12345://sdk/capture?session_id=cap-1&platform=android&token=secret")!
 
         XCTAssertTrue(deepLinkHandler.didHandleURL(url))
 
