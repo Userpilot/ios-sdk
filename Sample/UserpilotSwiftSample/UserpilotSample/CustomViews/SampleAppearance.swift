@@ -150,3 +150,26 @@ extension UIViewController {
         ])
     }
 }
+
+extension UIView {
+
+    // Fills gaps in authored identifiers, including views created after the screen first loads.
+    func assignSampleTargetIdentifiers(prefix: String) {
+        let generatedPrefix = "sample.generated."
+        if accessibilityIdentifier == nil || accessibilityIdentifier?.hasPrefix(generatedPrefix) == true {
+            accessibilityIdentifier = generatedPrefix + prefix
+        }
+
+        for (index, child) in subviews.enumerated() {
+            // Child controllers assign their own screen namespace.
+            if let controller = child.next as? UIViewController, controller.view === child {
+                continue
+            }
+            // Reused cells receive their row namespace in willDisplay.
+            if child is UITableViewCell || child is UICollectionViewCell { continue }
+            let component = "\(type(of: child)).\(index)"
+            child.assignSampleTargetIdentifiers(prefix: prefix + "." + component)
+        }
+    }
+
+}

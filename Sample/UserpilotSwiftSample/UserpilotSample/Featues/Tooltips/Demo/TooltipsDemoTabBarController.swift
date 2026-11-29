@@ -9,6 +9,12 @@ import UIKit
 
 final class TooltipsDemoTabBarController: UITabBarController {
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
+    }
+
+
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Demo App"

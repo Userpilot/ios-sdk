@@ -26,9 +26,11 @@ struct ScreenOne: View {
                 } label: {
                     HStack {
                         Label("Continue to Screen Two", systemImage: "arrow.right.circle.fill")
+                            .userpilotTarget("sample.ScreenOne.label.1")
                             .font(.headline)
                         Spacer()
                         Image(systemName: "chevron.right")
+                            .userpilotTarget("sample.ScreenOne.image.1")
                             .font(.caption.weight(.bold))
                             .foregroundStyle(.white.opacity(0.85))
                     }
@@ -46,6 +48,7 @@ struct ScreenOne: View {
                     .clipShape(RoundedRectangle(cornerRadius: 14))
                     .shadow(color: .teal.opacity(0.35), radius: 10, y: 4)
                 }
+                    .userpilotTarget("sample.ScreenOne.navigationlink.1")
                 .buttonStyle(.plain)
 
                 formCard(
@@ -54,6 +57,7 @@ struct ScreenOne: View {
                     icon: "bolt.fill"
                 ) {
                     TextField("Event name", text: $eventName)
+                        .userpilotTarget("sample.ScreenOne.textfield.1")
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .padding(14)
@@ -61,6 +65,7 @@ struct ScreenOne: View {
                         .clipShape(RoundedRectangle(cornerRadius: 12))
 
                     Text("Properties (optional)")
+                        .userpilotTarget("sample.ScreenOne.text.1")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .padding(.top, 4)
@@ -70,6 +75,7 @@ struct ScreenOne: View {
 
                     Button(action: sendTrack) {
                         Label("Send event", systemImage: "paperplane.fill")
+                            .userpilotTarget("sample.ScreenOne.label.2")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
@@ -85,11 +91,13 @@ struct ScreenOne: View {
                             .foregroundStyle(.white)
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
+                        .userpilotTarget("sample.ScreenOne.button.1")
                     .disabled(eventName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .buttonStyle(.plain)
 
                     if didTrack {
                         Text("Track call dispatched.")
+                            .userpilotTarget("sample.ScreenOne.text.2")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -110,10 +118,12 @@ struct ScreenOne: View {
     private var heroCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Screen One")
+                .userpilotTarget("sample.ScreenOne.text.3")
                 .font(.title.weight(.bold))
                 .accessibilityAddTraits(.isHeader)
 
             Text("Manual screen \"Screen One\" is reported on appear via UserpilotManager. Auto-capture may suppress manual screen calls when enabled in config.")
+                .userpilotTarget("sample.ScreenOne.text.4")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -144,11 +154,14 @@ struct ScreenOne: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
                 Image(systemName: icon)
+                    .userpilotTarget("sample.ScreenOne.image.2.\(title)")
                     .foregroundStyle(.orange)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
+                        .userpilotTarget("sample.ScreenOne.text.5.\(title)")
                         .font(.headline)
                     Text(subtitle)
+                        .userpilotTarget("sample.ScreenOne.text.6.\(title)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -170,15 +183,18 @@ struct ScreenOne: View {
     private func trackPropertyRow(key: Binding<String>, value: Binding<String>, label: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label)
+                .userpilotTarget("sample.ScreenOne.text.7.\(label)")
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.tertiary)
 
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Key")
+                        .userpilotTarget("sample.ScreenOne.text.8.\(label)")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                     TextField("source", text: key)
+                        .userpilotTarget("sample.ScreenOne.textfield.2.\(label)")
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .padding(10)
@@ -189,9 +205,11 @@ struct ScreenOne: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Value")
+                        .userpilotTarget("sample.ScreenOne.text.9.\(label)")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                     TextField("settings", text: value)
+                        .userpilotTarget("sample.ScreenOne.textfield.3.\(label)")
                         .padding(10)
                         .background(Color(.tertiarySystemGroupedBackground))
                         .clipShape(RoundedRectangle(cornerRadius: 10))

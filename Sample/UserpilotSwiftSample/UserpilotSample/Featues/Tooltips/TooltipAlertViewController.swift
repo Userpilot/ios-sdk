@@ -71,6 +71,12 @@ enum TooltipAlertCase: Int, CaseIterable {
 /// One alert's screen: the unusable target and the fix.
 final class TooltipAlertViewController: UIViewController {
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
+    }
+
+
     /// The id every alert screen's tooltip points at.
     static let targetIdentifier = "alert-target"
 

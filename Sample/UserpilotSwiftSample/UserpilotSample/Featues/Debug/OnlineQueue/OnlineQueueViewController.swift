@@ -16,6 +16,12 @@ import UIKit
 
 final class OnlineQueueViewController: UIViewController {
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
+    }
+
+
     // MARK: - Constants
 
     private let screenTitle = "online queue"

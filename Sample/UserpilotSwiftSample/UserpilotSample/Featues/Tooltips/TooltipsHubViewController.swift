@@ -48,6 +48,13 @@ final class TooltipsHubViewController: BaseViewController {
 
 extension TooltipsHubViewController: UITableViewDataSource, UITableViewDelegate {
 
+    func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        cell.layoutIfNeeded()
+        let screen = "sample.\(String(describing: type(of: self)))"
+        cell.assignSampleTargetIdentifiers(prefix: "\(screen).row.\(indexPath.section).\(indexPath.row)")
+    }
+
+
     // Section 0 is the bench and demo; section 1 has one screen per target alert.
     func numberOfSections(in tableView: UITableView) -> Int {
         2

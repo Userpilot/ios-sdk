@@ -21,9 +21,11 @@ struct ScreenTwo: View {
                 } label: {
                     HStack {
                         Label("Present modal sheet", systemImage: "rectangle.portrait.on.rectangle.portrait.angled.fill")
+                            .userpilotTarget("sample.ScreenTwo.label.1")
                             .font(.headline)
                         Spacer()
                         Image(systemName: "chevron.right")
+                            .userpilotTarget("sample.ScreenTwo.image.1")
                             .font(.caption.weight(.bold))
                             .foregroundStyle(.white.opacity(0.85))
                     }
@@ -41,6 +43,7 @@ struct ScreenTwo: View {
                     .clipShape(RoundedRectangle(cornerRadius: 14))
                     .shadow(color: .purple.opacity(0.35), radius: 10, y: 4)
                 }
+                    .userpilotTarget("sample.ScreenTwo.button.1")
                 .buttonStyle(.plain)
             }
             .padding(.horizontal)
@@ -61,10 +64,12 @@ struct ScreenTwo: View {
     private var heroCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Screen Two")
+                .userpilotTarget("sample.ScreenTwo.text.1")
                 .font(.title.weight(.bold))
                 .accessibilityAddTraits(.isHeader)
 
             Text("End of the basic flow. Manual screen \"Screen Two\" is sent on appear. Open the sheet to see a stacked presentation.")
+                .userpilotTarget("sample.ScreenTwo.text.2")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -95,8 +100,10 @@ struct ModalSheetView: View {
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 10) {
                     Label("Modal sheet", systemImage: "rectangle.on.rectangle")
+                        .userpilotTarget("sample.ScreenTwo.label.2")
                         .font(.title2.weight(.semibold))
                     Text("Sheets are useful for testing how autocapture behaves over presented content.")
+                        .userpilotTarget("sample.ScreenTwo.text.3")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -115,6 +122,7 @@ struct ModalSheetView: View {
                     dismiss()
                 } label: {
                     Label("Dismiss", systemImage: "xmark.circle.fill")
+                        .userpilotTarget("sample.ScreenTwo.label.3")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
@@ -128,6 +136,7 @@ struct ModalSheetView: View {
                         .foregroundStyle(.white)
                         .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
+                    .userpilotTarget("sample.ScreenTwo.button.2")
                 .buttonStyle(.plain)
                 .padding(.horizontal)
                 .padding(.bottom, 24)
@@ -139,6 +148,7 @@ struct ModalSheetView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
+                        .userpilotTarget("sample.ScreenTwo.button.3")
                 }
             }
         }

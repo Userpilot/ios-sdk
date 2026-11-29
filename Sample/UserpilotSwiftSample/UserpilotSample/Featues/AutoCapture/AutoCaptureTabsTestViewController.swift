@@ -11,6 +11,12 @@ import UIKit
 
 final class AutoCaptureTabsTestViewController: UITabBarController {
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
+    }
+
+
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Tabs Test"
@@ -45,6 +51,12 @@ final class AutoCaptureTabsTestViewController: UITabBarController {
 }
 
 private final class AutoCaptureTabContentViewController: UIViewController {
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
+    }
+
 
     private let tabTitle: String
     private let message: String

@@ -75,6 +75,7 @@ struct NestedLazyStackAutocaptureView: View {
     private var stylePicker: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Opt-out style")
+                .userpilotTarget("sample.NestedLazyStackAutocaptureView.text.1")
                 .font(.subheadline.weight(.semibold))
 
             // Two short labels fit a segmented control cleanly (the old
@@ -82,6 +83,7 @@ struct NestedLazyStackAutocaptureView: View {
             Picker("Opt-out style", selection: $style) {
                 ForEach(OptOutStyle.allCases) { Text($0.rawValue).tag($0) }
             }
+                .userpilotTarget("sample.NestedLazyStackAutocaptureView.picker.1")
             .pickerStyle(.segmented)
         }
         .padding(16)
@@ -91,6 +93,7 @@ struct NestedLazyStackAutocaptureView: View {
     private var activeModifierCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(style.api)
+                .userpilotTarget("sample.NestedLazyStackAutocaptureView.text.2")
                 .font(.caption.monospaced())
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
@@ -98,6 +101,7 @@ struct NestedLazyStackAutocaptureView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 6))
 
             Text(style.explanation)
+                .userpilotTarget("sample.NestedLazyStackAutocaptureView.text.3")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -110,9 +114,11 @@ struct NestedLazyStackAutocaptureView: View {
     private var statusCard: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Last tapped")
+                .userpilotTarget("sample.NestedLazyStackAutocaptureView.text.4")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Text(lastTapped)
+                .userpilotTarget("sample.NestedLazyStackAutocaptureView.text.5")
                 .font(.headline)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -125,6 +131,7 @@ struct NestedLazyStackAutocaptureView: View {
     private func sectionCard(_ section: Int) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Section #\(section)")
+                .userpilotTarget("sample.NestedLazyStackAutocaptureView.text.6.\(section)")
                 .font(.headline)
 
             // Nested lazy container that mutates state on appear — the repro.
@@ -133,6 +140,7 @@ struct NestedLazyStackAutocaptureView: View {
                     Button("Confirm Section \(section) · Row \(row)") {
                         lastTapped = "Section \(section) · Row \(row)"
                     }
+                        .userpilotTarget("sample.NestedLazyStackAutocaptureView.button.1.\(row).\(section)")
                     .buttonStyle(.borderedProminent)
                     .frame(maxWidth: .infinity)
                 }

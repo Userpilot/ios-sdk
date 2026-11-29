@@ -10,6 +10,12 @@ import UIKit
 
 class BaseViewController: UIViewController {
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
+    }
+
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = SampleAppearance.screenBackground

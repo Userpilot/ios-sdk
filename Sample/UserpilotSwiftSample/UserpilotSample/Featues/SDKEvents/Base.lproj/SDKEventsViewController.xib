@@ -18,10 +18,12 @@
         </placeholder>
         <placeholder placeholderIdentifier="IBFirstResponder" id="-2" customClass="UIResponder"/>
         <view contentMode="scaleToFill" id="iN0-l3-epB">
+                    <accessibility key="accessibilityConfiguration" identifier="sample.SDKEventsViewController.view"/>
             <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
             <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
             <subviews>
                 <tableView clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" style="plain" separatorStyle="none" rowHeight="-1" estimatedRowHeight="-1" sectionHeaderHeight="-1" estimatedSectionHeaderHeight="-1" sectionFooterHeight="-1" estimatedSectionFooterHeight="-1" translatesAutoresizingMaskIntoConstraints="NO" id="WSc-Wm-Wwd">
+                    <accessibility key="accessibilityConfiguration" identifier="sample.SDKEventsViewController.tableView"/>
                     <rect key="frame" x="0.0" y="124" width="393" height="694"/>
                     <color key="backgroundColor" systemColor="systemGroupedBackgroundColor"/>
                     <connections>
@@ -30,6 +32,7 @@
                     </connections>
                 </tableView>
                 <label hidden="YES" opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="No events have been tracked yet" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="Aie-Ug-lZF">
+                    <accessibility key="accessibilityConfiguration" identifier="sample.SDKEventsViewController.emptyContentLabel"/>
                     <rect key="frame" x="91.000000000000014" y="417.66666666666669" width="211.33333333333337" height="17"/>
                     <fontDescription key="fontDescription" type="system" pointSize="14"/>
                     <color key="textColor" white="0.33333333333333331" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>

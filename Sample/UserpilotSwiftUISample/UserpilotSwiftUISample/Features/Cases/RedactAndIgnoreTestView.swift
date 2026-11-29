@@ -38,6 +38,7 @@ struct RedactAndIgnoreTestView: View {
         ScrollView {
             VStack(spacing: 30) {
                 Text("Redact & Ignore Test")
+                    .userpilotTarget("sample.RedactAndIgnoreTestView.text.1")
                     .font(.largeTitle)
                     .fontWeight(.bold)
                     .padding(.top)
@@ -46,15 +47,18 @@ struct RedactAndIgnoreTestView: View {
                 GroupBox("Example 1: Redact Sensitive Text") {
                     VStack(alignment: .leading, spacing: 15) {
                         Text("These values will be redacted (****) in analytics:")
+                            .userpilotTarget("sample.RedactAndIgnoreTestView.text.2")
                             .font(.caption)
                             .foregroundColor(.secondary)
                         
                         // Balance display with redaction
                         HStack {
                             Text("Balance:")
+                                .userpilotTarget("sample.RedactAndIgnoreTestView.text.3")
                                 .font(.headline)
                             Spacer()
                             Text(balance)
+                                .userpilotTarget("sample.RedactAndIgnoreTestView.text.4")
                                 .font(.headline)
                                 .foregroundStyle(.green)
                                 .userpilotRedactText(true)
@@ -66,9 +70,11 @@ struct RedactAndIgnoreTestView: View {
                         // Account number with redaction
                         HStack {
                             Text("Account:")
+                                .userpilotTarget("sample.RedactAndIgnoreTestView.text.5")
                                 .font(.headline)
                             Spacer()
                             Text(accountNumber)
+                                .userpilotTarget("sample.RedactAndIgnoreTestView.text.6")
                                 .font(.headline)
                                 .foregroundStyle(.blue)
                                 .userpilotRedactText(true)
@@ -79,10 +85,12 @@ struct RedactAndIgnoreTestView: View {
                         
                         // Password field
                         SecureField("Password", text: $password)
+                            .userpilotTarget("sample.RedactAndIgnoreTestView.securefield.1")
                             .textFieldStyle(.roundedBorder)
                             .userpilotRedactText(true)
                         
                         Text("☝️ All text above is redacted in captured events")
+                            .userpilotTarget("sample.RedactAndIgnoreTestView.text.7")
                             .font(.caption2)
                             .foregroundColor(.orange)
                     }
@@ -93,15 +101,18 @@ struct RedactAndIgnoreTestView: View {
                 GroupBox("Example 2: Redact Items in List") {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Transaction values will be redacted:")
+                            .userpilotTarget("sample.RedactAndIgnoreTestView.text.8")
                             .font(.caption)
                             .foregroundColor(.secondary)
                         
                         List(transactions, id: \.self) { transaction in
                             HStack {
                                 Image(systemName: "dollarsign.circle.fill")
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.image.1")
                                     .foregroundColor(.red)
                                 
                                 Text(transaction)
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.text.9")
                                     .font(.headline)
                                     .foregroundStyle(.red)
                                     .userpilotRedactText(true)
@@ -110,6 +121,7 @@ struct RedactAndIgnoreTestView: View {
                                 
                                 if selectedTransaction == transaction {
                                     Image(systemName: "checkmark")
+                                        .userpilotTarget("sample.RedactAndIgnoreTestView.image.2")
                                         .foregroundColor(.green)
                                 }
                             }
@@ -122,6 +134,7 @@ struct RedactAndIgnoreTestView: View {
                         .listStyle(.plain)
                         
                         Text("☝️ Transaction amounts are redacted but interactions are tracked")
+                            .userpilotTarget("sample.RedactAndIgnoreTestView.text.10")
                             .font(.caption2)
                             .foregroundColor(.orange)
                     }
@@ -132,6 +145,7 @@ struct RedactAndIgnoreTestView: View {
                 GroupBox("Example 3: Ignore Button Interactions") {
                     VStack(spacing: 15) {
                         Text("This button won't be tracked:")
+                            .userpilotTarget("sample.RedactAndIgnoreTestView.text.11")
                             .font(.caption)
                             .foregroundColor(.secondary)
                         
@@ -141,7 +155,9 @@ struct RedactAndIgnoreTestView: View {
                         }) {
                             HStack {
                                 Image(systemName: "ladybug.fill")
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.image.3")
                                 Text("Debug Button (Tapped \(tapCount) times)")
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.text.12")
                             }
                             .frame(maxWidth: .infinity)
                             .padding()
@@ -149,9 +165,11 @@ struct RedactAndIgnoreTestView: View {
                             .foregroundColor(.white)
                             .cornerRadius(12)
                         }
+                            .userpilotTarget("sample.RedactAndIgnoreTestView.button.1")
                         .userpilotIgnoreInteractions(true)
                         
                         Text("☝️ No interaction events captured for this button")
+                            .userpilotTarget("sample.RedactAndIgnoreTestView.text.13")
                             .font(.caption2)
                             .foregroundColor(.orange)
                     }
@@ -162,11 +180,13 @@ struct RedactAndIgnoreTestView: View {
                 GroupBox("Example 4: Ignore Admin Controls Section") {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("All interactions in this section are ignored:")
+                            .userpilotTarget("sample.RedactAndIgnoreTestView.text.14")
                             .font(.caption)
                             .foregroundColor(.secondary)
                         
                         VStack(spacing: 10) {
                             Toggle("Debug Mode", isOn: $debugMode)
+                                .userpilotTarget("sample.RedactAndIgnoreTestView.toggle.1")
                             
                             ForEach(adminActions, id: \.self) { action in
                                 Button(action: {
@@ -174,22 +194,27 @@ struct RedactAndIgnoreTestView: View {
                                 }) {
                                     HStack {
                                         Image(systemName: "exclamationmark.triangle.fill")
+                                            .userpilotTarget("sample.RedactAndIgnoreTestView.image.4.\(action)")
                                             .foregroundColor(.red)
                                         Text(action)
+                                            .userpilotTarget("sample.RedactAndIgnoreTestView.text.15.\(action)")
                                         Spacer()
                                         Image(systemName: "chevron.right")
+                                            .userpilotTarget("sample.RedactAndIgnoreTestView.image.5.\(action)")
                                             .foregroundColor(.gray)
                                     }
                                     .padding()
                                     .background(Color.red.opacity(0.1))
                                     .cornerRadius(8)
                                 }
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.button.2.\(action)")
                                 .buttonStyle(.plain)
                             }
                         }
                         .userpilotIgnoreInteractions(true)
                         
                         Text("☝️ No interactions tracked in admin section")
+                            .userpilotTarget("sample.RedactAndIgnoreTestView.text.16")
                             .font(.caption2)
                             .foregroundColor(.orange)
                     }
@@ -200,15 +225,18 @@ struct RedactAndIgnoreTestView: View {
                 GroupBox("Example 5: Combined Redaction + Ignore") {
                     VStack(alignment: .leading, spacing: 15) {
                         Text("This section has both redacted text AND ignored interactions:")
+                            .userpilotTarget("sample.RedactAndIgnoreTestView.text.17")
                             .font(.caption)
                             .foregroundColor(.secondary)
                         
                         VStack(spacing: 12) {
                             HStack {
                                 Text("Secret Code:")
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.text.18")
                                     .font(.headline)
                                 Spacer()
                                 Text("ABC-123-XYZ")
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.text.19")
                                     .font(.headline)
                                     .foregroundStyle(.purple)
                                     .userpilotRedactText(true)
@@ -221,16 +249,19 @@ struct RedactAndIgnoreTestView: View {
                                 print("Secret action")
                             }) {
                                 Text("Execute Secret Action")
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.text.20")
                                     .frame(maxWidth: .infinity)
                                     .padding()
                                     .background(Color.orange)
                                     .foregroundColor(.white)
                                     .cornerRadius(8)
                             }
+                                .userpilotTarget("sample.RedactAndIgnoreTestView.button.3")
                         }
                         .userpilotIgnoreInteractions(true)
                         
                         Text("☝️ Text is redacted AND interactions are not tracked")
+                            .userpilotTarget("sample.RedactAndIgnoreTestView.text.21")
                             .font(.caption2)
                             .foregroundColor(.orange)
                     }
@@ -243,19 +274,23 @@ struct RedactAndIgnoreTestView: View {
                         // Normal tracking
                         VStack {
                             Text("Normal")
+                                .userpilotTarget("sample.RedactAndIgnoreTestView.text.22")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                             
                             VStack(spacing: 8) {
                                 Image(systemName: "eye")
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.image.6")
                                     .font(.title)
                                     .foregroundColor(.green)
                                 
                                 Text("$999.99")
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.text.23")
                                     .font(.headline)
                                     .foregroundColor(.green)
                                 
                                 Text("Tracked ✓")
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.text.24")
                                     .font(.caption2)
                             }
                             .padding()
@@ -266,20 +301,24 @@ struct RedactAndIgnoreTestView: View {
                         // Redacted tracking
                         VStack {
                             Text("Redacted")
+                                .userpilotTarget("sample.RedactAndIgnoreTestView.text.25")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                             
                             VStack(spacing: 8) {
                                 Image(systemName: "eye.slash")
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.image.7")
                                     .font(.title)
                                     .foregroundColor(.orange)
                                 
                                 Text("$999.99")
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.text.26")
                                     .font(.headline)
                                     .foregroundColor(.orange)
                                     .userpilotRedactText(true)
                                 
                                 Text("Shows ****")
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.text.27")
                                     .font(.caption2)
                             }
                             .padding()
@@ -290,21 +329,26 @@ struct RedactAndIgnoreTestView: View {
                         // Ignored interactions
                         VStack {
                             Text("Ignored")
+                                .userpilotTarget("sample.RedactAndIgnoreTestView.text.28")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                             
                             VStack(spacing: 8) {
                                 Image(systemName: "hand.raised.slash")
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.image.8")
                                     .font(.title)
                                     .foregroundColor(.red)
                                 
                                 Button(action: {}) {
                                     Text("Click Me")
+                                        .userpilotTarget("sample.RedactAndIgnoreTestView.text.29")
                                         .font(.caption)
                                 }
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.button.4")
                                 .userpilotIgnoreInteractions(true)
                                 
                                 Text("Not tracked")
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.text.30")
                                     .font(.caption2)
                             }
                             .padding()
@@ -319,6 +363,7 @@ struct RedactAndIgnoreTestView: View {
                 GroupBox("Example 7: List with Mixed Behavior") {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Some items redacted, some ignored:")
+                            .userpilotTarget("sample.RedactAndIgnoreTestView.text.31")
                             .font(.caption)
                             .foregroundColor(.secondary)
                         
@@ -326,30 +371,38 @@ struct RedactAndIgnoreTestView: View {
                             Section("Sensitive Data (Redacted)") {
                                 HStack {
                                     Text("SSN:")
+                                        .userpilotTarget("sample.RedactAndIgnoreTestView.text.32")
                                     Spacer()
                                     Text("***-**-1234")
+                                        .userpilotTarget("sample.RedactAndIgnoreTestView.text.33")
                                         .userpilotRedactText(true)
                                 }
                                 
                                 HStack {
                                     Text("Card:")
+                                        .userpilotTarget("sample.RedactAndIgnoreTestView.text.34")
                                     Spacer()
                                     Text("**** **** **** 5678")
+                                        .userpilotTarget("sample.RedactAndIgnoreTestView.text.35")
                                         .userpilotRedactText(true)
                                 }
                             }
                             
                             Section("Debug Tools (Ignored)") {
                                 Button("Clear Cache") {}
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.button.5")
                                     .userpilotIgnoreInteractions(true)
                                 
                                 Button("Export Data") {}
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.button.6")
                                     .userpilotIgnoreInteractions(true)
                             }
                             
                             Section("Normal Tracking") {
                                 Button("Send Feedback") {}
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.button.7")
                                 Button("Rate App") {}
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.button.8")
                             }
                         }
                         .frame(height: 400)

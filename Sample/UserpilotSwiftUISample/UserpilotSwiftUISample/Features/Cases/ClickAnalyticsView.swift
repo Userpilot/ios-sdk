@@ -38,9 +38,11 @@ struct ClickAnalyticsView: View {
                     GroupBox("Buttons") {
                         VStack(spacing: 12) {
                             Button("Confirm Order") { counter += 1 }
+                                .userpilotTarget("sample.ClickAnalyticsView.button.1")
                                 .buttonStyle(.borderedProminent)
 
                             Button("Add to Cart") { counter += 1 }
+                                .userpilotTarget("sample.ClickAnalyticsView.button.2")
                                 .buttonStyle(.bordered)
 
                             // Custom-styled button — the SDK reads the label text.
@@ -48,12 +50,14 @@ struct ClickAnalyticsView: View {
                                 counter += 1
                             } label: {
                                 Text("Custom Styled Button")
+                                    .userpilotTarget("sample.ClickAnalyticsView.text.1")
                                     .frame(maxWidth: .infinity)
                                     .padding()
                                     .background(Color.blue)
                                     .foregroundColor(.white)
                                     .cornerRadius(8)
                             }
+                                .userpilotTarget("sample.ClickAnalyticsView.button.3")
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -61,26 +65,34 @@ struct ClickAnalyticsView: View {
                     GroupBox("NavigationLink") {
                         NavigationLink("Open Detail Screen") {
                             Text("Detail Screen")
+                                .userpilotTarget("sample.ClickAnalyticsView.text.2")
                                 .navigationTitle("Detail")
                         }
+                            .userpilotTarget("sample.ClickAnalyticsView.navigationlink.1")
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
 
                     GroupBox("Toggle (UISwitch under the hood)") {
                         Toggle("Enable Notifications", isOn: $toggleOn)
+                            .userpilotTarget("sample.ClickAnalyticsView.toggle.1")
                     }
 
                     GroupBox("Menu") {
                         Menu("Choose Size: \(menuChoice)") {
                             Button("Small") { menuChoice = "Small" }
+                                .userpilotTarget("sample.ClickAnalyticsView.button.4")
                             Button("Medium") { menuChoice = "Medium" }
+                                .userpilotTarget("sample.ClickAnalyticsView.button.5")
                             Button("Large") { menuChoice = "Large" }
+                                .userpilotTarget("sample.ClickAnalyticsView.button.6")
                         }
+                            .userpilotTarget("sample.ClickAnalyticsView.menu.1")
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
 
                     GroupBox("Link") {
                         Link("Open userpilot.com", destination: URL(string: "https://userpilot.com")!)
+                            .userpilotTarget("sample.ClickAnalyticsView.link.1")
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
@@ -95,11 +107,14 @@ struct ClickAnalyticsView: View {
                     GroupBox("VStack + .onTapGesture") {
                         VStack(spacing: 8) {
                             Image(systemName: "star.fill")
+                                .userpilotTarget("sample.ClickAnalyticsView.image.1")
                                 .font(.system(size: 36))
                                 .foregroundColor(.yellow)
                             Text("Favorite")
+                                .userpilotTarget("sample.ClickAnalyticsView.text.3")
                                 .font(.headline)
                             Text("Tapped \(counter) times")
+                                .userpilotTarget("sample.ClickAnalyticsView.text.4")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                         }
@@ -119,6 +134,7 @@ struct ClickAnalyticsView: View {
                                     RoundedRectangle(cornerRadius: 14)
                                         .fill(selectedCard == tech ? Color.purple : Color.purple.opacity(0.25))
                                     Text(tech)
+                                        .userpilotTarget("sample.ClickAnalyticsView.text.5.\(tech)")
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundColor(selectedCard == tech ? .white : .primary)
                                 }
@@ -132,10 +148,10 @@ struct ClickAnalyticsView: View {
 
                     GroupBox("Reusable component") {
                         VStack(spacing: 12) {
-                            CustomActionCard(icon: "camera.fill", title: "Take Photo", color: .blue) {
+                            CustomActionCard(targetID: "sample.CustomActionCard.1", icon: "camera.fill", title: "Take Photo", color: .blue) {
                                 showAlert = true
                             }
-                            CustomActionCard(icon: "photo.fill", title: "Choose from Library", color: .green) {
+                            CustomActionCard(targetID: "sample.CustomActionCard.2", icon: "photo.fill", title: "Choose from Library", color: .green) {
                                 showAlert = true
                             }
                         }
@@ -154,6 +170,7 @@ struct ClickAnalyticsView: View {
                         subtitle: "userpilotRedactText · userpilotIgnoreInteractions"
                     )
                 }
+                    .userpilotTarget("sample.ClickAnalyticsView.navigationlink.2")
                 .buttonStyle(.plain)
             }
             .padding()
@@ -174,8 +191,10 @@ struct ClickAnalyticsView: View {
     private var intro: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Button & click capture", systemImage: "hand.tap.fill")
+                .userpilotTarget("sample.ClickAnalyticsView.label.1")
                 .font(.title3.weight(.semibold))
             Text("Native controls are captured automatically. Gesture-driven or custom views need .userpilotLabel(_:) so the event carries a meaningful title.")
+                .userpilotTarget("sample.ClickAnalyticsView.text.7")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
@@ -191,8 +210,10 @@ struct ClickAnalyticsView: View {
     private func sectionHeader(_ title: String, _ subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
+                .userpilotTarget("sample.ClickAnalyticsView.text.8.\(title)")
                 .font(.headline)
             Text(subtitle)
+                .userpilotTarget("sample.ClickAnalyticsView.text.9.\(title)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -204,17 +225,23 @@ struct ClickAnalyticsView: View {
     private func rowLink(icon: String, tint: Color, title: String, subtitle: String) -> some View {
         HStack(spacing: 14) {
             Image(systemName: icon)
+                .userpilotTarget("sample.ClickAnalyticsView.image.2.\(icon)")
                 .font(.title2)
                 .frame(width: 44, height: 44)
                 .background(tint.opacity(0.2))
                 .clipShape(RoundedRectangle(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.headline)
-                Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                Text(title)
+                    .userpilotTarget("sample.ClickAnalyticsView.text.10.\(icon)")
+                .font(.headline)
+                Text(subtitle)
+                    .userpilotTarget("sample.ClickAnalyticsView.text.11.\(icon)").font(.caption)
+                .foregroundStyle(.secondary)
                     .multilineTextAlignment(.leading)
             }
             Spacer(minLength: 8)
             Image(systemName: "chevron.right")
+                .userpilotTarget("sample.ClickAnalyticsView.image.3.\(icon)")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.tertiary)
         }
@@ -228,6 +255,7 @@ struct ClickAnalyticsView: View {
 
 /// Custom component with no inherent title — tagged via `.userpilotLabel(title)`.
 struct CustomActionCard: View {
+    let targetID: String
     let icon: String
     let title: String
     let color: Color
@@ -236,12 +264,15 @@ struct CustomActionCard: View {
     var body: some View {
         HStack {
             Image(systemName: icon)
+                .userpilotTarget(targetID + ".image.4")
                 .font(.title2)
                 .foregroundColor(color)
             Text(title)
+                .userpilotTarget(targetID + ".text.12")
                 .font(.headline)
             Spacer()
             Image(systemName: "arrow.right")
+                .userpilotTarget(targetID + ".image.5")
                 .foregroundColor(.gray)
         }
         .padding()

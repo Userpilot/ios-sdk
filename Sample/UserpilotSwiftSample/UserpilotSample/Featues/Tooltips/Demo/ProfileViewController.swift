@@ -85,6 +85,13 @@ final class ProfileViewController: BaseViewController {
 
 extension ProfileViewController: UITableViewDataSource, UITableViewDelegate {
 
+    func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        cell.layoutIfNeeded()
+        let screen = "sample.\(String(describing: type(of: self)))"
+        cell.assignSampleTargetIdentifiers(prefix: "\(screen).row.\(indexPath.section).\(indexPath.row)")
+    }
+
+
     func numberOfSections(in tableView: UITableView) -> Int {
         sections.count
     }
