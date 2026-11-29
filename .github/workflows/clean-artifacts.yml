@@ -1,11 +1,11 @@
-# 🧹 GitHub Actions workflow to remove old artifacts
+# 🧹 GitHub Actions workflow to remove build artifacts
 
-name: Remove old artifacts
+name: Remove artifacts
 
 on:
-  # 🕐 Schedule the workflow to run daily at 1:00 AM UTC
+  # 🗓️ Run at 01:00 UTC on the 1st of every month
   schedule:
-    - cron: '0 1 * * *'
+    - cron: '0 1 1 * *'
   # 🎛️ Allow manual cleanup runs from the GitHub UI
   workflow_dispatch:
 
@@ -14,15 +14,45 @@ permissions:
   contents: read
 
 jobs:
-  remove-old-artifacts:
+  remove-artifacts:
     runs-on: ubuntu-latest
-    timeout-minutes: 10  # ⏱️ Timeout after 10 minutes to avoid long hangs
+    timeout-minutes: 30  # ⏱️ One DELETE call per artifact, so allow for a backlog
 
     steps:
-        # Step 1: 🧼 Remove old artifacts from GitHub
-      - name: Remove old artifacts
-        uses: c-hive/gha-remove-artifacts@v1
-        with:
-          age: '1 month'       # 🗓️ Keep artifacts from the last month only
-          skip-recent: 2       # 🛡️ Preserve the two most recent artifacts
-          # skip-tags: true    # 🏷️ Uncomment to skip artifacts linked to tags
+        # Step 1: 🧼 Delete every artifact in the repository, however recent
+      - name: Delete every artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          deleted=0
+
+          # Deleting shifts pagination under our feet, so re-read the first page
+          # until the repository reports none left. The pass limit stops the loop
+          # if an artifact refuses to go, rather than spinning until the timeout.
+          for _pass in $(seq 1 100); do
+            ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq '.artifacts[].id')
+            if [ -z "$ids" ]; then
+              break
+            fi
+
+            removed=0
+            for id in $ids; do
+              if gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --silent; then
+                deleted=$((deleted + 1))
+                removed=$((removed + 1))
+              else
+                echo "::warning::could not delete artifact $id"
+              fi
+            done
+
+            # Every artifact left is one the API refused to remove; another pass
+            # would only repeat the same failures.
+            if [ "$removed" -eq 0 ]; then
+              echo "::warning::nothing could be deleted in this pass; stopping"
+              break
+            fi
+          done
+
+          echo "Deleted $deleted artifact(s)." | tee -a "$GITHUB_STEP_SUMMARY"
