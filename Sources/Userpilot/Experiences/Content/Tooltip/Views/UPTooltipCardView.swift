@@ -81,7 +81,12 @@ internal final class UPTooltipCardView: UIView {
     private lazy var closeButton: UPDismissButton = {
         let button = UPDismissButton()
         button.translatesAutoresizingMaskIntoConstraints = false
-        button.setGlyphInset(TooltipStyle.closeButtonGlyphInset)
+        button.contentEdgeInsets = UIEdgeInsets(
+            top: TooltipStyle.closeButtonGlyphInset,
+            left: TooltipStyle.closeButtonGlyphInset,
+            bottom: TooltipStyle.closeButtonGlyphInset,
+            right: TooltipStyle.closeButtonGlyphInset
+        )
         button.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
         return button
     }()
