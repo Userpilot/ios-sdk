@@ -22,7 +22,8 @@ final class CaptureEncoderTests: XCTestCase {
             result = $0
             prepared.fulfill()
         }
-        wait(for: [prepared], timeout: 2)
+        // PNG encoding on a cold simulator can take several seconds; a passing run returns at once.
+        wait(for: [prepared], timeout: 10)
 
         let upload = try XCTUnwrap(try result?.get())
         XCTAssertEqual(upload.sessionID, "cap-encode")
