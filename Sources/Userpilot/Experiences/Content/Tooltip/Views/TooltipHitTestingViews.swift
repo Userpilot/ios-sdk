@@ -59,3 +59,13 @@ internal final class TooltipMaskedView: UIView {
         return maskPath.contains(point) ? super.hitTest(point, with: event) : nil
     }
 }
+
+// MARK: - Target Passthrough
+
+/// A touch on the target of a step that advances on it belongs to the app, which runs the target's own action.
+extension TooltipWrapperView: OverlayTouchPassthrough {
+
+    func passesTouch(at point: CGPoint) -> Bool {
+        !isHidden && backdropView.passesTouch(at: convert(point, to: backdropView))
+    }
+}

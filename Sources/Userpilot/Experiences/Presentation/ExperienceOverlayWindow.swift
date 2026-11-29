@@ -100,6 +100,10 @@ internal final class ExperienceOverlayWindow: UIWindow, LifecycleDelegate {
         // A tooltip stays hidden while resolving its target. UIKit's modal container
         // must not intercept the scrolling that can bring that target into view.
         if rootViewController?.presentedViewController?.view.isHidden == true { return nil }
+        if let experienceView = rootViewController?.presentedViewController?.view as? OverlayTouchPassthrough,
+           experienceView.passesTouch(at: convert(point, to: experienceView)) {
+            return nil
+        }
         guard let result = super.hitTest(point, with: event) else { return nil }
 
         // The overlay's root view itself never claims touches — only its
@@ -282,6 +286,12 @@ private final class OverlayPassthroughHostViewController: UIViewController {
         // experience could accidentally hide / change the status bar.
         return false
     }
+}
+
+/// A presented experience's view that leaves some touches to the app window under the overlay.
+internal protocol OverlayTouchPassthrough: UIView {
+    /// Whether a touch at `point`, in this view's space, belongs to the app window.
+    func passesTouch(at point: CGPoint) -> Bool
 }
 
 /// `UIView` subclass whose own area never claims touches; only its subviews can.

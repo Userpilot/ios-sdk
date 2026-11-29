@@ -14,7 +14,8 @@ import UIKit
 
 // MARK: - UPTooltipBackdropView
 
-/// Draws a dim with an even-odd rounded keyhole around the tooltip target. A tap inside the keyhole runs
+/// Draws a dim with an even-odd rounded keyhole around the tooltip target. A touch inside the keyhole falls
+/// through to the app window, so the target runs its own action, and a tap there also runs
 /// `onTargetTapped`; a tap on the dim is consumed without acting on it.
 internal final class UPTooltipBackdropView: UIView {
 
@@ -27,10 +28,24 @@ internal final class UPTooltipBackdropView: UIView {
 
     // MARK: Properties
 
-    /// Runs the authored action for a tap inside the keyhole. Host-app taps are
-    /// not forwarded across windows, and a tap on the dim does nothing.
+    /// Runs the authored action for a tap inside the keyhole, after the target ran its own.
+    /// `nil` keeps the keyhole blocking, and a tap on the dim does nothing.
     var onTargetTapped: (() -> Void)? {
         didSet { refreshAccessibility() }
+    }
+
+    /// The app window under the tooltip, which a touch inside the keyhole falls through to. The
+    /// touch never reaches this view, so an observer there sees the tap instead.
+    weak var hostWindow: UIWindow? {
+        didSet {
+            guard oldValue !== hostWindow else { return }
+            oldValue?.removeGestureRecognizer(targetTapObserver)
+            hostWindow?.addGestureRecognizer(targetTapObserver)
+        }
+    }
+
+    private lazy var targetTapObserver = TargetTapObserver { [weak self] point in
+        self?.hostWindowTapped(at: point)
     }
 
     /// The target rect to cut out, in this view's coordinate space.
@@ -201,6 +216,25 @@ internal final class UPTooltipBackdropView: UIView {
         handleTap(at: recognizer.location(in: self))
     }
 
+    /// Whether a touch at `point`, in this view's space, belongs to the target in the app window.
+    func passesTouch(at point: CGPoint) -> Bool {
+        onTargetTapped != nil && hotspotPath?.contains(point) == true
+    }
+
+    /// The dismissed tooltip no longer watches the app.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil { hostWindow = nil }
+    }
+
+    /// A tap in the app window, at `point` in its coordinates, counts only inside the shown keyhole.
+    private func hostWindowTapped(at point: CGPoint) {
+        guard let hostWindow, let screen = window?.screen,
+              sequence(first: self as UIView, next: \.superview).allSatisfy({ !$0.isHidden }) else { return }
+        let screenPoint = hostWindow.convert(point, to: screen.coordinateSpace)
+        handleTap(at: convert(screenPoint, from: screen.coordinateSpace))
+    }
+
     /// A tap at `point`, in this view's space. Inside the lit area it counts as a tap on the target;
     /// anywhere else the dim consumes it and nothing happens. Tested against the drawn shape,
     /// so a large corner radius does not make the still-dimmed corners behave like the target.
@@ -244,9 +278,9 @@ internal final class UPTooltipBackdropView: UIView {
 
         if onTargetTapped != nil, let hole = hotspotRect {
             // Copy describes what activating it *does*, not what it points at.
-            // The tooltip does not forward the tap to the host app's element, so
-            // copy like "activates the element this tip points at" would promise
-            // something the code cannot deliver.
+            // Only a touch reaches the host app's element, so copy like
+            // "activates the element this tip points at" would promise
+            // something activation cannot deliver.
             let hotspot = hotspotElement
             hotspot.accessibilityFrameInContainerSpace = hole
             hotspot.onActivate = { [weak self] in self?.onTargetTapped?() }
