@@ -29,6 +29,12 @@ internal final class UPTooltipCardView: UIView {
     /// can follow it.
     var onPreferredContentSizeChanged: ((CGSize) -> Void)?
 
+    /// Widest the content may measure, set from the window by the wrapper. Measuring against it
+    /// rather than the current frame lets a wider step after a narrow one keep its natural width.
+    var maxContentWidth: CGFloat? {
+        didSet { if maxContentWidth != oldValue { setNeedsLayout() } }
+    }
+
     // MARK: Properties
 
     /// Last size reported, so an unchanged re-measure does not re-enter layout.
@@ -75,12 +81,7 @@ internal final class UPTooltipCardView: UIView {
     private lazy var closeButton: UPDismissButton = {
         let button = UPDismissButton()
         button.translatesAutoresizingMaskIntoConstraints = false
-        button.contentEdgeInsets = UIEdgeInsets(
-            top: TooltipStyle.closeButtonGlyphInset,
-            left: TooltipStyle.closeButtonGlyphInset,
-            bottom: TooltipStyle.closeButtonGlyphInset,
-            right: TooltipStyle.closeButtonGlyphInset
-        )
+        button.setGlyphInset(TooltipStyle.closeButtonGlyphInset)
         button.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
         return button
     }()

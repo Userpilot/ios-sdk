@@ -27,7 +27,8 @@ internal extension UPTooltipCardView {
         reportPreferredContentSizeIfNeeded()
     }
 
-    /// The size this content wants, given at most `width` to work with.
+    /// The size this content wants, given at most `maxContentWidth` to work with, or `width`
+    /// before the wrapper has set it.
     ///
     /// Measured in two passes, and the first one matters. Asking for a fitting
     /// size at `.required` horizontal priority always returns exactly the width
@@ -40,7 +41,7 @@ internal extension UPTooltipCardView {
     /// `ceil`'d because a fractional height leaves the last text line a
     /// sub-pixel short of its ascender and clips it at some scales.
     func measuredContentSize(fittingWidth width: CGFloat) -> CGSize {
-        let available = min(width, TooltipLayoutEngine.defaultMaxWidth)
+        let available = maxContentWidth ?? width
 
         let natural = systemLayoutSizeFitting(
             CGSize(width: available, height: UIView.layoutFittingCompressedSize.height),

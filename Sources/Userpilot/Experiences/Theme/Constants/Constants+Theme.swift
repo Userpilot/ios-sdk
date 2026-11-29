@@ -122,7 +122,7 @@ extension Constants {
         /// Gap between the target and the card.
         static let tooltipGap: CGFloat = 8
         /// Minimum distance from the card to the screen edges.
-        static let tooltipEdgeMargin: CGFloat = 16
+        static let tooltipEdgeMargin: CGFloat = 24
         static let tooltipPointerWidth: CGFloat = 16
         static let tooltipPointerHeight: CGFloat = 8
         /// How far the lit hole extends beyond the target.

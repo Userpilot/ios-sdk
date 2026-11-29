@@ -201,6 +201,9 @@ internal final class TooltipWrapperView: UIView {
         super.layoutSubviews()
 
         backdropView.frame = bounds
+        let border = contentWrapperView.layoutMargins
+        let maxWidth = TooltipLayoutEngine.maxCardWidth(containerBounds: bounds, layoutMargins: layoutMargins)
+        cardView.maxContentWidth = maxWidth - border.left - border.right
         positionContent(animated: false)
     }
 
