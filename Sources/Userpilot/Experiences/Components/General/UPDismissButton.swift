@@ -52,6 +52,17 @@ internal final class UPDismissButton: UIButton {
         setTitle("", for: .normal)
     }
 
+    /// Pads the glyph by `inset` on every side, enlarging the tap area without scaling the image.
+    func setGlyphInset(_ inset: CGFloat) {
+        if #available(iOS 15.0, *) {
+            configuration?.contentInsets = NSDirectionalEdgeInsets(
+                top: inset, leading: inset, bottom: inset, trailing: inset
+            )
+        } else {
+            contentEdgeInsets = UIEdgeInsets(top: inset, left: inset, bottom: inset, right: inset)
+        }
+    }
+
     // MARK: - Configuration Methods
 
     /**
