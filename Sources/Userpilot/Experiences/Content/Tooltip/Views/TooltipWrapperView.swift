@@ -140,9 +140,11 @@ internal final class TooltipWrapperView: UIView {
             return self.backdropView.convert(hotspot, to: self.contentWrapperView)
         }
 
-        // The card clips to the tooltip outline, so it must not also clip to its
-        // own bounds — the pointer lives outside them.
+        // The card clips to the tooltip outline, not to its own bounds — the pointer lives outside them.
         contentWrapperView.clipsToBounds = false
+        // The layout engine adds these margins as the border; UIKit's 8pt default would inflate every card.
+        contentWrapperView.layoutMargins = .zero
+        contentWrapperView.insetsLayoutMarginsFromSafeArea = false
         contentWrapperView.layer.mask = maskLayer
         contentWrapperView.layer.addSublayer(borderLayer)
 
