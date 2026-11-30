@@ -9,201 +9,135 @@
 import SwiftUI
 import UIKit
 
-/// The tooltip card's UIKit shell. It scrolls the SwiftUI body (`UPExperienceTooltip`), pins the close row above it
-/// and the dots or counter below it, lays the bar over the top edge, and reports the size the content wants. The
-/// tooltip wrapper draws the outline, background and shadow and positions the card.
-///
-/// Frame-based like the wrapper: the layout engine sets the card's size, so nothing here is constraint-driven.
+/// Bridges the position chosen by the tooltip layout engine to one hosted SwiftUI card.
 internal final class UPExperienceTooltipCard: UIView {
 
-    /// The step's button, with whatever action the payload carried — including `nil`.
     var onAction: ((ButtonAction?) -> Void)?
     var onClose: (() -> Void)?
-    /// Called whenever the content's measured size changes, so the card's frame can follow it.
     var onPreferredContentSizeChanged: ((CGSize) -> Void)?
-
-    /// Last size reported, so an unchanged re-measure does not re-enter layout.
     private(set) var reportedContentSize: CGSize?
 
-    /// The widest the card may be, the overlay less both edge margins, set by the wrapper. The content is measured
-    /// against it, never against the card's current width, so a wider step after a narrow one keeps its natural
-    /// width, as on Android.
+    /// Measure against the whole overlay so a wide step can grow after a narrow one.
     var maximumWidth: CGFloat = 0 {
         didSet {
             if abs(maximumWidth - oldValue) > 0.5 { setNeedsLayout() }
         }
     }
 
-    private let scrollView = UIScrollView()
-    private let bodyController = UIHostingController(rootView: AnyView(EmptyView()))
-    private let closeController = UIHostingController(rootView: AnyView(EmptyView()))
-    private let progressController = UIHostingController(rootView: AnyView(EmptyView()))
-    private let barController = UIHostingController(rootView: AnyView(EmptyView()))
-
+    private let controller = UIHostingController(rootView: AnyView(EmptyView()))
     private var content: TooltipContent?
+    private var page = UPExperienceTooltip.Page(id: 0, index: 0)
     private var style = UPExperienceStyle()
     private var closeColor: UIColor?
     private var showsClose = false
-    /// Set only while progress shows: enabled by the theme and more than one step in the Flow.
     private var progress: FlowStepsProgress?
     private var isRTL = false
     private var textScaling = false
-    /// The width the body was last built for; a new width re-wraps its text.
-    private var bodyWidth: CGFloat = 0
-    /// The last measurement, valid until the step or `maximumWidth` changes.
+    private var renderedWidth: CGFloat?
+    private var scrollsBody = false
     private var measured: (width: CGFloat, size: CGSize)?
 
     init() {
         super.init(frame: .zero)
-        scrollView.showsHorizontalScrollIndicator = false
-        scrollView.alwaysBounceVertical = false
-        // Embedded in a card, not pinned to a safe area.
-        scrollView.contentInsetAdjustmentBehavior = .never
-        addSubview(scrollView)
-        for controller in [bodyController, closeController, progressController, barController] {
-            controller.view.backgroundColor = .clear
-            // SDK content is never an app screen.
-            objc_setAssociatedObject(controller, &ScreenNameTracker.untrackedScreenKey, true, .OBJC_ASSOCIATION_RETAIN)
-            if #available(iOS 16.4, *) { controller.safeAreaRegions = [] }
-        }
-        scrollView.addSubview(bodyController.view)
-        addSubview(closeController.view)
-        addSubview(progressController.view)
-        addSubview(barController.view)
-        // VoiceOver reads the heading and body first, then the close and the progress.
-        accessibilityElements = [scrollView, closeController.view, progressController.view].compactMap { $0 }
+        controller.prepareAsSDKChild()
+        addSubview(controller.view)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    /// Adds the SwiftUI controllers to the presenting controller, so they get its trait and appearance updates, and
-    /// applies the app's `enableTextScaling` choice.
     func attach(to parent: UIViewController, textScaling: Bool) {
         self.textScaling = textScaling
-        for controller in [bodyController, closeController, progressController, barController]
-        where controller.parent == nil {
-            parent.addChild(controller)
-            controller.didMove(toParent: parent)
-        }
+        invalidateContent()
+        guard controller.parent == nil else { return }
+        parent.addChild(controller)
+        controller.didMove(toParent: parent)
     }
 
-    // MARK: Binding
-
-    /// Renders the step with its resolved theme and the step's place in the whole Flow.
     func setupView(step: Step, style tooltipStyle: TooltipStyle, isRTL: Bool, stepIndex: Int, stepCount: Int) {
         let theme = tooltipStyle.theme
         content = TooltipContent(step: step)
+        page = UPExperienceTooltip.Page(id: step.id, index: stepIndex)
         style = theme.flowStepExperienceStyle
         closeColor = theme.closeColor
         showsClose = theme.isDismissButtonEnabled
         let steps = FlowStepsProgress(stepsCount: stepCount, stepIndex: stepIndex)
-        // A one-step Flow has no sequence to show, even when the theme enables progress.
         progress = theme.isStepsProgressEnabled && steps.isShown ? steps : nil
         self.isRTL = isRTL
         semanticContentAttribute = isRTL ? .forceRightToLeft : .forceLeftToRight
-        backgroundColor = theme.backgroundColor
+        invalidateContent()
+    }
 
-        bodyWidth = 0
+    private func invalidateContent() {
         measured = nil
-        updateRows()
+        renderedWidth = nil
         setNeedsLayout()
     }
 
-    // MARK: Layout
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if textScaling,
+           previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
+            invalidateContent()
+        }
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        layoutContent()
-        reportPreferredContentSizeIfNeeded()
+        guard bounds.width > 0 else { return }
+        if maximumWidth > 0 {
+            let size = measuredContentSize(fittingWidth: maximumWidth)
+            if reportedContentSize != size {
+                reportedContentSize = size
+                onPreferredContentSizeChanged?(size)
+            }
+        }
+        // Reporting the measurement can synchronously resize the card.
+        controller.view.frame = bounds
+        let needsScroll = reportedContentSize.map { bounds.height < $0.height || bounds.width < $0.width } ?? true
+        if renderedWidth != bounds.width || scrollsBody != needsScroll {
+            renderedWidth = bounds.width
+            scrollsBody = needsScroll
+            controller.rootView = card(width: bounds.width, measuring: false)
+        }
     }
 
-    /// The size this content wants, given at most `width`: its natural width capped at the layout engine's maximum,
-    /// then the height at that width. `ceil`'d so the last line is never a sub-pixel short.
+    /// Measures the same SwiftUI card used on screen, at the width its content wants within the overlay.
     func measuredContentSize(fittingWidth width: CGFloat) -> CGSize {
         if let measured, abs(measured.width - width) < 0.5 { return measured.size }
         let available = min(width, TooltipLayoutEngine.defaultMaxWidth)
         let resolved = min(ceil(naturalContentWidth()) + TooltipStyle.contentInset * 2, available)
-        let size = CGSize(width: resolved, height: ceil(contentHeight(forWidth: resolved)))
+        let displayed = controller.rootView
+        controller.rootView = card(width: resolved, measuring: true)
+        let height = controller.sizeThatFits(in: CGSize(width: resolved, height: .greatestFiniteMagnitude)).height
+        controller.rootView = displayed
+        let size = CGSize(width: resolved, height: ceil(height))
         measured = (width, size)
         return size
     }
 
-    private func reportPreferredContentSizeIfNeeded() {
-        guard bounds.width > 0, maximumWidth > 0 else { return }
-        let size = measuredContentSize(fittingWidth: maximumWidth)
-        guard size != reportedContentSize else { return }
-        reportedContentSize = size
-        onPreferredContentSizeChanged?(size)
+    private func card(width: CGFloat, measuring: Bool) -> AnyView {
+        guard let content else { return AnyView(EmptyView()) }
+        let card = UPExperienceTooltip(
+            content: content, width: max(1, width - 2 * TooltipStyle.contentInset), page: page,
+            showsClose: showsClose, closeColor: closeColor, progress: progress,
+            measuring: measuring, scrolls: scrollsBody,
+            action: { [weak self] in self?.onAction?($0) }, close: { [weak self] in self?.onClose?() })
+        return AnyView(card
+            .environment(\.experienceStyle, style)
+            .environment(\.layoutDirection, isRTL ? .rightToLeft : .leftToRight)
+            .environment(\.sizeCategory, textSize)
+            .ignoringHostSafeArea())
     }
 
-    private func layoutContent() {
-        guard bounds.width > 0 else { return }
-        let width = bodyContentWidth(forCardWidth: bounds.width)
-        if abs(width - bodyWidth) > 0.5 {
-            bodyWidth = width
-            bodyController.rootView = bodyView(width: width)
-        }
-        let leading = TooltipStyle.contentInset
-        let top = bodyTop()
-        let bottom = bodyBottomSpace()
-        let bodyHeight = bodyController.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
-
-        closeController.view.isHidden = !showsClose
-        closeController.view.frame = CGRect(
-            x: leading, y: UPExperienceLayout.closeTopPadding,
-            width: width, height: UPExperienceLayout.touchTargetSize)
-
-        let showsRow = progress != nil && !style.isBarProgress
-        progressController.view.isHidden = !showsRow
-        let rowHeight = TooltipStyle.stepsProgressHeight
-        progressController.view.frame = CGRect(
-            x: leading, y: bounds.height - TooltipStyle.contentInset - rowHeight,
-            width: width, height: rowHeight)
-
-        barController.view.isHidden = !(progress != nil && style.isBarProgress)
-        barController.view.frame = CGRect(
-            x: 0, y: 0, width: bounds.width, height: UPExperienceLayout.progressBarHeight)
-
-        // The body takes what is left and scrolls when the engine gives the card less than it asked for.
-        scrollView.frame = CGRect(x: leading, y: top, width: width, height: max(0, bounds.height - top - bottom))
-        bodyController.view.frame = CGRect(x: 0, y: 0, width: width, height: ceil(bodyHeight))
-        scrollView.contentSize = bodyController.view.frame.size
-    }
-
-    // MARK: Geometry
-
-    private func bodyContentWidth(forCardWidth width: CGFloat) -> CGFloat {
-        max(1, width - TooltipStyle.contentInset * 2)
-    }
-
-    /// The close has its own row above the body, like the modal and slideout.
-    private func bodyTop() -> CGFloat {
-        guard showsClose else { return TooltipStyle.contentInset }
-        return UPExperienceLayout.closeTopPadding + UPExperienceLayout.touchTargetSize
-    }
-
-    /// The dots or counter sit under the body; the bar lies over the top edge and takes no row.
-    private func bodyBottomSpace() -> CGFloat {
-        let base = TooltipStyle.contentInset
-        guard progress != nil, !style.isBarProgress else { return base }
-        return base + TooltipStyle.stepsProgressHeight + UPExperienceLayout.tooltipSectionSpacing
-    }
-
-    private func contentHeight(forWidth cardWidth: CGFloat) -> CGFloat {
-        let width = bodyContentWidth(forCardWidth: cardWidth)
-        // Detached, the measuring controller would not get the card's text size; given it, the height follows the
-        // same size as the width and the drawn body.
-        let measuring = UIHostingController(
-            rootView: bodyView(width: width).environment(\.sizeCategory, systemSizeCategory))
-        let body = measuring.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
-        return bodyTop() + ceil(body) + bodyBottomSpace()
+    private var textSize: ContentSizeCategory {
+        ExperienceFonts.textSize(systemSizeCategory, scalingEnabled: textScaling)
     }
 
     /// The widest single line the content would draw, so short content hugs and long content wraps at the cap.
     private func naturalContentWidth() -> CGFloat {
         guard let content else { return 0 }
-        let category = ExperienceFonts.textSize(systemSizeCategory, scalingEnabled: textScaling)
+        let category = textSize
         let unbounded = CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
         var widths = ([content.title].compactMap { $0 } + content.body).map { line -> CGFloat in
             line.textRuns(style: style)
@@ -231,38 +165,4 @@ internal final class UPExperienceTooltipCard: UIView {
             $0.uiContentSizeCategory == traitCollection.preferredContentSizeCategory
         } ?? .large
     }
-
-    // MARK: SwiftUI content
-
-    private func updateRows() {
-        closeController.rootView = environment(UPExperienceClose(color: closeColor) { [weak self] in self?.onClose?() })
-        if let progress {
-            let view = UPExperienceProgress(count: progress.stepsCount, current: progress.index)
-            progressController.rootView = environment(view)
-            barController.rootView = environment(view)
-        } else {
-            progressController.rootView = AnyView(EmptyView())
-            barController.rootView = AnyView(EmptyView())
-        }
-    }
-
-    private func bodyView(width: CGFloat) -> AnyView {
-        guard let content else { return AnyView(EmptyView()) }
-        return environment(UPExperienceTooltip(content: content, width: width) { [weak self] action in
-            self?.onAction?(action)
-        })
-    }
-
-    /// The same environment the experience root gives every widget.
-    private func environment<Content: View>(_ view: Content) -> AnyView {
-        AnyView(view
-            .environment(\.experienceStyle, style)
-            .environment(\.layoutDirection, isRTL ? .rightToLeft : .leftToRight)
-            .experienceTextSize(scalingEnabled: textScaling))
-    }
-}
-
-private extension UPExperienceStyle {
-    /// Neither dots nor the counter: the bar over the card's top edge.
-    var isBarProgress: Bool { !dots && !counter }
 }

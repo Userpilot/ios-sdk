@@ -149,8 +149,8 @@ internal final class UPExperienceTooltipWrapper: UIView {
 
     /// Applies the merged theme's card styling.
     func applyStyle(theme: ExperienceTheme) {
+        // The clip follows the on-screen card during a glide. Its content already has the destination size.
         contentWrapperView.backgroundColor = theme.backgroundColor
-        cardView.backgroundColor = theme.backgroundColor
 
         // Cleared rather than hidden. A hidden view is skipped by hit testing,
         // which would silently kill the target hotspot — for a step with no close

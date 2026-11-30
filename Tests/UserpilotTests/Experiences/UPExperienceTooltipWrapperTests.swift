@@ -9,7 +9,7 @@
 import XCTest
 @testable import Userpilot
 
-/// The card's outline and placement, read from the wrapper's views and layers. No window: nothing is rendered.
+/// The card's outline and placement, including transitions sampled from the window's presentation layers.
 final class UPExperienceTooltipWrapperTests: XCTestCase {
 
     /// The target, near the top of a 400 x 800 overlay, so the card goes below it.
@@ -89,6 +89,36 @@ final class UPExperienceTooltipWrapperTests: XCTestCase {
         XCTAssertEqual(position.y, card.position.y, accuracy: 0.01)
         let holeFrom = try XCTUnwrap(glide(keyholeLayer(of: wrapper), "path")?.fromValue)
         XCTAssertTrue(isEqual(holeFrom, hole))
+    }
+
+    func testShrinkingCard_keepsItsFillAcrossTheMovingOutline() throws {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        let wrapper = makeWrapper(presentation: nil)
+        window.addSubview(wrapper)
+        window.isHidden = false
+        defer { window.isHidden = true }
+
+        var theme = ExperienceTheme()
+        theme.colors = ColorsStyle(backgroundColor: "#80402080", textColor: nil, titleColor: nil)
+        wrapper.configure(presentation: nil, theme: theme)
+        func showButton(_ title: String) {
+            wrapper.cardView.setupView(step: TooltipFixture.step(id: 0, order: 0, buttonTitle: title),
+                                       style: TooltipStyle(theme: theme), isRTL: false, stepIndex: 0, stepCount: 1)
+            wrapper.layoutIfNeeded()
+        }
+        showButton("Continue to the next part of the tour")
+        let wide = wrapper.contentWrapperView.bounds.width
+        CATransaction.flush()
+        window.layer.speed = 0
+        wrapper.targetRect = target.offsetBy(dx: 0, dy: 200)
+        showButton("OK")
+        CATransaction.flush()
+        window.layer.timeOffset = 0.15
+
+        let clip = try XCTUnwrap(wrapper.contentWrapperView.layer.presentation())
+        XCTAssertGreaterThan(clip.bounds.width, wrapper.cardView.bounds.width)
+        XCTAssertLessThan(clip.bounds.width, wide)
+        XCTAssertEqual(try XCTUnwrap(clip.backgroundColor).alpha, theme.backgroundColor.cgColor.alpha, accuracy: 0.01)
     }
 
     func testRelayoutDuringAGlide_leavesItRunning() {

@@ -9,7 +9,7 @@
 import XCTest
 @testable import Userpilot
 
-/// The size the tooltip card's content asks for. No window: nothing is rendered.
+/// The tooltip's measured size and its scroll viewport when the placement engine constrains the card.
 final class UPExperienceTooltipCardTests: XCTestCase {
 
     /// A wider step after a narrow one is measured against the widest the card may be (the overlay less both edge
@@ -44,7 +44,88 @@ final class UPExperienceTooltipCardTests: XCTestCase {
         XCTAssertGreaterThan(scaled.height, authored.height)
     }
 
+    func testLongStep_scrollsBetweenPinnedControls_andResetsOnlyWhenTheStepChanges() throws {
+        let card = UPExperienceTooltipCard()
+        let window = mount(card)
+        defer { window.isHidden = true }
+        card.frame = CGRect(x: 40, y: 150, width: 240, height: 170)
+        card.maximumWidth = 240
+        var theme = ExperienceTheme()
+        theme.dismissContent = DismissContentStyle(color: nil, colorType: nil, enabled: true)
+        theme.progress = ProgressStyle(color: nil, colorType: nil, enabled: true, type: .counter)
+        let step = TooltipFixture.step(id: 1, order: 0, buttonTitle: String(repeating: "More information ", count: 60))
+        func bind(index: Int) {
+            card.setupView(step: step, style: TooltipStyle(theme: theme), isRTL: false, stepIndex: index, stepCount: 3)
+            card.layoutIfNeeded()
+        }
+        bind(index: 0)
+        XCTAssertEqual(window.rootViewController?.children.count, 1)
+        let scroll = try XCTUnwrap(bodyScrollView(in: card))
+        let frame = scroll.convert(scroll.bounds, to: card)
+        XCTAssertEqual(frame.minY, UPExperienceLayout.closeTopPadding + UPExperienceLayout.touchTargetSize, accuracy: 1)
+        let footerSpace = TooltipStyle.contentInset + TooltipStyle.stepsProgressHeight
+            + UPExperienceLayout.tooltipSectionSpacing
+        XCTAssertEqual(frame.maxY, card.bounds.height - footerSpace, accuracy: 1)
+        XCTAssertGreaterThan(scroll.contentSize.height, frame.height + 50)
+        scroll.setContentOffset(CGPoint(x: 0, y: 50), animated: false)
+
+        card.maximumWidth -= 20
+        card.layoutIfNeeded()
+        XCTAssertTrue(bodyScrollView(in: card) === scroll)
+        XCTAssertEqual(scroll.contentOffset.y, 50, accuracy: 1)
+
+        // A new position can reuse a backend step ID.
+        bind(index: 1)
+        let next = try XCTUnwrap(bodyScrollView(in: card))
+        XCTAssertEqual(next.contentOffset.y, -next.adjustedContentInset.top, accuracy: 1)
+    }
+
+    func testShortStep_fitsTheCardWithoutScrolling() {
+        let card = UPExperienceTooltipCard()
+        let window = mount(card)
+        defer { window.isHidden = true }
+        card.setupView(step: TooltipFixture.step(id: 1, order: 0), style: TooltipStyle(theme: ExperienceTheme()),
+                       isRTL: false, stepIndex: 0, stepCount: 1)
+        card.maximumWidth = 240
+        card.frame.size = card.measuredContentSize(fittingWidth: card.maximumWidth)
+        card.layoutIfNeeded()
+
+        XCTAssertEqual(window.rootViewController?.children.count, 1)
+        XCTAssertNil(bodyScrollView(in: card))
+    }
+
+    func testProgressAddsAFooterOnlyForDotsAndCounterInAMultiStepFlow() {
+        let card = UPExperienceTooltipCard()
+        let step = TooltipFixture.step(id: 0, order: 0)
+        func height(_ kind: ProgressStyleType, steps: Int) -> CGFloat {
+            var theme = ExperienceTheme()
+            theme.progress = ProgressStyle(color: nil, colorType: nil, enabled: true, type: kind)
+            card.setupView(step: step, style: TooltipStyle(theme: theme), isRTL: false, stepIndex: 0, stepCount: steps)
+            return card.measuredContentSize(fittingWidth: 240).height
+        }
+        let single = height(.dots, steps: 1)
+        let withFooter = single + TooltipStyle.stepsProgressHeight + UPExperienceLayout.tooltipSectionSpacing
+        XCTAssertEqual(height(.bar, steps: 3), single)
+        XCTAssertEqual(height(.dots, steps: 3), withFooter)
+        XCTAssertEqual(height(.counter, steps: 3), withFooter)
+    }
+
     // MARK: Helpers
+
+    private func mount(_ card: UPExperienceTooltipCard) -> UIWindow {
+        let parent = UIViewController()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        window.rootViewController = parent
+        window.isHidden = false
+        parent.view.addSubview(card)
+        card.attach(to: parent, textScaling: false)
+        return window
+    }
+
+    private func bodyScrollView(in view: UIView) -> UIScrollView? {
+        if let scroll = view as? UIScrollView { return scroll }
+        return view.subviews.lazy.compactMap { self.bodyScrollView(in: $0) }.first
+    }
 
     /// Binds `step` and lays the wrapper out, as the tooltip controller does on every step change.
     private func show(_ step: Step, on wrapper: UPExperienceTooltipWrapper) {
