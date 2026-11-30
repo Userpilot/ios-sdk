@@ -38,19 +38,13 @@
 #      contains no .swiftinterface ("No 'swiftinterface' files found within ..."),
 #      so BUILD_LIBRARY_FOR_DISTRIBUTION=YES is mandatory here, not a nicety.
 #
-#   4. ...but this package cannot emit a *verifiable* interface. The module and its
-#      public class are both named `Userpilot`, so every qualified name the interface
-#      printer writes — `Userpilot.UserpilotAnalytic`, `Userpilot.Socket.CloseCode`,
-#      `Userpilot.Userpilot.Config` — resolves to the class rather than the module,
-#      and emit-time verification fails with 66 errors.
+#   4. Older Swift compilers print dotted module qualifiers. Because the module and
+#      its public class are both named `Userpilot`, those qualifiers can resolve to
+#      the class and fail verification. Newer compilers emit explicit module selectors.
 #
-#      Since inside a .swiftinterface the module's own types resolve unqualified,
-#      dropping the leading `Userpilot.` qualifier makes the interface correct.
-#      So the build passes -no-verify-emitted-module-interface, `repair_interfaces`
-#      strips that qualifier, and `verify_interface` then typechecks each repaired
-#      interface with swift-frontend — the same check the compiler would run, so the
-#      suppression above is re-armed rather than skipped. A slice whose interface
-#      does not typecheck fails this script.
+#      The build defers verification so the script can repair legacy dotted names
+#      when needed. It checks each interface as emitted and only attempts a legacy
+#      repair if that check fails. Every shipped interface must pass verification.
 #
 # The proper upstream fix for (4) is for the module and the public class to stop
 # sharing a name; that is a breaking change for every consumer and every wrapper,
@@ -134,24 +128,9 @@ fi
 # 2. Archive each platform, then complete and repair the framework
 # ---------------------------------------------------------------------------
 
-# repair_interfaces <swiftmodule-dir>
-#
-# Drop the leading `Userpilot.` module qualifier from every emitted interface. Only
-# the *first* qualifier of a name is removed, so `Userpilot.Userpilot.Config`
-# correctly becomes `Userpilot.Config` (Config stays nested in the class) while
-# `Userpilot.UserpilotAnalytic` becomes `UserpilotAnalytic`. Every occurrence in
-# the emitted interface is a type position — there are no string literals to damage.
-repair_interfaces() {
-    local swiftmodule="$1" iface
-    for iface in "$swiftmodule"/*.swiftinterface; do
-        [ -e "$iface" ] || continue
-        sed -i '' -E "s/(^|[^A-Za-z0-9_.])$MODULE\./\1/g" "$iface"
-    done
-}
-
 # verify_interface <swiftinterface>
 #
-# Typecheck a repaired interface exactly as a consuming compiler would when it has
+# Typecheck an interface exactly as a consuming compiler would when it has
 # no matching binary .swiftmodule. The target triple is read back out of the
 # interface's own `// swift-module-flags:` header.
 verify_interface() {
@@ -166,15 +145,11 @@ verify_interface() {
         *)           sdk_name=iphoneos ;;
     esac
 
-    if ! "$SWIFT_FRONTEND" -frontend -typecheck-module-from-interface "$iface" \
+    "$SWIFT_FRONTEND" -frontend -typecheck-module-from-interface "$iface" \
         -target "$target" \
         -sdk "$(xcodebuild -version -sdk "$sdk_name" Path)" \
         -enable-library-evolution -swift-version 5 -module-name "$MODULE" \
-        >"$WORK_DIR/verify.log" 2>&1; then
-        echo "❌ $(basename "$iface") does not typecheck:"
-        grep "error:" "$WORK_DIR/verify.log" | head -10
-        return 1
-    fi
+        >"$WORK_DIR/verify.log" 2>&1
 }
 
 # assemble_framework <archive> <derived-data> <sdk-build-dir>
@@ -195,12 +170,18 @@ assemble_framework() {
     # -L: the build-products entry is a symlink into IntermediateBuildFilesPath.
     cp -RL "$products/$RESOURCE_BUNDLE" "$framework/"
 
-    repair_interfaces "$framework/Modules/$MODULE.swiftmodule"
-
     local iface
     for iface in "$framework/Modules/$MODULE.swiftmodule"/*.swiftinterface; do
         [ -e "$iface" ] || { echo "❌ No .swiftinterface emitted for $sdk_dir"; exit 1; }
-        verify_interface "$iface" || exit 1
+        if verify_interface "$iface"; then continue; fi
+        # Older compilers resolve dotted self-module names against the Userpilot class.
+        # Preserve explicit module selectors and the class qualifier of nested types.
+        sed -i '' -E "s/(^|[^A-Za-z0-9_.:])$MODULE\./\1/g" "$iface"
+        if ! verify_interface "$iface"; then
+            echo "❌ $(basename "$iface") does not typecheck:"
+            cat "$WORK_DIR/verify.log"
+            exit 1
+        fi
     done
 }
 
