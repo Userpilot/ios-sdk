@@ -167,13 +167,13 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
         XCTAssertTrue(coordinator.isActive)
     }
 
-    func testUnauthorizedEndsCaptureModeAtOnceAndRefusesTheQRCode() throws {
+    func testAnExpiredSessionEndsCaptureModeAtOnceAndRefusesTheQRCode() throws {
         let link = makeLink("cap-401")
         coordinator.start(link: link)
         try save()
-        try finish(0, .failure(.invalidToken))
+        try finish(0, .failure(.sessionExpired))
 
-        XCTAssertEqual(dialogs.alerts, [.failure(.invalidToken)])
+        XCTAssertEqual(dialogs.alerts, [.failure(.sessionExpired)])
         XCTAssertFalse(coordinator.isActive)
         XCTAssertFalse(BuilderCaptureMode.isActive)
         XCTAssertTrue(BuilderCaptureMode.endedSessionIDs.contains("cap-401"))
@@ -182,12 +182,29 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
         XCTAssertEqual(dialogs.alerts.last, .linkSessionEnded)
     }
 
-    func testScreenshotLimitAndOtherOSSentencesEndCaptureModeAndRefuseTheQRCode() throws {
-        for (index, sentence) in [CaptureSessionSentence.limit, CaptureSessionSentence.otherOS].enumerated() {
+    func testAnInvalidTokenEndsCaptureModeButAValidQRCodeForTheSameSessionStartsAgain() throws {
+        coordinator.start(link: makeLink("cap-bad-token", token: "token-bad"))
+        try save()
+        try finish(0, .failure(.invalidToken))
+
+        XCTAssertEqual(dialogs.alerts, [.failure(.invalidToken)])
+        XCTAssertFalse(coordinator.isActive)
+        XCTAssertFalse(BuilderCaptureMode.endedSessionIDs.contains("cap-bad-token"))
+        coordinator.start(link: makeLink("cap-bad-token"))
+        XCTAssertTrue(coordinator.isActive)
+        XCTAssertEqual(dialogs.alerts, [.failure(.invalidToken)], "No QR code ended alert")
+    }
+
+    func testScreenshotLimitAndOtherOSRefusalsEndCaptureModeAndRefuseTheQRCode() throws {
+        let refusals = [
+            (CaptureSessionSentence.limit, "capture_limit_reached"),
+            (CaptureSessionSentence.otherOS, "platform_mismatch")
+        ]
+        for (index, (sentence, type)) in refusals.enumerated() {
             let link = makeLink("cap-closed-\(index)")
             coordinator.start(link: link)
             try save()
-            let failure = CaptureUploadError.from(statusCode: 422, details: sentence)
+            let failure = CaptureUploadError.from(statusCode: 422, details: sentence, type: type)
             try finish(index, failure.asFailure)
 
             XCTAssertEqual(failure, .sessionClosed(reason: sentence))
