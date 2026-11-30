@@ -74,14 +74,14 @@ internal final class UPTooltipCardView: UIView {
         let stack = UIStackView()
         stack.translatesAutoresizingMaskIntoConstraints = false
         stack.axis = .vertical
-        stack.spacing = TooltipStyle.sectionSpacing
+        stack.spacing = Constants.Theme.distanceBetweenSections
         return stack
     }()
 
     private lazy var closeButton: UPDismissButton = {
         let button = UPDismissButton()
         button.translatesAutoresizingMaskIntoConstraints = false
-        button.setGlyphInset(TooltipStyle.closeButtonGlyphInset)
+        button.setGlyphInset(Constants.Theme.tooltipCloseButtonGlyphInset)
         button.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
         return button
     }()
@@ -95,6 +95,9 @@ internal final class UPTooltipCardView: UIView {
     private lazy var stepsProgressView: UPStepsProgressView = {
         let progress = UPStepsProgressView()
         progress.isHidden = true
+        progress.centersSteps = true
+        // Redrawn at each new size; `.scaleToFill` would stretch the dots drawn while the card was narrower.
+        progress.contentMode = .redraw
         return progress
     }()
 
@@ -161,7 +164,7 @@ internal final class UPTooltipCardView: UIView {
             $0.removeFromSuperview()
         }
 
-        bindContent(TooltipContent(step: step), theme: theme)
+        bindContent(TooltipContent(step: step), theme: theme, clearsCloseButton: theme.isDismissButtonEnabled)
 
         closeButton.isHidden = !theme.isDismissButtonEnabled
         closeButton.setupView(theme: theme)
@@ -231,8 +234,8 @@ internal final class UPTooltipCardView: UIView {
         addSubview(barStepsProgressView)
 
         NSLayoutConstraint.activate([
-            closeButton.widthAnchor.constraint(equalToConstant: TooltipStyle.closeButtonSize),
-            closeButton.heightAnchor.constraint(equalToConstant: TooltipStyle.closeButtonSize),
+            closeButton.widthAnchor.constraint(equalToConstant: Constants.Theme.tooltipCloseButtonSize),
+            closeButton.heightAnchor.constraint(equalToConstant: Constants.Theme.tooltipCloseButtonSize),
 
             // Pin the stack to the content guide so the scroll view derives its
             // content size from the content itself.
@@ -276,17 +279,17 @@ internal final class UPTooltipCardView: UIView {
             // clipped and dead to hit testing.
             closeButton.topAnchor.constraint(
                 equalTo: topAnchor,
-                constant: TooltipStyle.closeButtonInset + pointerInset.top),
+                constant: Constants.Theme.tooltipCloseButtonInset + pointerInset.top),
             closeButton.trailingAnchor.constraint(
                 equalTo: trailingAnchor,
-                constant: -(TooltipStyle.closeButtonInset + trailingPointerInset)),
+                constant: -(Constants.Theme.tooltipCloseButtonInset + trailingPointerInset)),
 
             scrollView.leadingAnchor.constraint(
                 equalTo: leadingAnchor,
-                constant: TooltipStyle.contentInset + leadingPointerInset),
+                constant: Constants.Theme.tooltipContentInset + leadingPointerInset),
             scrollView.trailingAnchor.constraint(
                 equalTo: trailingAnchor,
-                constant: -(TooltipStyle.contentInset + trailingPointerInset))
+                constant: -(Constants.Theme.tooltipContentInset + trailingPointerInset))
         ]
         contentInsetConstraints += closeButtonRowConstraints() + bottomConstraints() + barConstraints()
 
@@ -295,7 +298,7 @@ internal final class UPTooltipCardView: UIView {
 
     /// The scroll view's bottom pin, plus the progress row's pins when it shows.
     private func bottomConstraints() -> [NSLayoutConstraint] {
-        let bottomInset = TooltipStyle.contentInset + pointerInset.bottom
+        let bottomInset = Constants.Theme.tooltipContentInset + pointerInset.bottom
 
         guard let progressView = stepsProgressRowView else {
             return [scrollView.bottomAnchor.constraint(
@@ -307,12 +310,14 @@ internal final class UPTooltipCardView: UIView {
         // a required leading + trailing pair is unsatisfiable and UIKit would
         // log a constraint break. At 999 the solver drops them quietly for that
         // pass; at the real width all four hold.
+        let rowHeight = progressView === stepsProgressView
+            ? Constants.Theme.tooltipStepsDotsHeight : Constants.Theme.tooltipStepsCounterHeight
         let progressPins = [
-            progressView.heightAnchor.constraint(equalToConstant: TooltipStyle.stepsProgressHeight),
+            progressView.heightAnchor.constraint(equalToConstant: rowHeight),
             progressView.leadingAnchor.constraint(
-                equalTo: leadingAnchor, constant: TooltipStyle.contentInset + leadingPointerInset),
+                equalTo: leadingAnchor, constant: Constants.Theme.tooltipContentInset + leadingPointerInset),
             progressView.trailingAnchor.constraint(
-                equalTo: trailingAnchor, constant: -(TooltipStyle.contentInset + trailingPointerInset)),
+                equalTo: trailingAnchor, constant: -(Constants.Theme.tooltipContentInset + trailingPointerInset)),
             progressView.bottomAnchor.constraint(
                 equalTo: bottomAnchor, constant: -bottomInset)
         ]
@@ -320,7 +325,7 @@ internal final class UPTooltipCardView: UIView {
         // The scroll view stops above the progress, so content never scrolls
         // underneath it. Its own pin stays required.
         return progressPins + [scrollView.bottomAnchor.constraint(
-            equalTo: progressView.topAnchor, constant: -TooltipStyle.sectionSpacing)]
+            equalTo: progressView.topAnchor, constant: -Constants.Theme.tooltipActionSpacing)]
     }
 
     /// The bar's pins along the card's top edge, below a top pointer, when it shows. At 999 for the same
@@ -328,7 +333,7 @@ internal final class UPTooltipCardView: UIView {
     private func barConstraints() -> [NSLayoutConstraint] {
         guard !barStepsProgressView.isHidden else { return [] }
         let barPins = [
-            barStepsProgressView.heightAnchor.constraint(equalToConstant: TooltipStyle.stepsProgressBarHeight),
+            barStepsProgressView.heightAnchor.constraint(equalToConstant: Constants.Theme.stepsProgressBarHeight),
             barStepsProgressView.topAnchor.constraint(equalTo: topAnchor, constant: pointerInset.top),
             barStepsProgressView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: leadingPointerInset),
             barStepsProgressView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -trailingPointerInset)
@@ -337,20 +342,12 @@ internal final class UPTooltipCardView: UIView {
         return barPins
     }
 
-    /// Like the modal and slideout, the close button has its own row above the
-    /// content, which keeps the content's full width.
+    /// The close button sits beside the first row, which ends short of it (`bindContent`), so the
+    /// content starts a little lower than without it rather than below it.
     private func closeButtonRowConstraints() -> [NSLayoutConstraint] {
-        guard !closeButton.isHidden else {
-            return [scrollView.topAnchor.constraint(
-                equalTo: topAnchor, constant: TooltipStyle.contentInset + pointerInset.top)]
-        }
-        // Keeps short content from narrowing the card past its close button. At 999 for the same
-        // `width == 0` measuring pass as the progress row's pins.
-        let minimumWidth = closeButton.leadingAnchor.constraint(
-            greaterThanOrEqualTo: leadingAnchor,
-            constant: TooltipStyle.contentInset + leadingPointerInset)
-        minimumWidth.priority = UILayoutPriority(999)
-        return [scrollView.topAnchor.constraint(equalTo: closeButton.bottomAnchor), minimumWidth]
+        let top = closeButton.isHidden
+            ? Constants.Theme.tooltipContentInset : Constants.Theme.tooltipCloseButtonContentTop
+        return [scrollView.topAnchor.constraint(equalTo: topAnchor, constant: top + pointerInset.top)]
     }
 
     private var leadingPointerInset: CGFloat {

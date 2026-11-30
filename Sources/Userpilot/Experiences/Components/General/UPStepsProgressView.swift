@@ -50,6 +50,9 @@ internal final class UPStepsProgressView: UIView {
     /// A value used for animating the transition between steps.
     private var animatedStep: CGFloat = 0.0
 
+    /// Off by default, which draws the row a radius left of centre; only the tooltip turns it on.
+    var centersSteps = false
+
     // MARK: - Paint Colors
 
     /// The color used to fill active step circles.
@@ -88,7 +91,7 @@ internal final class UPStepsProgressView: UIView {
         guard numberOfSteps > 0 else { return }
 
         let totalWidth = calculateTotalWidth()
-        let startX = (bounds.width - totalWidth) / 2
+        let startX = (bounds.width - totalWidth) / 2 + (centersSteps ? defaultStepRadius : 0)
 
         for step in 0..<numberOfSteps {
             let positionX = startX + CGFloat(step) * (defaultStepRadius * 2 + defaultCircleSpacing)
