@@ -17,7 +17,6 @@ class CollectionViewTestViewController: UIViewController {
         view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
     }
 
-
     // MARK: - Properties
 
     private var collectionView: UICollectionView!
@@ -97,7 +96,6 @@ extension CollectionViewTestViewController: UICollectionViewDelegate, UICollecti
         let screen = "sample.\(String(describing: type(of: self)))"
         cell.assignSampleTargetIdentifiers(prefix: "\(screen).item.\(indexPath.section).\(indexPath.item)")
     }
-
 
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
         return items.count

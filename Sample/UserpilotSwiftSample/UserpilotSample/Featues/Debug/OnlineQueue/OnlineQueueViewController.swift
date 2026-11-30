@@ -21,7 +21,6 @@ final class OnlineQueueViewController: UIViewController {
         view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
     }
 
-
     // MARK: - Constants
 
     private let screenTitle = "online queue"

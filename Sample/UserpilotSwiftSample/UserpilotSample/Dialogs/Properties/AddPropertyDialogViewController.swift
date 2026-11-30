@@ -15,7 +15,6 @@ class AddPropertyDialogViewController: UIViewController {
         view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
     }
 
-
     // MARK: - IBOutlets
 
     @IBOutlet weak var propertyTitle: UITextField! {

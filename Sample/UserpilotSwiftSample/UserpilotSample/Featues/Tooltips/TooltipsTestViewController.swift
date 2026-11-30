@@ -24,7 +24,6 @@ final class TooltipsTestViewController: UIViewController {
         view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
     }
 
-
     // MARK: - UI
 
     private let scrollView = UIScrollView()

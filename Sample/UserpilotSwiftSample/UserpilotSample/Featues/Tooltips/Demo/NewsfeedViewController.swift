@@ -81,7 +81,6 @@ extension NewsfeedViewController: UITableViewDataSource, UITableViewDelegate {
         cell.assignSampleTargetIdentifiers(prefix: "\(screen).row.\(indexPath.section).\(indexPath.row)")
     }
 
-
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         posts.count
     }

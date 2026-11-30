@@ -17,7 +17,6 @@ class TableViewTestViewController: UIViewController {
         view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
     }
 
-
     // MARK: - Properties
 
     private let tableView = UITableView()
@@ -73,7 +72,6 @@ extension TableViewTestViewController: UITableViewDelegate, UITableViewDataSourc
         let screen = "sample.\(String(describing: type(of: self)))"
         cell.assignSampleTargetIdentifiers(prefix: "\(screen).row.\(indexPath.section).\(indexPath.row)")
     }
-
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         return items.count

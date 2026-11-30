@@ -17,7 +17,6 @@ class PickerViewTestViewController: UIViewController {
         view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
     }
 
-
     private let pickerView = UIPickerView()
     private let selectionLabel = UILabel()
 

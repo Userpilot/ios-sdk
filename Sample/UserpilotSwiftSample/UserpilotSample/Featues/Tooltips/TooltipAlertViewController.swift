@@ -76,7 +76,6 @@ final class TooltipAlertViewController: UIViewController {
         view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
     }
 
-
     /// The id every alert screen's tooltip points at.
     static let targetIdentifier = "alert-target"
 

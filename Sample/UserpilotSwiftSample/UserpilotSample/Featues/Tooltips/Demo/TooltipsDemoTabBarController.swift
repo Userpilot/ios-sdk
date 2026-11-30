@@ -14,7 +14,6 @@ final class TooltipsDemoTabBarController: UITabBarController {
         view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
     }
 
-
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Demo App"

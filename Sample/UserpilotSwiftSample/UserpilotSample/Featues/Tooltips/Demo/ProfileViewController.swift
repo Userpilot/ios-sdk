@@ -91,7 +91,6 @@ extension ProfileViewController: UITableViewDataSource, UITableViewDelegate {
         cell.assignSampleTargetIdentifiers(prefix: "\(screen).row.\(indexPath.section).\(indexPath.row)")
     }
 
-
     func numberOfSections(in tableView: UITableView) -> Int {
         sections.count
     }

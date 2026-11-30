@@ -59,7 +59,6 @@ extension EventsViewController: UITableViewDelegate, UITableViewDataSource {
         cell.assignSampleTargetIdentifiers(prefix: "\(screen).row.\(indexPath.section).\(indexPath.row)")
     }
 
-
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         return 20
     }
