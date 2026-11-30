@@ -10,32 +10,44 @@
 
 import SwiftUI
 
-/// The close (×) control in an experience's header: an SF Symbol in a 44 pt target that reaches into the side
-/// margin, so the symbol ends on the content edge.
+/// The close control sits at the trailing edge, mirrored for right-to-left content.
 internal struct UPExperienceClose: View {
     @SwiftUI.Environment(\.experienceStyle) private var style
-    /// The style's text color unless given, such as a flow's authored close color.
     var color: UIColor?
-    var glyphSize = UPExperienceLayout.closeGlyphSize
-    var trailingPadding = -UPExperienceLayout.closeTargetInset
+    var isTooltip = false
     let action: () -> Void
 
     var body: some View {
-        // Pinned to the trailing edge (the left in RTL).
-        HStack {
-            Spacer()
-            Button(action: action) {
-                Image(systemName: "xmark")
-                    .font(.system(size: glyphSize, weight: .semibold))
-                    .foregroundColor(Color(color ?? style.text))
-                    .frame(width: UPExperienceLayout.touchTargetSize, height: UPExperienceLayout.touchTargetSize)
-                    // A transparent frame isn't tappable on its own; the whole 44 pt square is the target.
-                    .contentShape(Rectangle())
+        let target = isTooltip ? Constants.Theme.tooltipCloseButtonSize : UPExperienceLayout.touchTargetSize
+        return Button(action: action) {
+            glyph
+                .foregroundColor(Color(color ?? style.text))
+                .frame(width: target, height: target)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PlainButtonStyle())
+        .accessibility(label: Text("Close"))
+        .padding(.trailing, isTooltip ? 0 : -UPExperienceLayout.closeTargetInset)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+
+    @ViewBuilder private var glyph: some View {
+        if isTooltip {
+            let size = Constants.Theme.tooltipCloseGlyphSize
+            let stroke = Constants.Theme.tooltipCloseGlyphStroke
+            let near = stroke / 2
+            let far = size - near
+            Path { path in
+                path.move(to: CGPoint(x: near, y: near))
+                path.addLine(to: CGPoint(x: far, y: far))
+                path.move(to: CGPoint(x: far, y: near))
+                path.addLine(to: CGPoint(x: near, y: far))
             }
-            .buttonStyle(PlainButtonStyle())
-            .accessibility(label: Text("Close"))
-            // The symbol, not its target, lines up with the content edge.
-            .padding(.trailing, trailingPadding)
+            .stroke(style: StrokeStyle(lineWidth: stroke, lineCap: .round))
+            .frame(width: size, height: size)
+        } else {
+            Image(systemName: "xmark")
+                .font(.system(size: UPExperienceLayout.closeGlyphSize, weight: .semibold))
         }
     }
 }

@@ -64,6 +64,46 @@ final class UPExperienceTooltipCardTests: XCTestCase {
         XCTAssertGreaterThan(scaled.height, authored.height)
     }
 
+    func testCloseUsesItsOwnRowAndLeavesTheEntireTitleWidth() {
+        let card = UPExperienceTooltipCard()
+        func size(_ title: String, close: Bool) -> CGSize {
+            var theme = ExperienceTheme()
+            theme.dismissContent = DismissContentStyle(color: nil, colorType: nil, enabled: close)
+            return sizeOfTitle(title, card: card, theme: theme)
+        }
+
+        XCTAssertLessThan(size("I", close: false).width, 48)
+        XCTAssertEqual(size("I", close: true).width, 48)
+        for title in ["Your reports", String(repeating: "A full width heading ", count: 8)] {
+            let without = size(title, close: false)
+            let withClose = size(title, close: true)
+            XCTAssertEqual(withClose.width, without.width)
+            XCTAssertEqual(withClose.height - without.height, 48 - 16, accuracy: 1)
+        }
+    }
+
+    func testNumericCounterContributesItsSingleLineWidthAndHeightAtTheRenderedTextSize() throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("Trait overrides need iOS 17") }
+        let card = UPExperienceTooltipCard()
+        let parent = UIViewController()
+        card.attach(to: parent, textScaling: true)
+        var theme = ExperienceTheme()
+        theme.dismissContent = DismissContentStyle(color: nil, colorType: nil, enabled: false)
+        for category in [UIContentSizeCategory.large, .accessibilityLarge] {
+            card.traitOverrides.preferredContentSizeCategory = category
+            card.updateTraitsIfNeeded()
+            theme.progress = ProgressStyle(color: nil, colorType: nil, enabled: false, type: .counter)
+            let without = sizeOfTitle("I", card: card, theme: theme)
+            theme.progress = ProgressStyle(color: nil, colorType: nil, enabled: true, type: .counter)
+            let withCounter = sizeOfTitle("I", card: card, theme: theme)
+            let font = ExperienceFonts.font(family: theme.fontFamily, size: UPExperienceLayout.progressCounterSize,
+                                            category: category == .large ? .large : .accessibilityLarge)
+            let counterWidth = ("1 of 12" as NSString).size(withAttributes: [.font: font]).width
+            XCTAssertEqual(withCounter.width, ceil(counterWidth) + 32)
+            XCTAssertEqual(withCounter.height - without.height, 16 + max(20, ceil(font.lineHeight)), accuracy: 1)
+        }
+    }
+
     func testLongStep_scrollsBetweenPinnedControls_andResetsOnlyWhenTheStepChanges() throws {
         let card = UPExperienceTooltipCard()
         let window = mount(card)
@@ -82,7 +122,7 @@ final class UPExperienceTooltipCardTests: XCTestCase {
         XCTAssertEqual(window.rootViewController?.children.count, 1)
         let scroll = try XCTUnwrap(bodyScrollView(in: card))
         let frame = scroll.convert(scroll.bounds, to: card)
-        XCTAssertEqual(frame.minY, Constants.Theme.tooltipCloseButtonContentTop, accuracy: 1)
+        XCTAssertEqual(frame.minY, 48, accuracy: 1)
         let footerSpace = Constants.Theme.tooltipContentInset + Constants.Theme.tooltipStepsCounterHeight
             + Constants.Theme.tooltipActionSpacing
         XCTAssertEqual(frame.maxY, card.bounds.height - footerSpace, accuracy: 1)
@@ -131,6 +171,14 @@ final class UPExperienceTooltipCardTests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    private func sizeOfTitle(_ title: String, card: UPExperienceTooltipCard, theme: ExperienceTheme) -> CGSize {
+        let heading = Line(type: .heading, attrs: nil, content: [Content(text: title, marks: nil)])
+        let step = Step(id: 1, order: 0, sections: [Section(lines: [heading])], buttonAction: nil,
+                        mobileTheme: theme, position: 1, stepType: .tooltip)
+        card.setupView(step: step, style: TooltipStyle(theme: theme), isRTL: false, stepIndex: 0, stepCount: 12)
+        return card.measuredContentSize(fittingWidth: 240)
+    }
 
     private func mount(_ card: UPExperienceTooltipCard) -> UIWindow {
         let parent = UIViewController()

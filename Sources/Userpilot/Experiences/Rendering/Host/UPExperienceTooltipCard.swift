@@ -105,7 +105,9 @@ internal final class UPExperienceTooltipCard: UIView {
     /// Measures the same SwiftUI card used on screen, at the width its content wants within the overlay.
     func measuredContentSize(fittingWidth width: CGFloat) -> CGSize {
         if let measured, abs(measured.width - width) < 0.5 { return measured.size }
-        let resolved = min(ceil(naturalContentWidth()) + Constants.Theme.tooltipContentInset * 2, width)
+        let contentWidth = ceil(naturalContentWidth()) + Constants.Theme.tooltipContentInset * 2
+        let closeWidth = showsClose ? Constants.Theme.tooltipCloseButtonSize : 0
+        let resolved = min(max(contentWidth, closeWidth), width)
         let displayed = controller.rootView
         controller.rootView = card(width: resolved, measuring: true)
         let height = controller.sizeThatFits(in: CGSize(width: resolved, height: .greatestFiniteMagnitude)).height
@@ -144,19 +146,21 @@ internal final class UPExperienceTooltipCard: UIView {
                 .boundingRect(with: unbounded, options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
                 .width
         }
-        let clearance = showsClose ? Constants.Theme.tooltipCloseButtonClearance : 0
-        var widths = content.body.map { textWidth($0) + (content.title == nil ? clearance : 0) }
-        if let title = content.title { widths.append(textWidth(title) + clearance) }
+        var widths = content.body.map(textWidth)
+        if let title = content.title { widths.append(textWidth(title)) }
         if let button = content.button {
             let font = ExperienceFonts.font(
                 family: style.fontName, size: button.buttonFontSize, bold: button.isButtonBold,
                 italic: button.isButtonItalic, category: category)
             let label = (button.buttonLabel as NSString).size(withAttributes: [.font: font]).width
-            let isFirstRow = content.title == nil && content.body.isEmpty
-            widths.append(label + UPExperienceLayout.buttonPadding * 2 + (isFirstRow ? clearance : 0))
+            widths.append(label + UPExperienceLayout.buttonPadding * 2)
         }
-        if showsClose { widths.append(UPExperienceLayout.touchTargetSize) }
-        if let progress, style.dots {
+        if let progress, style.counter {
+            let label = UPExperienceProgress.counterText(current: progress.index, count: progress.stepsCount)
+            let font = ExperienceFonts.font(family: style.fontName, size: UPExperienceLayout.progressCounterSize,
+                                            category: category)
+            widths.append((label as NSString).size(withAttributes: [.font: font]).width)
+        } else if let progress, style.dots {
             let count = CGFloat(progress.stepsCount)
             widths.append(count * UPExperienceLayout.dotSize + max(0, count - 1) * UPExperienceLayout.dotSpacing)
         }

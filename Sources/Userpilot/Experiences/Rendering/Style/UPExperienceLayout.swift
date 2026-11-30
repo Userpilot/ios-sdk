@@ -99,8 +99,6 @@ internal enum UPExperienceLayout {
     static let tooltipHighlightRadius = Constants.Theme.tooltipHighlightCornerRadius
     /// Corner radius of a tooltip card; other cards use the theme's radius.
     static let tooltipCardRadius = Constants.Theme.tooltipCornerRadius
-    /// Space between a tooltip's title, body, button and progress.
+    /// Space between a tooltip's title and body.
     static let tooltipSectionSpacing: CGFloat = 12
-    /// Space between a tooltip's paragraphs.
-    static let tooltipParagraphSpacing: CGFloat = 8
 }

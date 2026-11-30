@@ -15,15 +15,20 @@ internal struct UPExperienceProgress: View {
     @SwiftUI.Environment(\.experienceStyle) private var style
     let count: Int
     let current: Int
-    var minimumDotsHeight: CGFloat = 20
+    var isTooltip = false
+
+    static func counterText(current: Int, count: Int) -> String {
+        "\(min(current + 1, count)) of \(count)"
+    }
 
     var body: some View {
         Group {
             if style.counter {
-                Text(verbatim: "\(min(current + 1, count)) of \(count)")
+                Text(verbatim: Self.counterText(current: current, count: count))
+                    .lineLimit(isTooltip ? 1 : nil)
                     .experienceFont(style.fontName, size: UPExperienceLayout.progressCounterSize, bold: false)
                     .foregroundColor(Color(style.progressColor))
-                    .frame(maxWidth: .infinity, minHeight: 20)
+                    .frame(maxWidth: .infinity, minHeight: Constants.Theme.tooltipStepsCounterHeight)
             } else if style.dots {
                 // Dots fill up to and including the current step; the rest fade to 20%.
                 HStack(spacing: UPExperienceLayout.dotSpacing) {
@@ -34,15 +39,22 @@ internal struct UPExperienceProgress: View {
                             .frame(width: UPExperienceLayout.dotSize, height: UPExperienceLayout.dotSize)
                     }
                 }
-                .frame(maxWidth: .infinity, minHeight: minimumDotsHeight)
+                .frame(maxWidth: .infinity, minHeight: isTooltip ? Constants.Theme.tooltipStepsDotsHeight : 20)
             } else {
                 // The bar's filled share is the steps reached so far.
                 GeometryReader { geometry in
-                    Capsule().fill(Color(style.progressColor))
-                        .frame(width: geometry.size.width * CGFloat(min(current + 1, count)) / CGFloat(max(1, count)))
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Group {
+                        if isTooltip {
+                            Color(style.progressColor)
+                        } else {
+                            Capsule().fill(Color(style.progressColor))
+                        }
+                    }
+                    .frame(width: geometry.size.width * CGFloat(min(current + 1, count)) / CGFloat(max(1, count)))
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(height: UPExperienceLayout.progressBarHeight)
+                .frame(height: isTooltip
+                    ? Constants.Theme.tooltipProgressBarHeight : UPExperienceLayout.progressBarHeight)
             }
         }
         .contentShape(Rectangle())

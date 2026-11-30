@@ -19,10 +19,12 @@ internal struct UPExperienceButtonStyle: SwiftUI.ButtonStyle {
     var borderWidth: CGFloat = 0
     var enabled = true
     var alignment: Alignment = .center
+    var verticalPadding = UPExperienceLayout.buttonPadding
 
     func makeBody(configuration: ButtonStyleConfiguration) -> some View {
         configuration.label
-            .padding(UPExperienceLayout.buttonPadding)
+            .padding(.horizontal, UPExperienceLayout.buttonPadding)
+            .padding(.vertical, verticalPadding)
             .frame(maxWidth: .infinity, minHeight: UPExperienceLayout.buttonHeight, alignment: alignment)
             // Disabled: the fill fades to 20%, then the whole button to 50%, matching the old look.
             .background(Color(background).opacity(enabled ? 1 : 0.2))

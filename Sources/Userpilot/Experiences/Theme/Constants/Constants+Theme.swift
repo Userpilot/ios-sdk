@@ -96,23 +96,17 @@ extension Constants {
         static let tooltipCornerRadius: CGFloat = 12
         /// The card's padding.
         static let tooltipContentInset: CGFloat = 16
-        /// The content's top inset while the close button shows; the first row sits beside the glyph.
-        static let tooltipCloseButtonContentTop: CGFloat = 24
+        /// The tooltip's close button occupies its own row above the content.
+        static let tooltipCloseButtonSize: CGFloat = 48
+        static let tooltipCloseGlyphSize: CGFloat = 24
+        static let tooltipCloseGlyphStroke: CGFloat = 2
         /// Spacing above the action button and progress row.
         static let tooltipActionSpacing: CGFloat = 16
-        /// A 44pt hit target with a 24pt close glyph.
-        static let tooltipCloseButtonSize: CGFloat = 44
-        static let tooltipCloseButtonGlyphInset: CGFloat = 10
-        /// How far the glyph sits from the card's top and trailing edges.
-        static let tooltipCloseGlyphEdgeInset: CGFloat = 12
-        static let tooltipCloseButtonInset = tooltipCloseGlyphEdgeInset - tooltipCloseButtonGlyphInset
-        /// Kept free at the end of the first row, so its text stops 8pt short of the glyph.
-        static let tooltipCloseButtonClearance = tooltipCloseGlyphEdgeInset + tooltipCloseButtonSize
-            - tooltipCloseButtonGlyphInset * 2 + 8 - tooltipContentInset
-        /// The `2 of 3` counter's row.
+        static let tooltipButtonVerticalPadding: CGFloat = 4
+        /// A numeric footer grows with its single line of text beyond this minimum.
         static let tooltipStepsCounterHeight: CGFloat = 20
-        /// The dots' row, as tall as a dot.
         static let tooltipStepsDotsHeight: CGFloat = 6
+        static let tooltipProgressBarHeight: CGFloat = 4
         /// Delays between target lookups, in milliseconds, consumed in order rather than as a total deadline.
         static let tooltipRetryIntervals = [300, 600, 900, 1_200]
         /// Gap between the two lookups that must agree before a found target reveals.

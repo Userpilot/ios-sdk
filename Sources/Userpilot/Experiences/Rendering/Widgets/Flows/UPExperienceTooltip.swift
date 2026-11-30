@@ -29,19 +29,24 @@ internal struct UPExperienceTooltip: View {
 
     private var hasFooter: Bool { progress != nil && (style.dots || style.counter) }
 
-    private var footerHeight: CGFloat {
-        style.counter ? Constants.Theme.tooltipStepsCounterHeight : Constants.Theme.tooltipStepsDotsHeight
-    }
-
     var body: some View {
-        viewport
-            .padding(.horizontal, Constants.Theme.tooltipContentInset)
-            .padding(.top, showsClose
-                ? Constants.Theme.tooltipCloseButtonContentTop : Constants.Theme.tooltipContentInset)
-            .padding(.bottom, Constants.Theme.tooltipContentInset
-                + (hasFooter ? footerHeight + Constants.Theme.tooltipActionSpacing : 0))
-            .overlay(closeRow, alignment: .top)
-            .overlay(progressView, alignment: hasFooter ? .bottom : .top)
+        VStack(spacing: 0) {
+            if showsClose {
+                UPExperienceClose(color: closeColor, isTooltip: true, action: close)
+                    .accessibility(sortPriority: 1)
+            }
+            viewport
+                .padding(.horizontal, Constants.Theme.tooltipContentInset)
+                .padding(.top, showsClose ? 0 : Constants.Theme.tooltipContentInset)
+            if hasFooter, let progress {
+                UPExperienceProgress(count: progress.stepsCount, current: progress.index, isTooltip: true)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, Constants.Theme.tooltipContentInset)
+                    .padding(.top, Constants.Theme.tooltipActionSpacing)
+            }
+        }
+        .padding(.bottom, Constants.Theme.tooltipContentInset)
+        .overlay(progressBar, alignment: .top)
     }
 
     /// A SwiftUI scroll view accepts any proposed height. During the host's synchronous fitting pass only,
@@ -67,43 +72,22 @@ internal struct UPExperienceTooltip: View {
         }
     }
 
-    @ViewBuilder private var closeRow: some View {
-        if showsClose {
-            UPExperienceClose(
-                color: closeColor,
-                glyphSize: Constants.Theme.tooltipCloseButtonSize - 2 * Constants.Theme.tooltipCloseButtonGlyphInset,
-                trailingPadding: Constants.Theme.tooltipCloseButtonInset, action: close
-            )
-            .frame(height: Constants.Theme.tooltipCloseButtonSize)
-            .padding(.top, Constants.Theme.tooltipCloseButtonInset)
-            .accessibility(sortPriority: 1)
-        }
-    }
-
-    @ViewBuilder private var progressView: some View {
-        if let progress {
-            if hasFooter {
-                UPExperienceProgress(count: progress.stepsCount, current: progress.index,
-                                     minimumDotsHeight: Constants.Theme.tooltipStepsDotsHeight)
-                    .frame(height: footerHeight)
-                    .padding(.horizontal, Constants.Theme.tooltipContentInset)
-                    .padding(.bottom, Constants.Theme.tooltipContentInset)
-            } else {
-                UPExperienceProgress(count: progress.stepsCount, current: progress.index)
-                    .frame(height: UPExperienceLayout.progressBarHeight)
-            }
+    @ViewBuilder private var progressBar: some View {
+        if let progress, !hasFooter {
+            UPExperienceProgress(count: progress.stepsCount, current: progress.index, isTooltip: true)
+                .frame(height: Constants.Theme.tooltipProgressBarHeight)
         }
     }
 
     private var sections: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let title = content.title {
-                textRow(title, isFirst: true)
+                textRow(title)
             }
             if !content.body.isEmpty {
-                VStack(spacing: UPExperienceLayout.tooltipParagraphSpacing) {
+                VStack(spacing: 0) {
                     ForEach(content.body.indices, id: \.self) { index in
-                        textRow(content.body[index], isFirst: content.title == nil)
+                        textRow(content.body[index])
                     }
                 }
                 .padding(.top, content.title == nil ? 0 : UPExperienceLayout.tooltipSectionSpacing)
@@ -112,24 +96,19 @@ internal struct UPExperienceTooltip: View {
                 UPExperienceButton(
                     title: button.buttonLabel, fontSize: button.buttonFontSize, bold: button.isButtonBold,
                     italic: button.isButtonItalic, textAlignment: button.buttonTextAlignment,
-                    alignment: button.buttonFrameAlignment
+                    alignment: button.buttonFrameAlignment,
+                    verticalPadding: Constants.Theme.tooltipButtonVerticalPadding
                 ) {
                     action(content.buttonAction)
                 }
-                .frame(width: rowWidth(isFirst: content.title == nil && content.body.isEmpty))
                 .padding(.top, content.title != nil || !content.body.isEmpty ? Constants.Theme.tooltipActionSpacing : 0)
             }
         }
         .frame(width: width, alignment: .leading)
     }
 
-    private func textRow(_ line: Line, isFirst: Bool) -> some View {
-        let textWidth = rowWidth(isFirst: isFirst)
-        return UPExperienceRichText(line: line, width: textWidth)
-            .frame(width: textWidth)
-    }
-
-    private func rowWidth(isFirst: Bool) -> CGFloat {
-        max(1, width - (isFirst && showsClose ? Constants.Theme.tooltipCloseButtonClearance : 0))
+    private func textRow(_ line: Line) -> some View {
+        UPExperienceRichText(line: line, width: width)
+            .frame(width: width)
     }
 }

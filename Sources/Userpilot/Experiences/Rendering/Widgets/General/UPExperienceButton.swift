@@ -24,6 +24,7 @@ internal struct UPExperienceButton: View {
     var italic = false
     var textAlignment: TextAlignment = .center
     var alignment: Alignment = .center
+    var verticalPadding = UPExperienceLayout.buttonPadding
     let action: () -> Void
 
     var body: some View {
@@ -39,7 +40,7 @@ internal struct UPExperienceButton: View {
             background: secondary ? .clear : style.primary, radius: style.buttonRadius,
             borderColor: secondary ? Constants.Theme.grayColor : style.border,
             borderWidth: secondary ? 1 : style.borderWidth,
-            enabled: enabled && !dimmed, alignment: alignment))
+            enabled: enabled && !dimmed, alignment: alignment, verticalPadding: verticalPadding))
         .disabled(!enabled)
     }
 }
