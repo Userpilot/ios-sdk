@@ -43,11 +43,13 @@ internal extension UPTooltipCardView {
     func measuredContentSize(fittingWidth width: CGFloat) -> CGSize {
         let available = maxContentWidth ?? width
 
-        let natural = systemLayoutSizeFitting(
-            CGSize(width: available, height: UIView.layoutFittingCompressedSize.height),
-            withHorizontalFittingPriority: .fittingSizeLevel,
-            verticalFittingPriority: .fittingSizeLevel
-        )
+        let natural = measuringTextUnwrapped(upTo: available) {
+            systemLayoutSizeFitting(
+                CGSize(width: available, height: UIView.layoutFittingCompressedSize.height),
+                withHorizontalFittingPriority: .fittingSizeLevel,
+                verticalFittingPriority: .fittingSizeLevel
+            )
+        }
         let resolvedWidth = min(ceil(natural.width), available)
 
         let fitted = systemLayoutSizeFitting(
@@ -57,6 +59,20 @@ internal extension UPTooltipCardView {
         )
 
         return CGSize(width: resolvedWidth, height: ceil(fitted.height))
+    }
+
+    /// A multi-line label left on its automatic wrap width wraps at the width it was last laid out at, so
+    /// after a narrower step the natural width could never grow back. Lifted for the natural pass only;
+    /// the height pass needs the automatic width to wrap at the card's real width.
+    private func measuringTextUnwrapped(upTo width: CGFloat, _ measure: () -> CGSize) -> CGSize {
+        let labels = textViews(in: sectionsStackView)
+        labels.forEach { $0.preferredMaxLayoutWidth = width }
+        defer { labels.forEach { $0.preferredMaxLayoutWidth = 0 } }
+        return measure()
+    }
+
+    private func textViews(in view: UIView) -> [UPTextView] {
+        view.subviews.flatMap { ($0 as? UPTextView).map { [$0] } ?? textViews(in: $0) }
     }
 
     func reportPreferredContentSizeIfNeeded() {
