@@ -129,17 +129,6 @@ internal final class TooltipWrapperView: UIView {
         shadowWrappingView.addSubview(contentWrapperView)
         contentWrapperView.addSubview(cardView)
 
-        // Belt and braces for the hotspot. Laying the card out against the
-        // spread keyhole normally keeps them apart, but the layout engine's
-        // shrink-to-fit branch pins an oversized card to the safe edge and *can*
-        // still cover the target. Without this, a tooltip whose only exit is the
-        // target tap would be inescapable.
-        contentWrapperView.hotspotRectProvider = { [weak self] in
-            guard let self, self.backdropView.onTargetTapped != nil,
-                  let hotspot = self.backdropView.hotspotRect else { return nil }
-            return self.backdropView.convert(hotspot, to: self.contentWrapperView)
-        }
-
         // The card clips to the tooltip outline, not to its own bounds — the pointer lives outside them.
         contentWrapperView.clipsToBounds = false
         // The layout engine adds these margins as the border; UIKit's 8pt default would inflate every card.

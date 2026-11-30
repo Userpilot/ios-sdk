@@ -41,18 +41,7 @@ internal final class TooltipPassthroughView: UIView {
 /// still swallow taps meant for the backdrop behind them.
 internal final class TooltipMaskedView: UIView {
 
-    /// The target hotspot's rect in this view's coordinate space, when one is
-    /// active. Taps landing inside it are refused so they reach the backdrop.
-    var hotspotRectProvider: (() -> CGRect?)?
-
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        // Refuse a tap the hotspot owns, even when it lands on the card. The card
-        // sits above the backdrop, so without this it would absorb the tap and
-        // the hotspot would be silently dead wherever the two overlap.
-        if let hotspot = hotspotRectProvider?(), hotspot.contains(point) {
-            return nil
-        }
-
         guard let maskPath = (layer.mask as? CAShapeLayer)?.path else {
             return super.hitTest(point, with: event)
         }
@@ -62,10 +51,14 @@ internal final class TooltipMaskedView: UIView {
 
 // MARK: - Target Passthrough
 
-/// A touch on the target of a step that advances on it belongs to the app, which runs the target's own action.
+/// A touch on the target belongs to the app, which runs the target's own action. The card sits above the target
+/// and keeps every touch on it, so its close button and text never act as the target where the two overlap.
 extension TooltipWrapperView: OverlayTouchPassthrough {
 
     func passesTouch(at point: CGPoint) -> Bool {
-        !isHidden && backdropView.passesTouch(at: convert(point, to: backdropView))
+        guard !isHidden, shadowWrappingView.hitTest(convert(point, to: shadowWrappingView), with: nil) == nil else {
+            return false
+        }
+        return backdropView.passesTouch(at: convert(point, to: backdropView))
     }
 }
