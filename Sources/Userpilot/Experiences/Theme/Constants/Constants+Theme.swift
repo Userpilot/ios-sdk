@@ -123,15 +123,15 @@ extension Constants {
         static let tooltipGap: CGFloat = 8
         /// Minimum distance from the card to the screen edges.
         static let tooltipEdgeMargin: CGFloat = 24
+        /// A window whose shorter side reaches this is a large screen, such as a tablet, where the card
+        /// takes at most half the window. A phone in landscape or an iPad in narrow split view stays below it.
+        static let tooltipLargeScreenMinSide: CGFloat = 600
         static let tooltipPointerWidth: CGFloat = 16
         static let tooltipPointerHeight: CGFloat = 8
         /// How far the lit hole extends beyond the target.
         static let tooltipHighlightPadding: CGFloat = 4
         static let tooltipHighlightCornerRadius: CGFloat = 4
         static let tooltipCornerRadius: CGFloat = 12
-        /// Delays between target lookups, in milliseconds, consumed in order rather than as a total deadline.
-        static let tooltipRetryIntervals = [300, 600, 900, 1_200]
-        /// Gap between the two lookups that must agree before a found target reveals.
         /// The card's padding.
         static let tooltipContentInset: CGFloat = 16
         /// The content's top inset while the close button shows; the first row sits beside the glyph.
@@ -151,6 +151,9 @@ extension Constants {
         static let tooltipStepsCounterHeight: CGFloat = 20
         /// The dots' row, as tall as a dot.
         static let tooltipStepsDotsHeight: CGFloat = 6
+        /// Delays between target lookups, in milliseconds, consumed in order rather than as a total deadline.
+        static let tooltipRetryIntervals = [300, 600, 900, 1_200]
+        /// Gap between the two lookups that must agree before a found target reveals.
         static let tooltipStillnessInterval: TimeInterval = 0.1
         /// Longest wait for a moving target to stop; after it the tooltip reveals at the latest position.
         static let tooltipStillnessTimeout: TimeInterval = 2

@@ -31,10 +31,6 @@ internal enum TooltipLayoutEngine {
 
     // MARK: Constants
 
-    /// A window whose shorter side reaches this is a large screen, such as a tablet. A phone in
-    /// landscape or an iPad in narrow split view stays below it.
-    static let largeScreenMinSide: CGFloat = 600
-
     /// Floor for the card's content height, so a shrunk card stays legible
     /// rather than collapsing to a sliver.
     static let minContentHeight: CGFloat = 46
@@ -122,7 +118,8 @@ internal enum TooltipLayoutEngine {
     /// than half the window.
     static func maxCardWidth(containerBounds: CGRect, layoutMargins: UIEdgeInsets) -> CGFloat {
         let safeWidth = max(containerBounds.width - layoutMargins.left - layoutMargins.right, 0)
-        guard min(containerBounds.width, containerBounds.height) >= largeScreenMinSide else { return safeWidth }
+        let shorterSide = min(containerBounds.width, containerBounds.height)
+        guard shorterSide >= Constants.Theme.tooltipLargeScreenMinSide else { return safeWidth }
         return min(containerBounds.width / 2, safeWidth)
     }
 
