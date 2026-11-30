@@ -70,10 +70,10 @@ final class LifecycleMonitorTests: XCTestCase {
     func testSubscriptionAndQueuedCatchUp_doNotRetainDelegate() {
         let monitor = makeMonitor(state: .active)
         var delegate: RecordingLifecycleDelegate? = RecordingLifecycleDelegate()
-        weak var weakDelegate = delegate
+        let isDelegateReleased = { [weak delegate] in delegate == nil }
         if let delegate { monitor.addDelegate(delegate, replayCurrentState: true) }
         delegate = nil
-        XCTAssertNil(weakDelegate)
+        XCTAssertTrue(isDelegateReleased())
         drainMainQueue()
         center.post(name: UIApplication.didBecomeActiveNotification, object: nil)
     }
@@ -94,11 +94,11 @@ final class LifecycleMonitorTests: XCTestCase {
 
     func testMonitorCanBeReleasedWithObserversInstalled() {
         var monitor: LifecycleMonitor? = makeMonitor()
-        weak var weakMonitor = monitor
+        let isMonitorReleased = { [weak monitor] in monitor == nil }
         let delegate = RecordingLifecycleDelegate()
         monitor?.addDelegate(delegate, replayCurrentState: false)
         monitor = nil
-        XCTAssertNil(weakMonitor)
+        XCTAssertTrue(isMonitorReleased())
         center.post(name: UIApplication.didBecomeActiveNotification, object: nil)
         XCTAssertEqual(delegate.activeCount, 0)
     }

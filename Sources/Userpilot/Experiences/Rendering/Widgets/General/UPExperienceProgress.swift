@@ -15,6 +15,7 @@ internal struct UPExperienceProgress: View {
     @SwiftUI.Environment(\.experienceStyle) private var style
     let count: Int
     let current: Int
+    var minimumDotsHeight: CGFloat = 20
 
     var body: some View {
         Group {
@@ -33,7 +34,7 @@ internal struct UPExperienceProgress: View {
                             .frame(width: UPExperienceLayout.dotSize, height: UPExperienceLayout.dotSize)
                     }
                 }
-                .frame(maxWidth: .infinity, minHeight: 20)
+                .frame(maxWidth: .infinity, minHeight: minimumDotsHeight)
             } else {
                 // The bar's filled share is the steps reached so far.
                 GeometryReader { geometry in

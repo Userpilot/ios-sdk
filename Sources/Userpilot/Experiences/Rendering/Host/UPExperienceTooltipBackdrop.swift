@@ -15,15 +15,14 @@ import UIKit
 
 // MARK: - UPExperienceTooltipBackdrop
 
-/// Draws a dim with an even-odd rounded keyhole around the tooltip target. A touch inside the keyhole falls
-/// through to the app window, so the target runs its own action, and a tap there also runs
-/// `onTargetTapped`; a tap on the dim is consumed without acting on it.
+/// Draws a dim with a rounded keyhole. Touches in the keyhole outside the card reach the app's target.
+/// An authored target action runs after the app receives the tap.
 internal final class UPExperienceTooltipBackdrop: UIView {
 
     // MARK: Properties
 
     /// Runs the authored action for a tap inside the keyhole, after the target ran its own.
-    /// `nil` keeps the keyhole blocking, and a tap on the dim does nothing.
+    /// `nil` leaves the target only its own action; a tap on the dim does nothing either way.
     var onTargetTapped: (() -> Void)? {
         didSet { refreshAccessibility() }
     }
@@ -211,9 +210,10 @@ internal final class UPExperienceTooltipBackdrop: UIView {
         handleTap(at: recognizer.location(in: self))
     }
 
-    /// Whether a touch at `point`, in this view's space, belongs to the target in the app window.
+    /// Whether a touch at `point`, in this view's space, belongs to the target in the app window, with or
+    /// without a target tap action.
     func passesTouch(at point: CGPoint) -> Bool {
-        onTargetTapped != nil && hotspotPath?.contains(point) == true
+        hotspotPath?.contains(point) == true
     }
 
     /// The dismissed tooltip no longer watches the app.

@@ -105,8 +105,7 @@ internal final class UPExperienceTooltipCard: UIView {
     /// Measures the same SwiftUI card used on screen, at the width its content wants within the overlay.
     func measuredContentSize(fittingWidth width: CGFloat) -> CGSize {
         if let measured, abs(measured.width - width) < 0.5 { return measured.size }
-        let available = min(width, TooltipLayoutEngine.defaultMaxWidth)
-        let resolved = min(ceil(naturalContentWidth()) + TooltipStyle.contentInset * 2, available)
+        let resolved = min(ceil(naturalContentWidth()) + Constants.Theme.tooltipContentInset * 2, width)
         let displayed = controller.rootView
         controller.rootView = card(width: resolved, measuring: true)
         let height = controller.sizeThatFits(in: CGSize(width: resolved, height: .greatestFiniteMagnitude)).height
@@ -119,7 +118,7 @@ internal final class UPExperienceTooltipCard: UIView {
     private func card(width: CGFloat, measuring: Bool) -> AnyView {
         guard let content else { return AnyView(EmptyView()) }
         let card = UPExperienceTooltip(
-            content: content, width: max(1, width - 2 * TooltipStyle.contentInset), page: page,
+            content: content, width: max(1, width - 2 * Constants.Theme.tooltipContentInset), page: page,
             showsClose: showsClose, closeColor: closeColor, progress: progress,
             measuring: measuring, scrolls: scrollsBody,
             action: { [weak self] in self?.onAction?($0) }, close: { [weak self] in self?.onClose?() })
@@ -139,18 +138,22 @@ internal final class UPExperienceTooltipCard: UIView {
         guard let content else { return 0 }
         let category = textSize
         let unbounded = CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
-        var widths = ([content.title].compactMap { $0 } + content.body).map { line -> CGFloat in
+        func textWidth(_ line: Line) -> CGFloat {
             line.textRuns(style: style)
                 .attributedString(family: style.fontName, category: category, alignment: line.runAlignment)
                 .boundingRect(with: unbounded, options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
                 .width
         }
+        let clearance = showsClose ? Constants.Theme.tooltipCloseButtonClearance : 0
+        var widths = content.body.map { textWidth($0) + (content.title == nil ? clearance : 0) }
+        if let title = content.title { widths.append(textWidth(title) + clearance) }
         if let button = content.button {
             let font = ExperienceFonts.font(
                 family: style.fontName, size: button.buttonFontSize, bold: button.isButtonBold,
                 italic: button.isButtonItalic, category: category)
             let label = (button.buttonLabel as NSString).size(withAttributes: [.font: font]).width
-            widths.append(label + UPExperienceLayout.buttonPadding * 2)
+            let isFirstRow = content.title == nil && content.body.isEmpty
+            widths.append(label + UPExperienceLayout.buttonPadding * 2 + (isFirstRow ? clearance : 0))
         }
         if showsClose { widths.append(UPExperienceLayout.touchTargetSize) }
         if let progress, style.dots {

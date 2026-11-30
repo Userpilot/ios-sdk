@@ -30,6 +30,7 @@ struct ContentView: View {
                             Button("Back") {
                                 showClickAnalyticsStateSwap = false
                             }
+                                .userpilotTarget("sample.ContentView.button.1")
                         }
                     }
             }
@@ -188,6 +189,7 @@ struct ContentView: View {
                                 Button("Close") {
                                     showClickAnalyticsFullScreen = false
                                 }
+                                    .userpilotTarget("sample.ContentView.button.2")
                             }
                         }
                 }
@@ -197,7 +199,9 @@ struct ContentView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(action: { UserpilotManager.shared.debug() }) {
                         Image(systemName: "ladybug")
+                            .userpilotTarget("sample.ContentView.image.1")
                     }
+                        .userpilotTarget("sample.ContentView.button.3")
                     .accessibilityLabel("Open debugger")
                 }
             }
@@ -213,20 +217,24 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 14) {
                 Image(systemName: "app.badge.checkmark.fill")
+                    .userpilotTarget("sample.ContentView.image.2")
                     .font(.system(size: 36))
                     .symbolRenderingMode(.palette)
                     .foregroundStyle(.white, .blue.opacity(0.85))
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("SwiftUI sample")
+                        .userpilotTarget("sample.ContentView.text.1")
                         .font(.title2.weight(.bold))
                     Text("Pick a section below to try Userpilot SDK features end to end.")
+                        .userpilotTarget("sample.ContentView.text.2")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
             }
 
             Text("This home screen is tagged with .userpilotScreenName(\"HomeScreen\") for automatic screen naming.")
+                .userpilotTarget("sample.ContentView.text.3")
                 .font(.caption)
                 .foregroundStyle(.tertiary)
         }
@@ -266,14 +274,17 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: sectionIcon)
+                    .userpilotTarget("sample.ContentView.image.3.\(title)")
                     .font(.title3)
                     .foregroundStyle(sectionTint)
                     .frame(width: 28)
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(title)
+                        .userpilotTarget("sample.ContentView.text.4.\(title)")
                         .font(.title3.weight(.semibold))
                     Text(description)
+                        .userpilotTarget("sample.ContentView.text.5.\(title)")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -305,6 +316,7 @@ struct ContentView: View {
         Button(action: action) {
             HStack(spacing: 14) {
                 Image(systemName: icon)
+                    .userpilotTarget("sample.ContentView.image.4.\(title)")
                     .font(.title3)
                     .frame(width: 40, height: 40)
                     .background(.white.opacity(0.22))
@@ -312,8 +324,10 @@ struct ContentView: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
+                        .userpilotTarget("sample.ContentView.text.6.\(title)")
                         .font(.headline)
                     Text(subtitle)
+                        .userpilotTarget("sample.ContentView.text.7.\(title)")
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.88))
                         .multilineTextAlignment(.leading)
@@ -322,6 +336,7 @@ struct ContentView: View {
                 Spacer(minLength: 6)
 
                 Image(systemName: "chevron.right")
+                    .userpilotTarget("sample.ContentView.image.5.\(title)")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.white.opacity(0.75))
             }
@@ -338,6 +353,7 @@ struct ContentView: View {
             .clipShape(RoundedRectangle(cornerRadius: 14))
             .shadow(color: gradient.first?.opacity(0.35) ?? .clear, radius: 8, y: 4)
         }
+            .userpilotTarget("sample.ContentView.button.4.\(title)")
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits([.isButton])

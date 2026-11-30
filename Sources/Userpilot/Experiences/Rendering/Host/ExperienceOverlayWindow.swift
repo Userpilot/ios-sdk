@@ -115,8 +115,8 @@ internal final class ExperienceOverlayWindow: UIWindow, LifecycleDelegate {
         let content = (presented as? UPExperienceHostingController)?.tooltipController ?? presented
         if content.view.isHidden { return true }
         guard let tooltip = content as? UPExperienceTooltipController else { return false }
-        let backdrop = tooltip.wrapperView.backdropView
-        return backdrop.passesTouch(at: convert(point, to: backdrop))
+        let wrapper = tooltip.wrapperView
+        return wrapper.passesTouch(at: convert(point, to: wrapper))
     }
 
     // MARK: - Presentation
@@ -231,7 +231,7 @@ internal final class ExperienceOverlayWindow: UIWindow, LifecycleDelegate {
         if let active = UIApplication.shared.activeWindowScenes.first {
             return active
         }
-        return UIApplication.shared.windows
+        return UIApplication.shared.allWindows
             .first(where: { !$0.isUserpilotWindow })?
             .windowScene
     }

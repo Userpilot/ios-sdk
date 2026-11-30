@@ -25,18 +25,7 @@ import UIKit
 /// swallow taps meant for the backdrop behind them.
 internal final class UPExperienceTooltipMaskedView: UIView {
 
-    /// The target hotspot's rect in this view's coordinate space, when one is
-    /// active. Taps landing inside it are refused so they reach the backdrop.
-    var hotspotRectProvider: (() -> CGRect?)?
-
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        // Refuse a tap the hotspot owns, even when it lands on the card. The card
-        // sits above the backdrop, so without this it would absorb the tap and
-        // the hotspot would be silently dead wherever the two overlap.
-        if let hotspot = hotspotRectProvider?(), hotspot.contains(point) {
-            return nil
-        }
-
         let outline = UIBezierPath(roundedRect: bounds, cornerRadius: layer.cornerRadius)
         return outline.contains(point) ? super.hitTest(point, with: event) : nil
     }

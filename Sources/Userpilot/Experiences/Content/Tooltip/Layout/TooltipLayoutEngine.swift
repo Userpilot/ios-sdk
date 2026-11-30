@@ -31,9 +31,6 @@ internal enum TooltipLayoutEngine {
 
     // MARK: Constants
 
-    /// Widest a card gets when nothing else constrains it.
-    static let defaultMaxWidth: CGFloat = 400
-
     /// Floor for the card's content height, so a shrunk card stays legible
     /// rather than collapsing to a sliver.
     static let minContentHeight: CGFloat = 46
@@ -106,14 +103,24 @@ internal enum TooltipLayoutEngine {
     /// extends whichever axis the chosen side runs along, so it can only be
     /// added once that side is known.
     private static func cardSize(for input: TooltipLayoutInput, in safeBounds: CGRect) -> CGSize {
-        let width = ceil(contentWidth(for: input) ?? defaultMaxWidth)
+        let maxWidth = maxCardWidth(containerBounds: input.containerBounds, layoutMargins: input.layoutMargins)
+        let width = ceil(contentWidth(for: input) ?? maxWidth)
         var height = ceil(max(input.preferredContentSize?.height ?? 0, minContentHeight))
         height += input.borderInsets.top + input.borderInsets.bottom
 
         return CGSize(
-            width: min(width, safeBounds.width),
+            width: min(width, maxWidth),
             height: min(height, safeBounds.height)
         )
+    }
+
+    /// Widest the card may be: the window between its margins, and on a large screen no more
+    /// than half the window.
+    static func maxCardWidth(containerBounds: CGRect, layoutMargins: UIEdgeInsets) -> CGFloat {
+        let safeWidth = max(containerBounds.width - layoutMargins.left - layoutMargins.right, 0)
+        let shorterSide = min(containerBounds.width, containerBounds.height)
+        guard shorterSide >= Constants.Theme.tooltipLargeScreenMinSide else { return safeWidth }
+        return min(containerBounds.width / 2, safeWidth)
     }
 
     /// The measured content width with the border added back.

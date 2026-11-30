@@ -29,6 +29,13 @@ extension UIApplication: TopControllerGetting {
             .compactMap { $0 as? UIWindowScene }
     }
 
+    /// All scene windows, or the process windows for apps using the original app-delegate lifecycle.
+    @available(iOS 13.0, *)
+    var allWindows: [UIWindow] {
+        let scenes = connectedScenes.compactMap { $0 as? UIWindowScene }
+        return scenes.isEmpty ? windows : scenes.flatMap(\.windows)
+    }
+
     // Prefer the active window scene, but in the case where there's no active scene, use
     // the one from the main app window.
     @available(iOS 13.0, *)

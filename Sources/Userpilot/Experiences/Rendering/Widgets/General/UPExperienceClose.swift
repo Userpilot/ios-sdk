@@ -16,6 +16,8 @@ internal struct UPExperienceClose: View {
     @SwiftUI.Environment(\.experienceStyle) private var style
     /// The style's text color unless given, such as a flow's authored close color.
     var color: UIColor?
+    var glyphSize = UPExperienceLayout.closeGlyphSize
+    var trailingPadding = -UPExperienceLayout.closeTargetInset
     let action: () -> Void
 
     var body: some View {
@@ -24,7 +26,7 @@ internal struct UPExperienceClose: View {
             Spacer()
             Button(action: action) {
                 Image(systemName: "xmark")
-                    .font(.system(size: UPExperienceLayout.closeGlyphSize, weight: .semibold))
+                    .font(.system(size: glyphSize, weight: .semibold))
                     .foregroundColor(Color(color ?? style.text))
                     .frame(width: UPExperienceLayout.touchTargetSize, height: UPExperienceLayout.touchTargetSize)
                     // A transparent frame isn't tappable on its own; the whole 44 pt square is the target.
@@ -33,7 +35,7 @@ internal struct UPExperienceClose: View {
             .buttonStyle(PlainButtonStyle())
             .accessibility(label: Text("Close"))
             // The symbol, not its target, lines up with the content edge.
-            .padding(.trailing, -UPExperienceLayout.closeTargetInset)
+            .padding(.trailing, trailingPadding)
         }
     }
 }

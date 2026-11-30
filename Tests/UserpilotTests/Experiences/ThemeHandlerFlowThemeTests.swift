@@ -313,17 +313,19 @@ extension ThemeHandlerFlowThemeTests {
                 """
             return try JSONDecoder().decode(Step.self, from: Data(json.utf8))
         } + [step(4, .modal)]
-        let content = flow(steps: steps)
+        // A step without a type is a modal, so its position applies too.
+        let untyped = #"{"id":5,"order":4,"sections":[],"settings":{"position":"top"}}"#
+        let content = flow(steps: steps + [try JSONDecoder().decode(Step.self, from: Data(untyped.utf8))])
         let themes = themeHandler.flowThemes(for: content, isFlowSegment: true)
 
-        XCTAssertEqual(themes.map { $0.carousel?.general?.contentAlignment }, [.top, .middle, .middle, .middle])
+        XCTAssertEqual(themes.map { $0.carousel?.general?.contentAlignment }, [.top, .middle, .middle, .middle, .top])
         XCTAssertEqual(themes.first?.carousel?.fontFamily, "Inter")
 
         themeHandler.setAppTheme(name: "App")
         let app = ExperienceTheme(general: GeneralStyle(contentAlignment: .top, fontFamily: "AppFont"))
         _ = themeHandler.saveAppTheme(ThemeContent(id: 9, title: "App", themeData: baseTheme(flow: app)), title: "App")
         let appThemes = themeHandler.flowThemes(for: content, isFlowSegment: true)
-        XCTAssertEqual(appThemes.map { $0.carousel?.general?.contentAlignment }, [.top, .middle, .middle, .top])
+        XCTAssertEqual(appThemes.map { $0.carousel?.general?.contentAlignment }, [.top, .middle, .middle, .top, .top])
         XCTAssertEqual(appThemes.first?.carousel?.fontFamily, "AppFont")
     }
 }

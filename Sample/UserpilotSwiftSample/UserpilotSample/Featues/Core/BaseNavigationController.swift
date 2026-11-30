@@ -10,6 +10,11 @@ import UIKit
 
 class BaseNavigationController: UINavigationController {
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
+    }
+
     // Indicates if a UIViewController is currently being pushed onto this navigation controller
     private var duringPushAnimation = false
     private var isSwipeBackeEnabled = true

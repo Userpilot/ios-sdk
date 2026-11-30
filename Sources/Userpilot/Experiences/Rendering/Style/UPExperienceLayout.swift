@@ -90,15 +90,15 @@ internal enum UPExperienceLayout {
     /// Cards other than full screen hug their content, up to this share of the space between the bars.
     static let cardMaxHeightFraction: CGFloat = 0.8
     /// Space between a tooltip's highlighted target and its card.
-    static let tooltipTargetGap: CGFloat = 8
+    static let tooltipTargetGap = Constants.Theme.tooltipGap
     /// A tooltip card keeps this far from the screen edges.
-    static let tooltipEdgeMargin: CGFloat = 16
+    static let tooltipEdgeMargin = Constants.Theme.tooltipEdgeMargin
     /// The highlight around a tooltip's target reaches this far past it.
-    static let tooltipHighlightPadding: CGFloat = 4
+    static let tooltipHighlightPadding = Constants.Theme.tooltipHighlightPadding
     /// Corner radius of the highlight around a tooltip's target.
-    static let tooltipHighlightRadius: CGFloat = 4
+    static let tooltipHighlightRadius = Constants.Theme.tooltipHighlightCornerRadius
     /// Corner radius of a tooltip card; other cards use the theme's radius.
-    static let tooltipCardRadius: CGFloat = 12
+    static let tooltipCardRadius = Constants.Theme.tooltipCornerRadius
     /// Space between a tooltip's title, body, button and progress.
     static let tooltipSectionSpacing: CGFloat = 12
     /// Space between a tooltip's paragraphs.

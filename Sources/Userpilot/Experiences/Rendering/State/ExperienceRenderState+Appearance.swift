@@ -106,7 +106,7 @@ extension ExperienceRenderState {
         case .survey(let model): return model.surveyTheme?.borderRadius ?? 24
         case .nps(let model): return model.npsTheme?.borderRadius ?? 24
         case .thankYou(_, let theme): return theme.borderRadius
-        case .tooltip: return TooltipStyle.cornerRadius
+        case .tooltip: return Constants.Theme.tooltipCornerRadius
         }
     }
 

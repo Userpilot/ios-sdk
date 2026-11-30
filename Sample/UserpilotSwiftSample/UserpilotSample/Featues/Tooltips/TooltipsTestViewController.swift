@@ -19,6 +19,11 @@ import Userpilot
 
 final class TooltipsTestViewController: UIViewController {
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
+    }
+
     // MARK: - UI
 
     private let scrollView = UIScrollView()

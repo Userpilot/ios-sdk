@@ -17,8 +17,8 @@ import UIKit
 ///
 /// UIKit has no window-wide layout or draw callback and nothing is swizzled, so the window's layer tree
 /// is compared with its last signature each time the main run loop goes idle, at most every
-/// `sampleInterval`. An idle app costs nothing. Content redrawn inside an unchanged frame, such as new
-/// text in a fixed-size label, does not change the signature.
+/// `sampleInterval`. An idle app is looked at less and less often, down to once a second. Content redrawn
+/// inside an unchanged frame, such as new text in a fixed-size label, does not change the signature.
 internal final class TooltipLayoutObserver {
 
     // MARK: Nested Types
@@ -26,6 +26,8 @@ internal final class TooltipLayoutObserver {
     private enum Constants {
         /// Shortest gap between two signatures, so scrolling or an animation costs at most ten walks a second.
         static let sampleInterval: CFTimeInterval = 0.1
+        /// Longest wait for a trailing look, reached by doubling `sampleInterval` while nothing changes.
+        static let longestTrailingDelay: CFTimeInterval = 1
         /// After Core Animation's commit, so a signature sees the layout just applied.
         static let observerOrder = CFIndex.max
     }
@@ -46,9 +48,9 @@ internal final class TooltipLayoutObserver {
     /// Whether the next idle run loop must sample, because the trailing look is due.
     private var isSampleDue = false
 
-    /// Whether the last look was a trailing one that found nothing. Reading the layer tree wakes the run loop
-    /// once more, and a trailing look scheduled from that wake would keep an idle app sampling forever.
-    private var shouldSkipNextWake = false
+    /// Wait before the next trailing look. Reading the layer tree wakes the run loop once more, so an idle app
+    /// keeps scheduling trailing looks; each that finds nothing doubles the wait, and a change resets it.
+    private var trailingDelay = Constants.sampleInterval
 
     // MARK: Initialization
 
@@ -82,7 +84,7 @@ internal final class TooltipLayoutObserver {
         trailingSample?.cancel()
         trailingSample = nil
         isSampleDue = false
-        shouldSkipNextWake = false
+        trailingDelay = Constants.sampleInterval
         guard let observer = runLoopObserver else { return }
         CFRunLoopObserverInvalidate(observer)
         runLoopObserver = nil
@@ -97,10 +99,6 @@ internal final class TooltipLayoutObserver {
             sample()
             return
         }
-        guard !shouldSkipNextWake else {
-            shouldSkipNextWake = false
-            return
-        }
         guard trailingSample == nil else { return }
         // A change made just before the app went idle would otherwise never be compared. The wake this
         // causes samples here, after the commit, rather than inside the block.
@@ -110,7 +108,7 @@ internal final class TooltipLayoutObserver {
         }
         trailingSample = workItem
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + (Constants.sampleInterval - sinceLastSample), execute: workItem
+            deadline: .now() + max(trailingDelay - sinceLastSample, 0), execute: workItem
         )
     }
 
@@ -121,9 +119,12 @@ internal final class TooltipLayoutObserver {
         trailingSample = nil
         lastSampledAt = CACurrentMediaTime()
         let signature = root()?.layer.userpilotLayoutSignature()
-        shouldSkipNextWake = isTrailingLook && signature == lastSignature
-        guard signature != lastSignature else { return }
+        guard signature != lastSignature else {
+            if isTrailingLook { trailingDelay = min(trailingDelay * 2, Constants.longestTrailingDelay) }
+            return
+        }
         lastSignature = signature
+        trailingDelay = Constants.sampleInterval
         onChange?()
     }
 }

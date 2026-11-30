@@ -40,6 +40,12 @@ final class BuilderHubViewController: BaseViewController {
 
 extension BuilderHubViewController: UITableViewDataSource, UITableViewDelegate {
 
+    func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        cell.layoutIfNeeded()
+        let screen = "sample.\(String(describing: type(of: self)))"
+        cell.assignSampleTargetIdentifiers(prefix: "\(screen).row.\(indexPath.section).\(indexPath.row)")
+    }
+
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         items.count
     }

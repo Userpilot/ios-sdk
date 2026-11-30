@@ -89,7 +89,7 @@ final class CaptureDocumentTests: XCTestCase {
     }
 
     func testNoTokenOrURLAnywhereInTheDocument() throws {
-        let link = try XCTUnwrap(CaptureLink.from(sessionID: "cap-secret", platform: "ios", token: "secret-token"))
+        _ = try XCTUnwrap(CaptureLink.from(sessionID: "cap-secret", platform: "ios", token: "secret-token"))
         let document = CaptureFixture.make().document
         let text = try XCTUnwrap(String(data: JSONEncoder().encode(document), encoding: .utf8))
 

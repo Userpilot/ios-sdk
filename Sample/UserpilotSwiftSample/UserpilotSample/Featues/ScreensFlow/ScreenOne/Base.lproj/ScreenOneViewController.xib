@@ -17,13 +17,16 @@
         </placeholder>
         <placeholder placeholderIdentifier="IBFirstResponder" id="-2" customClass="UIResponder"/>
         <view contentMode="scaleToFill" id="bta-6C-5oK">
+                    <accessibility key="accessibilityConfiguration" identifier="sample.ScreenOneViewController.view"/>
             <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
             <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
             <subviews>
                 <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="16" translatesAutoresizingMaskIntoConstraints="NO" id="sTU-x5-qF7">
+                    <accessibility key="accessibilityConfiguration" identifier="sample.ScreenOneViewController.stackView-sTU-x5-qF7"/>
                     <rect key="frame" x="24" y="131" width="345" height="621"/>
                     <subviews>
                         <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="sQN-ah-UnD">
+                    <accessibility key="accessibilityConfiguration" identifier="sample.ScreenOneViewController.view-sQN-ah-UnD"/>
                             <rect key="frame" x="0.0" y="0.0" width="345" height="100"/>
                             <color key="backgroundColor" red="0.67843137249999996" green="0.84705882349999995" blue="0.90196078430000004" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                             <constraints>
@@ -31,9 +34,11 @@
                             </constraints>
                         </view>
                         <stackView opaque="NO" contentMode="scaleToFill" distribution="fillEqually" spacing="24" translatesAutoresizingMaskIntoConstraints="NO" id="zSY-hv-vkm">
+                    <accessibility key="accessibilityConfiguration" identifier="sample.ScreenOneViewController.stackView-zSY-hv-vkm"/>
                             <rect key="frame" x="0.0" y="116" width="345" height="100"/>
                             <subviews>
                                 <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="bDd-eW-vBR">
+                    <accessibility key="accessibilityConfiguration" identifier="sample.ScreenOneViewController.view-bDd-eW-vBR"/>
                                     <rect key="frame" x="0.0" y="0.0" width="160.66666666666666" height="100"/>
                                     <color key="backgroundColor" red="1" green="0.71372549019999998" blue="0.75686274509999996" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                     <constraints>
@@ -41,6 +46,7 @@
                                     </constraints>
                                 </view>
                                 <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="sJ0-Dz-w98">
+                    <accessibility key="accessibilityConfiguration" identifier="sample.ScreenOneViewController.view-sJ0-Dz-w98"/>
                                     <rect key="frame" x="184.66666666666663" y="0.0" width="160.33333333333337" height="100"/>
                                     <color key="backgroundColor" red="0.68627450980000004" green="0.93333333330000001" blue="0.93333333330000001" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                                     <constraints>
@@ -50,6 +56,7 @@
                             </subviews>
                         </stackView>
                         <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="R87-Iq-b82">
+                    <accessibility key="accessibilityConfiguration" identifier="sample.ScreenOneViewController.view-R87-Iq-b82"/>
                             <rect key="frame" x="0.0" y="232" width="345" height="100"/>
                             <color key="backgroundColor" red="1" green="0.89411764709999997" blue="0.88235294119999996" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                             <constraints>
@@ -57,12 +64,14 @@
                             </constraints>
                         </view>
                         <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="O36-Qc-hhR">
+                    <accessibility key="accessibilityConfiguration" identifier="sample.ScreenOneViewController.view-O36-Qc-hhR"/>
                             <rect key="frame" x="0.0" y="348" width="345" height="273"/>
                             <color key="backgroundColor" red="1" green="0.85490196080000003" blue="0.72549019609999998" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         </view>
                     </subviews>
                 </stackView>
                 <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="h3b-cK-SXv" customClass="LiquidGlassButton" customModule="UserpilotSample" customModuleProvider="target">
+                    <accessibility key="accessibilityConfiguration" identifier="sample.ScreenOneViewController.button-h3b-cK-SXv"/>
                     <rect key="frame" x="24" y="756" width="345" height="52"/>
                     <constraints>
                         <constraint firstAttribute="height" constant="52" id="1Ss-rs-9bb"/>

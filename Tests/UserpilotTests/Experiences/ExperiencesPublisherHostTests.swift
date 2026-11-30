@@ -15,7 +15,7 @@ import XCTest
 extension ExperiencesPublisherTests {
     /// TIP-007: resign the app input before handing the tooltip to its separate presentation host.
     func testTooltipEndsEditingInAdmittedWindowBeforePresentation() throws {
-        let previousKeyWindow = UIApplication.shared.windows.first { $0.isKeyWindow }
+        let previousKeyWindow = UIApplication.shared.allWindows.first { $0.isKeyWindow }
         let targetWindow = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
         let targetController = UIViewController()
         targetWindow.rootViewController = targetController

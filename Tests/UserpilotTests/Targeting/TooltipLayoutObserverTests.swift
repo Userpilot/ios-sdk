@@ -69,6 +69,26 @@ final class TooltipLayoutObserverTests: XCTestCase {
         XCTAssertEqual(changes, 2, "The add, then the move made in the next turn")
     }
 
+    func testAChangeRightAfterAQuietTrailingLook_isStillReported() {
+        let root = UIView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        var looks = 0
+        var changes = 0
+        let observer = TooltipLayoutObserver(root: {
+            looks += 1
+            // The second read is the trailing look, which finds nothing; the app changes in the next turn.
+            if looks == 2 { DispatchQueue.main.async { root.addSubview(UIView()) } }
+            return root
+        })
+        observer.onChange = { changes += 1 }
+        observer.start()
+        addTeardownBlock { observer.stop() }
+
+        DispatchQueue.main.async {}
+        CFRunLoopRunInMode(.defaultMode, 1, false)
+
+        XCTAssertEqual(changes, 1)
+    }
+
     func testAnUnchangedWindow_orAStoppedObserver_neverSettles() {
         let unchanged = UIView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
         let changed = UIView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))

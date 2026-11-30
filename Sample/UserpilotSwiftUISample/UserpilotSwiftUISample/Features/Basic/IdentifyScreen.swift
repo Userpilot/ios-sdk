@@ -23,6 +23,7 @@ struct IdentifyScreen: View {
 
                 formCard(title: "User ID", subtitle: "Required to identify this device session.", icon: "person.fill") {
                     TextField("e.g. user_48291", text: $userId)
+                        .userpilotTarget("sample.IdentifyScreen.textfield.1")
                         .textContentType(.username)
                         .autocorrectionDisabled()
                         .padding(14)
@@ -41,6 +42,7 @@ struct IdentifyScreen: View {
 
                 Button(action: saveIdentify) {
                     Label("Save & identify", systemImage: "checkmark.circle.fill")
+                        .userpilotTarget("sample.IdentifyScreen.label.1")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
@@ -57,11 +59,13 @@ struct IdentifyScreen: View {
                         .clipShape(RoundedRectangle(cornerRadius: 14))
                         .shadow(color: .indigo.opacity(userId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0 : 0.35), radius: 10, y: 4)
                 }
+                    .userpilotTarget("sample.IdentifyScreen.button.1")
                 .disabled(userId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .buttonStyle(.plain)
 
                 if didSave {
                     Label("Identify sent to Userpilot.", systemImage: "paperplane.fill")
+                        .userpilotTarget("sample.IdentifyScreen.label.2")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity)
@@ -79,8 +83,10 @@ struct IdentifyScreen: View {
     private var headerCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Identify user", systemImage: "person.crop.circle.badge.plus")
+                .userpilotTarget("sample.IdentifyScreen.label.3")
                 .font(.title3.weight(.semibold))
             Text("Sets the active user in the SDK. Properties are merged into the user profile when keys are non-empty.")
+                .userpilotTarget("sample.IdentifyScreen.text.1")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -111,11 +117,14 @@ struct IdentifyScreen: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
                 Image(systemName: icon)
+                    .userpilotTarget("sample.IdentifyScreen.image.1.\(title)")
                     .foregroundStyle(.indigo)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
+                        .userpilotTarget("sample.IdentifyScreen.text.2.\(title)")
                         .font(.headline)
                     Text(subtitle)
+                        .userpilotTarget("sample.IdentifyScreen.text.3.\(title)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -133,15 +142,18 @@ struct IdentifyScreen: View {
     private func propertyRow(key: Binding<String>, value: Binding<String>, rowLabel: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(rowLabel)
+                .userpilotTarget("sample.IdentifyScreen.text.4.\(rowLabel)")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
 
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Key")
+                        .userpilotTarget("sample.IdentifyScreen.text.5.\(rowLabel)")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                     TextField("plan", text: key)
+                        .userpilotTarget("sample.IdentifyScreen.textfield.2.\(rowLabel)")
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .padding(10)
@@ -152,9 +164,11 @@ struct IdentifyScreen: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Value")
+                        .userpilotTarget("sample.IdentifyScreen.text.6.\(rowLabel)")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                     TextField("pro", text: value)
+                        .userpilotTarget("sample.IdentifyScreen.textfield.3.\(rowLabel)")
                         .padding(10)
                         .background(Color(.tertiarySystemGroupedBackground))
                         .clipShape(RoundedRectangle(cornerRadius: 10))

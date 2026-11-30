@@ -113,7 +113,7 @@ final class UPExperienceBackdropTests: XCTestCase {
         XCTAssertFalse(backdrop.passesTouch(at: outside))
         XCTAssertTrue(backdrop.passesTouch(at: inside))
         backdrop.onTargetTapped = nil
-        XCTAssertFalse(backdrop.passesTouch(at: inside))
+        XCTAssertTrue(backdrop.passesTouch(at: inside))
         XCTAssertNil(backdrop.accessibilityElements)
     }
 

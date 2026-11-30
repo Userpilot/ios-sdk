@@ -10,6 +10,11 @@ import UIKit
 
 class AddPropertyDialogViewController: UIViewController {
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
+    }
+
     // MARK: - IBOutlets
 
     @IBOutlet weak var propertyTitle: UITextField! {

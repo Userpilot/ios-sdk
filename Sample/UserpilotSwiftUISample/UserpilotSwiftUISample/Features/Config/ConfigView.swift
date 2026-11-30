@@ -9,6 +9,7 @@
 //
 
 import SwiftUI
+import Userpilot
 
 struct ConfigView: View {
     @State private var config = SampleConfig.load()
@@ -18,6 +19,7 @@ struct ConfigView: View {
         Form {
             Section("App token") {
                 TextField("Enter your app token", text: $config.token)
+                    .userpilotTarget("sample.ConfigView.textfield.1")
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
             }
@@ -26,11 +28,14 @@ struct ConfigView: View {
                     Toggle(isOn: Binding(get: { config[flag] }, set: { config[flag] = $0 })) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(flag.title)
+                                .userpilotTarget("sample.ConfigView.text.1.\(flag)")
                             Text(flag.description)
+                                .userpilotTarget("sample.ConfigView.text.2.\(flag)")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
+                        .userpilotTarget("sample.ConfigView.toggle.1.\(flag)")
                 }
             }
             Section {
@@ -38,9 +43,11 @@ struct ConfigView: View {
                     config.save()
                     saved = true
                 }
+                    .userpilotTarget("sample.ConfigView.button.1")
                 .disabled(config.token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             } footer: {
                 Text("Close and reopen the sample after saving. The current SDK instance keeps its launch settings.")
+                    .userpilotTarget("sample.ConfigView.text.3")
             }
         }
         .navigationTitle("Configuration")

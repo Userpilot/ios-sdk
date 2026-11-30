@@ -62,7 +62,7 @@ internal final class DebugWindowHost {
     }
 
     private static func resolveScene() -> UIWindowScene? {
-        UIApplication.shared.activeWindowScenes.first ?? UIApplication.shared.windows
+        UIApplication.shared.activeWindowScenes.first ?? UIApplication.shared.allWindows
             .first(where: { !$0.isUserpilotWindow })?.windowScene
     }
 }

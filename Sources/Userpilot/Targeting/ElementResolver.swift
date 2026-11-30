@@ -51,7 +51,7 @@ internal final class ElementResolver: ElementTargeting {
             .compactMap { $0 as? UIWindowScene }
             .filter { $0.activationState == .foregroundActive }
             .flatMap(\.windows)
-        let candidates = windows.isEmpty ? UIApplication.shared.windows : windows
+        let candidates = windows.isEmpty ? UIApplication.shared.allWindows : windows
         let ordered = candidates.sorted {
             if $0.isKeyWindow != $1.isKeyWindow { return $0.isKeyWindow }
             return $0.windowLevel < $1.windowLevel
@@ -112,10 +112,14 @@ internal final class ElementResolver: ElementTargeting {
     }
 
     /// Asks the strategy first; a strategy without an answer uses the native scroll state.
-    /// False while an open alert or sheet keeps the screen from the user.
+    /// While an alert or sheet is open, only its own scrollers decide, as only it is searched.
     func isScreenAtEnd(in host: ElementTargetHost, completion: @escaping (Bool) -> Void) {
-        guard isValid(host), let window = host.window, !window.userpilotHasModalPresentation else {
+        guard isValid(host), let window = host.window else {
             completion(false)
+            return
+        }
+        if let reachableRoots = window.userpilotModalReachableRoots {
+            ScreenScrollState.isAtEnd(in: reachableRoots, of: window, completion: completion)
             return
         }
         guard let isScrolledToEnd = strategy.isScrolledToEnd else {

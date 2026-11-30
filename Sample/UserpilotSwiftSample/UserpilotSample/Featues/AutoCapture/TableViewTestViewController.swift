@@ -12,6 +12,11 @@ import UIKit
 
 class TableViewTestViewController: UIViewController {
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
+    }
+
     // MARK: - Properties
 
     private let tableView = UITableView()
@@ -61,6 +66,12 @@ class TableViewTestViewController: UIViewController {
 // MARK: - UITableViewDelegate & DataSource
 
 extension TableViewTestViewController: UITableViewDelegate, UITableViewDataSource {
+
+    func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        cell.layoutIfNeeded()
+        let screen = "sample.\(String(describing: type(of: self)))"
+        cell.assignSampleTargetIdentifiers(prefix: "\(screen).row.\(indexPath.section).\(indexPath.row)")
+    }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         return items.count

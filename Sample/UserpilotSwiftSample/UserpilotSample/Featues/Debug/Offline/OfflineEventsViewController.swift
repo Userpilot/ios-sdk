@@ -12,6 +12,12 @@ import UIKit
 
 final class OfflineEventsViewController: UIViewController {
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
+    }
+
+
     private enum BurstKind { case track, screen, auto, mixed, paced }
 
     private final class BurstState {

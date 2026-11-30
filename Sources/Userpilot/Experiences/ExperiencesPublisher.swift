@@ -887,7 +887,7 @@ extension ExperiencesPublisher {
         assertOnMain()
         if let overlay = userpilot?.experienceOverlayWindow {
             overlay.prepareForPresentation()
-            guard overlay.isReadyForPresentation(in: UIApplication.shared.windows) else { return nil }
+            guard overlay.isReadyForPresentation(in: UIApplication.shared.allWindows) else { return nil }
             return overlay.rootViewController
         }
         return topViewControllerProvider()

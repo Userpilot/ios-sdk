@@ -31,6 +31,26 @@ final class UPExperienceTooltipCardTests: XCTestCase {
         XCTAssertEqual(wide, natural)
     }
 
+    func testLongContentUsesTheSameWidthForMeasurementAndPlacementWhenTheWindowResizes() throws {
+        let wrapper = UPExperienceTooltipWrapper()
+        wrapper.configure(presentation: nil, theme: ExperienceTheme())
+        let step = TooltipFixture.step(id: 0, order: 0, buttonTitle: String(repeating: "Wide title ", count: 20))
+        let cases: [(CGSize, CGFloat)] = [
+            (CGSize(width: 844, height: 390), 796),
+            (CGSize(width: 820, height: 1180), 410),
+            (CGSize(width: 1180, height: 820), 590)
+        ]
+        for (size, expectedWidth) in cases {
+            wrapper.frame = CGRect(origin: .zero, size: size)
+            wrapper.targetRect = CGRect(x: size.width / 2 - 30, y: size.height / 2, width: 60, height: 40)
+            show(step, on: wrapper)
+
+            let measured = try XCTUnwrap(wrapper.cardView.reportedContentSize)
+            XCTAssertEqual(measured.width, expectedWidth, accuracy: 1)
+            XCTAssertEqual(wrapper.shadowWrappingView.frame.width, expectedWidth, accuracy: 1)
+        }
+    }
+
     /// With the user's text size well above the default, the content measures larger only when the app opted in to
     /// text scaling, and its height follows the same size as its width.
     func testTextScaling_measuresAtTheUsersTextSize_onlyWhenOn() throws {
@@ -62,9 +82,9 @@ final class UPExperienceTooltipCardTests: XCTestCase {
         XCTAssertEqual(window.rootViewController?.children.count, 1)
         let scroll = try XCTUnwrap(bodyScrollView(in: card))
         let frame = scroll.convert(scroll.bounds, to: card)
-        XCTAssertEqual(frame.minY, UPExperienceLayout.closeTopPadding + UPExperienceLayout.touchTargetSize, accuracy: 1)
-        let footerSpace = TooltipStyle.contentInset + TooltipStyle.stepsProgressHeight
-            + UPExperienceLayout.tooltipSectionSpacing
+        XCTAssertEqual(frame.minY, Constants.Theme.tooltipCloseButtonContentTop, accuracy: 1)
+        let footerSpace = Constants.Theme.tooltipContentInset + Constants.Theme.tooltipStepsCounterHeight
+            + Constants.Theme.tooltipActionSpacing
         XCTAssertEqual(frame.maxY, card.bounds.height - footerSpace, accuracy: 1)
         XCTAssertGreaterThan(scroll.contentSize.height, frame.height + 50)
         scroll.setContentOffset(CGPoint(x: 0, y: 50), animated: false)
@@ -104,10 +124,10 @@ final class UPExperienceTooltipCardTests: XCTestCase {
             return card.measuredContentSize(fittingWidth: 240).height
         }
         let single = height(.dots, steps: 1)
-        let withFooter = single + TooltipStyle.stepsProgressHeight + UPExperienceLayout.tooltipSectionSpacing
+        let footerBase = single + Constants.Theme.tooltipActionSpacing
         XCTAssertEqual(height(.bar, steps: 3), single)
-        XCTAssertEqual(height(.dots, steps: 3), withFooter)
-        XCTAssertEqual(height(.counter, steps: 3), withFooter)
+        XCTAssertEqual(height(.dots, steps: 3), footerBase + Constants.Theme.tooltipStepsDotsHeight)
+        XCTAssertEqual(height(.counter, steps: 3), footerBase + Constants.Theme.tooltipStepsCounterHeight)
     }
 
     // MARK: Helpers

@@ -10,6 +10,11 @@ import Userpilot
 
 class ScreenAPIContainerChildViewController: UIViewController {
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
+    }
+
     override var userpilotScreenName: String? {
         "Container Child Screen"
     }

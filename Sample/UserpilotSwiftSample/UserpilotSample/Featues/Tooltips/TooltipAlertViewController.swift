@@ -71,6 +71,11 @@ enum TooltipAlertCase: Int, CaseIterable {
 /// One alert's screen: the unusable target and the fix.
 final class TooltipAlertViewController: UIViewController {
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
+    }
+
     /// The id every alert screen's tooltip points at.
     static let targetIdentifier = "alert-target"
 
@@ -178,7 +183,9 @@ final class TooltipAlertViewController: UIViewController {
         case .notFound:
             targetArea.addArrangedSubview(body("There is no target here yet."))
         case .notFoundLongScreen:
-            targetArea.addArrangedSubview(body("This screen is long. Scroll to the bottom: the alert is sent only there."))
+            targetArea.addArrangedSubview(
+                body("This screen is long. Scroll to the bottom: the alert is sent only there.")
+            )
             let spacer = UIView()
             spacer.heightAnchor.constraint(equalToConstant: AlertStyle.longScreenDistance).isActive = true
             targetArea.addArrangedSubview(spacer)

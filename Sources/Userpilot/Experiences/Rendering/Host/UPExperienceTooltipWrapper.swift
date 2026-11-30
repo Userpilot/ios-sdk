@@ -115,17 +115,6 @@ internal final class UPExperienceTooltipWrapper: UIView {
         shadowWrappingView.addSubview(contentWrapperView)
         contentWrapperView.addSubview(cardView)
 
-        // Belt and braces for the hotspot. Laying the card out against the
-        // spread keyhole normally keeps them apart, but the layout engine's
-        // shrink-to-fit branch pins an oversized card to the safe edge and *can*
-        // still cover the target. Without this, a tooltip whose only exit is the
-        // target tap would be inescapable.
-        contentWrapperView.hotspotRectProvider = { [weak self] in
-            guard let self, self.backdropView.onTargetTapped != nil,
-                  let hotspot = self.backdropView.hotspotRect else { return nil }
-            return self.backdropView.convert(hotspot, to: self.contentWrapperView)
-        }
-
         // No border, so no border insets: UIKit's default 8 pt margins would reach the layout engine as a border
         // and make every card 16 pt wider and taller than its content. Android's card adds nothing either.
         contentWrapperView.layoutMargins = .zero
@@ -143,6 +132,14 @@ internal final class UPExperienceTooltipWrapper: UIView {
         // so by default VoiceOver would announce the hotspot *before* reading
         // the tooltip's own title and body.
         accessibilityElements = [shadowWrappingView, backdropView]
+    }
+
+    /// The visible card keeps its touches, including where it overlaps the target.
+    func passesTouch(at point: CGPoint) -> Bool {
+        guard !isHidden, shadowWrappingView.hitTest(convert(point, to: shadowWrappingView), with: nil) == nil else {
+            return false
+        }
+        return backdropView.passesTouch(at: convert(point, to: backdropView))
     }
 
     // MARK: Styling
@@ -186,8 +183,9 @@ internal final class UPExperienceTooltipWrapper: UIView {
         super.layoutSubviews()
 
         backdropView.frame = bounds
-        // The widest the layout engine lets the card be; the card measures its content against it.
-        cardView.maximumWidth = max(0, bounds.width - layoutMargins.left - layoutMargins.right)
+        let border = contentWrapperView.layoutMargins
+        let maxWidth = TooltipLayoutEngine.maxCardWidth(containerBounds: bounds, layoutMargins: layoutMargins)
+        cardView.maximumWidth = max(0, maxWidth - border.left - border.right)
         positionContent(animated: false)
     }
 

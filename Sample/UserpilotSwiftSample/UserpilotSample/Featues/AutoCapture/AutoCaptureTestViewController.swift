@@ -15,6 +15,12 @@ import Userpilot
 
 class AutoCaptureTestViewController: UIViewController {
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        view.assignSampleTargetIdentifiers(prefix: "sample.\(String(describing: type(of: self)))")
+    }
+
+
     // MARK: - UI Components
 
     private let scrollView = UIScrollView()

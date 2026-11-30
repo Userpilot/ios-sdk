@@ -39,7 +39,7 @@ final class ExperienceOverlayHostTests: XCTestCase {
 
     /// The anchored host stays visible while its tooltip waits for a target, so the overlay must read the
     /// tooltip's own view. Otherwise UIKit's modal container swallows the scroll that would reveal the target.
-    func testOverlayYieldsTouchesWhileParkedAndOnlyInsideTheActiveTargetWhenVisible() throws {
+    func testOverlayYieldsTouchesWhileParkedAndInsideTheExposedTargetWhenVisible() throws {
         let harness = TooltipTestHarness(flow: TooltipFixture.flowContent(stepCount: 1))
         let host = UPExperienceHostingController(
             state: ExperienceRenderState(.tooltip(harness.makeViewModel())), style: .anchored)
@@ -64,7 +64,7 @@ final class ExperienceOverlayHostTests: XCTestCase {
         XCTAssertFalse(overlay.passesTouch(at: outside, through: host))
 
         backdrop.onTargetTapped = nil
-        XCTAssertFalse(overlay.passesTouch(at: target, through: host))
+        XCTAssertTrue(overlay.passesTouch(at: target, through: host))
         XCTAssertFalse(overlay.passesTouch(at: target, through: nil))
     }
 }
