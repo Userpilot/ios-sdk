@@ -37,6 +37,8 @@ internal final class UPExperienceTooltipCard: UIView {
     private var scrollsBody = false
     private var measured: (width: CGFloat, size: CGSize)?
 
+    var hasControls: Bool { showsClose || content?.button != nil }
+
     init() {
         super.init(frame: .zero)
         controller.prepareAsSDKChild()

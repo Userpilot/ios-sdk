@@ -105,14 +105,14 @@ struct RedactAndIgnoreTestView: View {
                             .font(.caption)
                             .foregroundColor(.secondary)
                         
-                        List(transactions, id: \.self) { transaction in
+                        List(Array(transactions.enumerated()), id: \.offset) { index, transaction in
                             HStack {
                                 Image(systemName: "dollarsign.circle.fill")
-                                    .userpilotTarget("sample.RedactAndIgnoreTestView.image.1")
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.image.1.\(index)")
                                     .foregroundColor(.red)
                                 
                                 Text(transaction)
-                                    .userpilotTarget("sample.RedactAndIgnoreTestView.text.9")
+                                    .userpilotTarget("sample.RedactAndIgnoreTestView.text.9.\(index)")
                                     .font(.headline)
                                     .foregroundStyle(.red)
                                     .userpilotRedactText(true)
@@ -121,7 +121,7 @@ struct RedactAndIgnoreTestView: View {
                                 
                                 if selectedTransaction == transaction {
                                     Image(systemName: "checkmark")
-                                        .userpilotTarget("sample.RedactAndIgnoreTestView.image.2")
+                                        .userpilotTarget("sample.RedactAndIgnoreTestView.image.2.\(index)")
                                         .foregroundColor(.green)
                                 }
                             }

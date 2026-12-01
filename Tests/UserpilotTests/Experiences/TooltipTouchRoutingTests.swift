@@ -5,7 +5,8 @@
 //  Created by Userpilot on 30/11/2026.
 //  Copyright © 2026 Userpilot. All rights reserved.
 //
-//  Verifies which touches the tooltip overlay passes through to the app: the target's, never the card's.
+//  Verifies which touches the tooltip overlay passes through to the app: the target's, and the card's only
+//  where a card without controls covers a target that advances the step.
 //
 
 import XCTest
@@ -33,10 +34,33 @@ final class TooltipTouchRoutingTests: XCTestCase {
         XCTAssertFalse(makeWrapper(targetTapAction: nil).passesTouch(at: CGPoint(x: 200, y: 600)))
     }
 
+    func testACardWithoutCloseButton_yieldsOnlyATargetThatAdvancesTheStep() {
+        let point = CGPoint(x: card.maxX - 10, y: card.minY + 10)
+
+        let wrapper = makeWrapper(targetTapAction: {}, hasCloseButton: false)
+        wrapper.backdropView.setKeyhole(CGRect(x: point.x - 5, y: point.y - 5, width: 10, height: 10), animated: false)
+        XCTAssertTrue(wrapper.passesTouch(at: point))
+        XCTAssertFalse(wrapper.passesTouch(at: CGPoint(x: card.midX, y: card.midY)))
+        XCTAssertFalse(makeWrapper(targetTapAction: nil, hasCloseButton: false).passesTouch(at: point))
+    }
+
+    func testACardWithAnActionButton_keepsAnOverlappingTouch() {
+        let wrapper = makeWrapper(targetTapAction: {}, hasCloseButton: false, hasButtonLine: true)
+
+        XCTAssertFalse(wrapper.passesTouch(at: CGPoint(x: card.midX, y: card.midY)))
+    }
+
     // MARK: - Helpers
 
-    private func makeWrapper(targetTapAction: (() -> Void)?) -> UPExperienceTooltipWrapper {
+    private func makeWrapper(
+        targetTapAction: (() -> Void)?, hasCloseButton: Bool = true, hasButtonLine: Bool = false
+    ) -> UPExperienceTooltipWrapper {
         let wrapper = UPExperienceTooltipWrapper()
+        var theme = ExperienceTheme()
+        theme.dismissContent = DismissContentStyle(color: nil, colorType: nil, enabled: hasCloseButton)
+        wrapper.cardView.setupView(
+            step: TooltipFixture.step(id: 1, order: 0, hasButtonLine: hasButtonLine), style: TooltipStyle(theme: theme),
+            isRTL: false, stepIndex: 0, stepCount: 1)
         wrapper.frame = CGRect(x: 0, y: 0, width: 400, height: 800)
         wrapper.backdropView.frame = wrapper.bounds
         wrapper.backdropView.setKeyhole(target, animated: false)

@@ -27,7 +27,8 @@ internal enum BuilderCaptureMode {
     /// including repeat screen events, keep flowing.
     static var isActive: Bool { active.value }
 
-    /// Session ids the backend closed: a 401, or a 422 that ends the session (screenshot limit, other OS).
+    /// Session ids the backend closed: an expired session, or a 422 that ends it (screenshot limit, other OS).
+    /// An invalid token adds none: it says nothing about the session it was scanned with.
     /// A link with one of these ids is refused; Close and logout leave the QR code usable.
     static var endedSessionIDs: Set<String> { ended.value }
 

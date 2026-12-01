@@ -22,8 +22,8 @@ internal protocol ElementTargeting: AnyObject {
     ) -> [ElementMatch]
     /// Whether the admitted screen is at its end, so a missing tooltip target can be
     /// reported: its main scroll area cannot scroll further down, or nothing visible scrolls
-    /// vertically. False when the host can no longer be read, or while an open alert or sheet
-    /// keeps the screen from the user. Completes on main.
+    /// vertically. While an alert or sheet is open, only it decides. False when the host can no
+    /// longer be read. Completes on main.
     func isScreenAtEnd(in host: ElementTargetHost, completion: @escaping (Bool) -> Void)
     func resolve(selector: ElementSelector, in host: ElementTargetHost,
                  completion: @escaping (Result<ResolvedTarget, TargetResolutionError>) -> Void)
@@ -112,26 +112,39 @@ internal final class ElementResolver: ElementTargeting {
     }
 
     /// Asks the strategy first; a strategy without an answer uses the native scroll state.
-    /// While an alert or sheet is open, only its own scrollers decide, as only it is searched.
+    /// While an alert or sheet is open, only its own views decide, as only they are searched:
+    /// the strategy is asked about them instead of the window, top-most first.
     func isScreenAtEnd(in host: ElementTargetHost, completion: @escaping (Bool) -> Void) {
         guard isValid(host), let window = host.window else {
             completion(false)
             return
         }
-        if let reachableRoots = window.userpilotModalReachableRoots {
-            ScreenScrollState.isAtEnd(in: reachableRoots, of: window, completion: completion)
-            return
-        }
-        guard let isScrolledToEnd = strategy.isScrolledToEnd else {
-            ScreenScrollState.isAtEnd(in: window, completion: completion)
-            return
-        }
-        isScrolledToEnd(window) { [weak self, weak window] answer in
+        let roots = window.userpilotModalReachableRoots ?? [window]
+        askStrategyIsAtEnd(about: roots.reversed()[...], in: host) { [weak self, weak window] answer in
             guard let self, let window, self.isValid(host) else { completion(false); return }
+            if let answer {
+                completion(answer)
+            } else {
+                let roots = window.userpilotModalReachableRoots ?? [window]
+                ScreenScrollState.isAtEnd(in: roots, of: window, completion: completion)
+            }
+        }
+    }
+
+    /// The answer for the first of `roots` the strategy can read, or nil when it reads none.
+    private func askStrategyIsAtEnd(
+        about roots: ArraySlice<UIView>, in host: ElementTargetHost, completion: @escaping (Bool?) -> Void
+    ) {
+        guard let isScrolledToEnd = strategy.isScrolledToEnd, let root = roots.first else {
+            completion(nil)
+            return
+        }
+        isScrolledToEnd(root) { [weak self] answer in
+            guard let self, self.isValid(host) else { completion(nil); return }
             if let answer {
                 completion(answer.boolValue)
             } else {
-                ScreenScrollState.isAtEnd(in: window, completion: completion)
+                self.askStrategyIsAtEnd(about: roots.dropFirst(), in: host, completion: completion)
             }
         }
     }

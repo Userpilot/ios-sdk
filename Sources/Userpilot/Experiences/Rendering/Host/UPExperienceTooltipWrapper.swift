@@ -134,12 +134,11 @@ internal final class UPExperienceTooltipWrapper: UIView {
         accessibilityElements = [shadowWrappingView, backdropView]
     }
 
-    /// The visible card keeps its touches, including where it overlaps the target.
+    /// A card without controls yields an overlapping target when a tap there advances the step.
     func passesTouch(at point: CGPoint) -> Bool {
-        guard !isHidden, shadowWrappingView.hitTest(convert(point, to: shadowWrappingView), with: nil) == nil else {
-            return false
-        }
-        return backdropView.passesTouch(at: convert(point, to: backdropView))
+        guard !isHidden, backdropView.passesTouch(at: convert(point, to: backdropView)) else { return false }
+        if backdropView.onTargetTapped != nil, !cardView.hasControls { return true }
+        return shadowWrappingView.hitTest(convert(point, to: shadowWrappingView), with: nil) == nil
     }
 
     // MARK: Styling

@@ -6,7 +6,7 @@
 //  Copyright © 2026 Userpilot. All rights reserved.
 //
 //  Pins the single response mapping: the HTTP status decides, `errors[0].details` splits 401 and
-//  explains 422.
+//  explains 422, and `errors[0].type` marks the 422s that close the session.
 //
 
 import XCTest
@@ -29,12 +29,16 @@ final class CaptureUploadErrorTests: XCTestCase {
         XCTAssertEqual(map(503), .transient(statusCode: 503))
     }
 
-    func testOnlyTheLimitAndOtherOSSentencesCloseTheSession() {
-        XCTAssertEqual(map(422, CaptureSessionSentence.limit), .sessionClosed(reason: CaptureSessionSentence.limit))
-        XCTAssertEqual(map(422, CaptureSessionSentence.otherOS), .sessionClosed(reason: CaptureSessionSentence.otherOS))
-        XCTAssertEqual(map(422, "session_id is required"),
+    func testOnlyTheLimitAndPlatformMismatchTypesCloseTheSession() {
+        XCTAssertEqual(map(422, CaptureSessionSentence.limit, type: "capture_limit_reached"),
+                       .sessionClosed(reason: CaptureSessionSentence.limit))
+        XCTAssertEqual(map(422, CaptureSessionSentence.otherOS, type: "platform_mismatch"),
+                       .sessionClosed(reason: CaptureSessionSentence.otherOS))
+        XCTAssertEqual(map(422, CaptureSessionSentence.limit),
+                       .rejected(statusCode: 422, reason: CaptureSessionSentence.limit))
+        XCTAssertEqual(map(422, "session_id is required", type: "input_error"),
                        .rejected(statusCode: 422, reason: "session_id is required"))
-        XCTAssertEqual(map(422, "  "), .rejected(statusCode: 422))
+        XCTAssertEqual(map(422, "  ", type: "capture_limit_reached"), .rejected(statusCode: 422))
     }
 
     func testUnknown401DetailsIsSessionExpired() {
@@ -50,6 +54,24 @@ final class CaptureUploadErrorTests: XCTestCase {
         let body = #"{"errors":[{"code":"unauthorized","details":"invalid_token"},{"details":"session_expired"}]}"#
         XCTAssertEqual(CaptureUploadError.details(in: Data(body.utf8)), "invalid_token")
         XCTAssertNil(CaptureUploadError.details(in: Data(#"{"errors":[]}"#.utf8)))
+    }
+
+    func testTypeIsReadOnlyFromTheFirstError() {
+        let body = #"{"errors":[{"details":"Limit.","type":"capture_limit_reached","meta":{"limit":50}},"#
+            + #"{"type":"platform_mismatch"}]}"#
+        XCTAssertEqual(CaptureUploadError.type(in: Data(body.utf8)), "capture_limit_reached")
+        XCTAssertNil(CaptureUploadError.type(in: Data(#"{"errors":[{"details":"Not a PNG."}]}"#.utf8)))
+        XCTAssertNil(CaptureUploadError.type(in: nil))
+    }
+
+    func testATypedSessionClosingResponseMapsToSessionClosed() throws {
+        let url = try XCTUnwrap(URL(string: "https://appex.userpilot.io/upload"))
+        let unprocessable = HTTPURLResponse(url: url, statusCode: 422, httpVersion: nil, headerFields: nil)
+        let json = #"{"errors":[{"details":"Wrong OS.","type":"platform_mismatch","meta":{"platform":"android"}}]}"#
+        let body = Data(json.utf8)
+
+        XCTAssertEqual(failure(of: CaptureUploadError.result(data: body, response: unprocessable, error: nil)),
+                       .sessionClosed(reason: "Wrong OS."))
     }
 
     func testBodyWithoutErrorsOrNotJSONHasNoDetails() {
@@ -84,8 +106,8 @@ final class CaptureUploadErrorTests: XCTestCase {
         XCTAssertEqual(offline.logDescription(statusCode: nil, details: nil), "transient")
     }
 
-    private func map(_ statusCode: Int, _ details: String? = nil) -> CaptureUploadError {
-        CaptureUploadError.from(statusCode: statusCode, details: details)
+    private func map(_ statusCode: Int, _ details: String? = nil, type: String? = nil) -> CaptureUploadError {
+        CaptureUploadError.from(statusCode: statusCode, details: details, type: type)
     }
 
     private func failure(of result: Result<Void, CaptureUploadError>) -> CaptureUploadError? {

@@ -446,13 +446,13 @@ private extension BuilderCaptureCoordinator {
         switch result {
         case .success:
             endRun(pendingUpload)
-            finishRun(pendingUpload, with: .saved)
+            finishRun(pendingUpload, with: .saved, closesSession: false)
         case let .failure(error):
             guard let delay = CaptureUploadRetryPolicy.nextDelay(
                 after: error, attempt: pendingUpload.attempt, throttledAlready: pendingUpload.throttled
             ) else {
                 endRun(pendingUpload)
-                finishRun(pendingUpload, with: .failure(error))
+                finishRun(pendingUpload, with: .failure(error), closesSession: error.closesSession)
                 return
             }
             if error == .throttled { pendingUpload.throttled = true }
@@ -475,13 +475,14 @@ private extension BuilderCaptureCoordinator {
         scheduleRetry(delay, work)
     }
 
-    /// The session failures end capture mode at once; their alert then only informs.
-    func finishRun(_ pendingUpload: PendingUpload, with alert: CaptureUploadAlert) {
+    /// The session failures end capture mode at once; their alert then only informs. Only those that close the
+    /// session (`closesSession`) refuse its QR code afterwards.
+    func finishRun(_ pendingUpload: PendingUpload, with alert: CaptureUploadAlert, closesSession: Bool) {
         guard alert.endsSession else {
             showUploadAlert(alert, for: pendingUpload)
             return
         }
-        endSession(markingEnded: true)
+        endSession(markingEnded: closesSession)
         logger.info("📸 Capture mode ended")
         showAlert(alert)
     }
