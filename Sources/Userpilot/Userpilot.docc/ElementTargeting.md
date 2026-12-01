@@ -66,7 +66,9 @@ views or asynchronously for web/wrapper reads. Do not block the main thread wait
 its main vertical scroll area cannot scroll further down, or nothing visible scrolls vertically.
 Implement it when the native views cannot see the scroll position, for example a UI drawn into one
 native view. Completing with `nil` uses native detection. A tooltip whose target is not found
-reports `not_found` only at the end of the screen.
+reports `not_found` only at the end of the screen. While an alert or sheet is open, the root view
+is one of its views rather than the window, top-most first: answer for what is under it alone, as
+the screen behind cannot be scrolled.
 
 `captureScreenshot(in:)` is optional; nil uses native rendering. Return `UserpilotScreenshot`
 with an image, logical `size` in points and `insets` relative to that image. Builder normalizes the

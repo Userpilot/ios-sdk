@@ -148,6 +148,22 @@ final class ElementTargetingStrategyTests: InstanceResolverTestCase {
         XCTAssertEqual(targeting.isScreenAtEnd(in: host), true)
     }
 
+    func testUnderAnOpenSheet_theStrategyIsAskedAboutTheSheetNotTheScreenBehind() throws {
+        let strategy = TestElementTargetingStrategy()
+        let owner = register("wrapper", isDefault: true) { $0.elementTargetingStrategy(strategy) }
+        let sheet = OpenSheetController()
+        let window = show(PresentingController(presented: sheet))
+        let container = sheet.container
+        window.addSubview(container)
+        let targeting = makeTargeting(owner, strategy: strategy)
+        let host = try XCTUnwrap(targeting.admitHost(in: window))
+
+        strategy.scrolledToEnd = false
+        XCTAssertEqual(targeting.isScreenAtEnd(in: host), false)
+        XCTAssertTrue(strategy.scrollRoots.allSatisfy { $0 === container })
+        XCTAssertFalse(strategy.scrollRoots.isEmpty)
+    }
+
     func testCaptureSerializationPreservesCustomSelectorAndOmitsOwnership() throws {
         var source: UIView? = UIView()
         let node = logicalNode(in: try XCTUnwrap(source))
@@ -183,6 +199,32 @@ final class ElementTargetingStrategyTests: InstanceResolverTestCase {
     }
 }
 
+/// Package tests run without a host app, whose windows have no scene and cannot present, so
+/// these report an open sheet the way a presentation would.
+private final class PresentingController: UIViewController {
+    private let presented: UIViewController
+    init(presented: UIViewController) {
+        self.presented = presented
+        super.init(nibName: nil, bundle: nil)
+    }
+    @available(*, unavailable) required init?(coder: NSCoder) { nil }
+    override var presentedViewController: UIViewController? { presented }
+}
+
+private final class OpenSheetController: UIViewController {
+    let container = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+    private lazy var presentation = ContainedPresentation(presentedViewController: self, presenting: nil)
+    override var presentationController: UIPresentationController? {
+        presentation.container = container
+        return presentation
+    }
+}
+
+private final class ContainedPresentation: UIPresentationController {
+    weak var container: UIView?
+    override var containerView: UIView? { container }
+}
+
 final class TestElementSelector: UserpilotElementSelector {
     let value: String
     init(value: String) { self.value = value }
@@ -195,6 +237,7 @@ final class TestElementSelector: UserpilotElementSelector {
 final class TestElementTargetingStrategy: UserpilotElementTargetingStrategy {
     var node: ElementNode?
     var scrolledToEnd: Bool?
+    private(set) var scrollRoots: [UIView] = []
     private(set) var captureCalls = 0
     weak var capturedRoot: UIView?
     var inflatedProperties: [[String: String]] = []
@@ -215,6 +258,7 @@ final class TestElementTargetingStrategy: UserpilotElementTargetingStrategy {
         return screenshot
     }
     func isScrolledToEnd(in rootView: UIView, completion: @escaping (NSNumber?) -> Void) {
+        scrollRoots.append(rootView)
         completion(scrolledToEnd.map { NSNumber(value: $0) })
     }
 }

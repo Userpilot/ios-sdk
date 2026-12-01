@@ -32,6 +32,9 @@ import UIKit
     /// Implement it when the native views cannot see the scroll position, for example when
     /// the UI draws into one native view. Complete exactly once on main with a boolean
     /// `NSNumber`, or nil to use native detection.
+    ///
+    /// While an alert or sheet is open, `rootView` is one of its views rather than the window;
+    /// answer for what is under it alone, as the screen behind cannot be scrolled.
     @objc optional func isScrolledToEnd(in rootView: UIView, completion: @escaping (NSNumber?) -> Void)
 }
 
