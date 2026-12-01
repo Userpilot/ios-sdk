@@ -107,11 +107,6 @@ internal extension TooltipViewController {
             wrapperView.isHidden = true
         }
         targetCoordinator.retarget(retryIntervals: retryIntervals)
-
-        // `.layoutChanged`, not `.screenChanged`: the segment has not left its screen.
-        // A held overlay announces its next card when that card is bound.
-        guard !holdsOverlay else { return }
-        UIAccessibility.post(notification: .layoutChanged, argument: wrapperView.cardView)
     }
 
     /// Applies the current step's configuration and card. False when the step is gone.
@@ -223,7 +218,6 @@ internal extension TooltipViewController {
         if returnsFromPark { wrapperView.hasPositionedOnce = false }
         guard hasPendingStep else { return returnsFromPark }
         bindCurrentStep(dimFadeDuration: returnsFromPark ? 0 : Constants.Theme.tooltipFlowFadeDuration)
-        UIAccessibility.post(notification: .layoutChanged, argument: wrapperView.cardView)
         return returnsFromPark
     }
 

@@ -140,11 +140,6 @@ internal final class TooltipWrapperView: UIView {
         cardView.onPreferredContentSizeChanged = { [weak self] size in
             self?.updatePreferredContentSize(size)
         }
-
-        // Content first, the target hotspot second. The backdrop is `subviews[0]`,
-        // so by default VoiceOver would announce the hotspot *before* reading
-        // the tooltip's own title and body.
-        accessibilityElements = [shadowWrappingView, backdropView]
     }
 
     // MARK: Styling

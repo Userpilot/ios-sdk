@@ -30,9 +30,7 @@ internal final class UPTooltipBackdropView: UIView {
 
     /// Runs the authored action for a tap inside the keyhole, after the target ran its own.
     /// `nil` leaves the target only its own action; a tap on the dim does nothing either way.
-    var onTargetTapped: (() -> Void)? {
-        didSet { refreshAccessibility() }
-    }
+    var onTargetTapped: (() -> Void)?
 
     /// The app window under the tooltip, which a touch inside the keyhole falls through to. The
     /// touch never reaches this view, so an observer there sees the tap instead.
@@ -73,19 +71,6 @@ internal final class UPTooltipBackdropView: UIView {
     /// the end of the morph.
     private var maskedBounds: CGRect = .zero
 
-    /// Reused rather than rebuilt on each refresh: replacing
-    /// `accessibilityElements` while VoiceOver focus sits on one of them drops
-    /// the focus and re-announces from the top, and the refresh runs on every
-    /// layout pass.
-    /// No hint: the same tap advances a Flow mid-way and completes it at its last step.
-    private lazy var hotspotElement: TooltipActionElement = {
-        let element = TooltipActionElement(accessibilityContainer: self)
-        element.accessibilityLabel = TooltipStrings.hotspotAccessibilityLabel
-        element.accessibilityTraits = .button
-        element.accessibilityIdentifier = "userpilot-tooltip-target-hotspot"
-        return element
-    }()
-
     /// The mask currently applied, kept so a re-layout can rebuild the path
     /// without animating.
     private let maskLayer: CAShapeLayer = {
@@ -102,8 +87,6 @@ internal final class UPTooltipBackdropView: UIView {
         addGestureRecognizer(
             UITapGestureRecognizer(target: self, action: #selector(backdropTapped(_:)))
         )
-
-        refreshAccessibility()
     }
 
     @available(*, unavailable)
@@ -122,7 +105,6 @@ internal final class UPTooltipBackdropView: UIView {
         guard bounds != maskedBounds else { return }
         maskedBounds = bounds
         applyMask(for: keyholeRect, animated: false)
-        refreshAccessibility()
     }
 
     // MARK: Keyhole
@@ -139,8 +121,6 @@ internal final class UPTooltipBackdropView: UIView {
         keyholeRect = rect
         maskedBounds = bounds
         applyMask(for: rect, from: previous, animated: animated)
-        // The hotspot's frame follows the keyhole.
-        refreshAccessibility()
     }
 
     // MARK: Mask
@@ -248,9 +228,9 @@ internal final class UPTooltipBackdropView: UIView {
     /// hole.
     ///
     /// A bounding box, not the drawn shape — the drawn hole is rounded by
-    /// `keyholeCornerRadius`. Used for layout and for the accessibility frame,
-    /// both of which want a rect; the tap test uses the rounded path instead so
-    /// the visibly-dimmed corners do not count as target taps.
+    /// `keyholeCornerRadius`. Used for layout, which wants a rect; the tap test
+    /// uses the rounded path instead so the visibly-dimmed corners do not count
+    /// as target taps.
     var hotspotRect: CGRect? {
         keyholeRect?.insetBy(dx: -keyholeSpread, dy: -keyholeSpread)
     }
@@ -262,55 +242,5 @@ internal final class UPTooltipBackdropView: UIView {
             roundedRect: hotspotRect,
             cornerRadius: max(keyholeCornerRadius, 0)
         )
-    }
-
-    // MARK: Accessibility
-
-    /// Rebuilds what VoiceOver sees, which is **not** the same as what a sighted
-    /// user sees.
-    ///
-    /// A sighted user aims at a hole in the dim; VoiceOver has no aim, so the
-    /// target hotspot has to exist as its own element. Getting this wrong is not
-    /// cosmetic: a tooltip with no close button and no action button, whose only
-    /// way out is tapping the target, would otherwise leave a VoiceOver user with
-    /// **no way out at all**. The dim does nothing, so it has no element.
-    private func refreshAccessibility() {
-        var elements: [UIAccessibilityElement] = []
-
-        if onTargetTapped != nil, let hole = hotspotRect {
-            // Copy describes what activating it *does*, not what it points at.
-            // Only a touch reaches the host app's element, so copy like
-            // "activates the element this tip points at" would promise
-            // something activation cannot deliver.
-            let hotspot = hotspotElement
-            hotspot.accessibilityFrameInContainerSpace = hole
-            hotspot.onActivate = { [weak self] in self?.onTargetTapped?() }
-            elements.append(hotspot)
-        }
-
-        // Without a hotspot nothing here is actionable: stay out of the
-        // accessibility tree so VoiceOver goes straight to the card instead of
-        // stopping on a full-screen element that does nothing.
-        isAccessibilityElement = false
-        accessibilityElements = elements.isEmpty ? nil : elements
-    }
-}
-
-// MARK: - Accessibility Element
-
-/// An accessibility element that runs a closure when VoiceOver activates it.
-///
-/// `UIAccessibilityElement` has no built-in activation hook, so the only way to
-/// make a region of a view independently actionable is to override
-/// `accessibilityActivate()`.
-private final class TooltipActionElement: UIAccessibilityElement {
-
-    /// Called on a VoiceOver double-tap.
-    var onActivate: (() -> Void)?
-
-    override func accessibilityActivate() -> Bool {
-        guard let onActivate else { return false }
-        onActivate()
-        return true
     }
 }

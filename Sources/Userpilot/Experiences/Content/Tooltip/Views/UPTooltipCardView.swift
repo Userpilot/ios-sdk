@@ -149,16 +149,14 @@ internal final class UPTooltipCardView: UIView {
 
     // MARK: Binding
 
-    /// Renders the supported tooltip content with the resolved style.
-    ///
+    /// Renders the supported tooltip content with the resolved theme. The card's dimensions are in `Constants.Theme`.
     func setupView(
         step: Step,
-        style: TooltipStyle,
+        theme: ExperienceTheme,
         isRTL: Bool,
         stepIndex: Int,
         stepCount: Int
     ) {
-        let theme = style.theme
         semanticContentAttribute = isRTL ? .forceRightToLeft : .forceLeftToRight
         backgroundColor = theme.backgroundColor
 

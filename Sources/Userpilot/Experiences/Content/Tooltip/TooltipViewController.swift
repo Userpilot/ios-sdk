@@ -123,11 +123,6 @@ internal final class TooltipViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        // Once visible the tooltip blocks the host app, so VoiceOver must not
-        // wander into the content behind it. Harmless while hidden — a hidden
-        // view is not in the accessibility tree at all.
-        view.accessibilityViewIsModal = true
-
         targetCoordinator.onResolved = { [weak self] rect in
             self?.handleResolvedTarget(rect)
         }
@@ -213,7 +208,7 @@ internal final class TooltipViewController: UIViewController {
     func bindCard(step: Step) {
         wrapperView.cardView.setupView(
             step: step,
-            style: TooltipStyle(theme: viewModel.tooltipTheme),
+            theme: viewModel.tooltipTheme,
             isRTL: viewModel.isRTL,
             stepIndex: viewModel.progressStepIndex,
             stepCount: viewModel.progressStepsCount
