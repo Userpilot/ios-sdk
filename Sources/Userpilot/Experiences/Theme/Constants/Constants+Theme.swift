@@ -134,8 +134,6 @@ extension Constants {
         static let tooltipCornerRadius: CGFloat = 12
         /// The card's padding.
         static let tooltipContentInset: CGFloat = 16
-        /// The content's top inset while the close button shows; the first row sits beside the glyph.
-        static let tooltipCloseButtonContentTop: CGFloat = 24
         /// Above the action button and above the progress row; text rows use `distanceBetweenSections`.
         static let tooltipActionSpacing: CGFloat = 16
         /// A 44pt hit target with a 24pt close glyph.
@@ -144,9 +142,8 @@ extension Constants {
         /// How far the glyph sits from the card's top and trailing edges.
         static let tooltipCloseGlyphEdgeInset: CGFloat = 12
         static let tooltipCloseButtonInset = tooltipCloseGlyphEdgeInset - tooltipCloseButtonGlyphInset
-        /// Kept free at the end of the first row, so its text stops 8pt short of the glyph.
-        static let tooltipCloseButtonClearance = tooltipCloseGlyphEdgeInset + tooltipCloseButtonSize
-            - tooltipCloseButtonGlyphInset * 2 + 8 - tooltipContentInset
+        /// The content's top inset while the close button shows: below its hit target, so no row scrolls under it.
+        static let tooltipCloseButtonContentTop = tooltipCloseButtonInset + tooltipCloseButtonSize
         /// The `2 of 3` counter's row.
         static let tooltipStepsCounterHeight: CGFloat = 20
         /// The dots' row, as tall as a dot.

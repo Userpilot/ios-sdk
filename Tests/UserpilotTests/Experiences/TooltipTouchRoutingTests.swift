@@ -5,7 +5,8 @@
 //  Created by Userpilot on 30/11/2026.
 //  Copyright © 2026 Userpilot. All rights reserved.
 //
-//  Verifies which touches the tooltip overlay passes through to the app: the target's, never the card's.
+//  Verifies which touches the tooltip overlay passes through to the app: the target's, and the card's only
+//  where a card without controls covers a target that advances the step.
 //
 
 import XCTest
@@ -33,9 +34,16 @@ final class TooltipTouchRoutingTests: XCTestCase {
         XCTAssertFalse(makeWrapper(targetTapAction: nil).passesTouch(at: CGPoint(x: 200, y: 600)))
     }
 
+    func testACardWithoutCloseButton_yieldsOnlyATargetThatAdvancesTheStep() {
+        let point = CGPoint(x: card.maxX - 10, y: card.minY + 10)
+
+        XCTAssertTrue(makeWrapper(targetTapAction: {}, hasCloseButton: false).passesTouch(at: point))
+        XCTAssertFalse(makeWrapper(targetTapAction: nil, hasCloseButton: false).passesTouch(at: point))
+    }
+
     // MARK: - Helpers
 
-    private func makeWrapper(targetTapAction: (() -> Void)?) -> TooltipWrapperView {
+    private func makeWrapper(targetTapAction: (() -> Void)?, hasCloseButton: Bool = true) -> TooltipWrapperView {
         let wrapper = TooltipWrapperView()
         wrapper.frame = CGRect(x: 0, y: 0, width: 400, height: 800)
         wrapper.backdropView.frame = wrapper.bounds
@@ -44,6 +52,7 @@ final class TooltipTouchRoutingTests: XCTestCase {
         wrapper.shadowWrappingView.frame = card
         wrapper.contentWrapperView.frame = wrapper.shadowWrappingView.bounds
         wrapper.cardView.frame = wrapper.contentWrapperView.bounds
+        wrapper.cardView.subviews.first { $0 is UPDismissButton }?.isHidden = !hasCloseButton
         return wrapper
     }
 }

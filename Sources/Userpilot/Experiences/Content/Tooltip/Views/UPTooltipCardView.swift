@@ -86,6 +86,9 @@ internal final class UPTooltipCardView: UIView {
         return button
     }()
 
+    /// Whether the close button shows; a step a target tap advances has no other control on the card.
+    var hasCloseButton: Bool { !closeButton.isHidden }
+
     /// Step dots for a multi-step tooltip.
     ///
     /// Outside `scrollView` on purpose: pinned to the card's bottom, the dots
@@ -164,7 +167,7 @@ internal final class UPTooltipCardView: UIView {
             $0.removeFromSuperview()
         }
 
-        bindContent(TooltipContent(step: step), theme: theme, clearsCloseButton: theme.isDismissButtonEnabled)
+        bindContent(TooltipContent(step: step), theme: theme)
 
         closeButton.isHidden = !theme.isDismissButtonEnabled
         closeButton.setupView(theme: theme)
@@ -342,8 +345,7 @@ internal final class UPTooltipCardView: UIView {
         return barPins
     }
 
-    /// The close button sits beside the first row, which ends short of it (`bindContent`), so the
-    /// content starts a little lower than without it rather than below it.
+    /// With the close button, the content starts below it, so no row sits beside it or scrolls under it.
     private func closeButtonRowConstraints() -> [NSLayoutConstraint] {
         let top = closeButton.isHidden
             ? Constants.Theme.tooltipContentInset : Constants.Theme.tooltipCloseButtonContentTop
