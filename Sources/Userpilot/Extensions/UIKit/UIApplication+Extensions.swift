@@ -29,12 +29,15 @@ extension UIApplication: TopControllerGetting {
             .compactMap { $0 as? UIWindowScene }
     }
 
-    /// Windows of every connected window scene, regardless of activation state.
+    /// Windows of every connected window scene, regardless of activation state. Apps without a scene
+    /// lifecycle have no window scenes, so their app delegate's window stands in.
     @available(iOS 13.0, *)
     var allWindows: [UIWindow] {
-        self.connectedScenes
+        let sceneWindows = self.connectedScenes
             .compactMap { $0 as? UIWindowScene }
             .flatMap(\.windows)
+        guard sceneWindows.isEmpty, let appWindow = delegate?.window ?? nil else { return sceneWindows }
+        return [appWindow]
     }
 
     // Prefer the active window scene, but in the case where there's no active scene, use
