@@ -34,6 +34,8 @@ internal final class CaptureConfirmationViewController: UIViewController {
         static let contentSpacing: CGFloat = 16
         static let contentInset: CGFloat = 20
         static let previewHeight: CGFloat = 320
+        /// Landscape preview column: at most this share of the content width, so the details keep room.
+        static let landscapePreviewWidthRatio: CGFloat = 0.6
         static let fieldHeight: CGFloat = 44
         static let buttonHeight: CGFloat = 44
         static let cornerRadius: CGFloat = 8
@@ -54,6 +56,12 @@ internal final class CaptureConfirmationViewController: UIViewController {
     /// *and* by a swipe, and a double report would save a capture and then
     /// immediately retry it.
     private var hasReported = false
+
+    /// The layout on screen: nil before the first layout pass, then true for two columns.
+    private var isTwoColumnLayout: Bool?
+
+    /// Arrangement constraints of the current layout; rebuilt when it switches.
+    private var layoutConstraints: [NSLayoutConstraint] = []
 
     // MARK: Views
 
@@ -88,7 +96,35 @@ internal final class CaptureConfirmationViewController: UIViewController {
         imageView.layer.borderColor = UIColor.separator.cgColor
         imageView.isAccessibilityElement = true
         imageView.accessibilityLabel = BuilderCaptureStrings.previewAccessibilityLabel
+        // The screenshot's own size must not push the layout; the constraints size the preview.
+        for axis in [NSLayoutConstraint.Axis.horizontal, .vertical] {
+            imageView.setContentCompressionResistancePriority(.defaultLow, for: axis)
+            imageView.setContentHuggingPriority(.defaultLow, for: axis)
+        }
         return imageView
+    }()
+
+    /// The right column in landscape: count, name and actions.
+    private lazy var detailsStack: UIStackView = {
+        let stack = UIStackView()
+        stack.axis = .vertical
+        stack.spacing = Constants.contentSpacing
+        return stack
+    }()
+
+    /// Pushes the actions to the bottom of the landscape details column, level with the preview's bottom edge.
+    private lazy var detailsSpacer: UIView = {
+        let spacer = UIView()
+        spacer.setContentHuggingPriority(.fittingSizeLevel, for: .vertical)
+        return spacer
+    }()
+
+    private lazy var buttonRow: UIStackView = {
+        let row = UIStackView(arrangedSubviews: [retryButton, saveButton])
+        row.axis = .horizontal
+        row.spacing = Constants.contentSpacing
+        row.distribution = .fillEqually
+        return row
     }()
 
     private lazy var elementCountLabel: UILabel = {
@@ -163,6 +199,15 @@ internal final class CaptureConfirmationViewController: UIViewController {
         observeKeyboard()
     }
 
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        // A compact height (iPhone landscape) leaves too little room for a stacked preview.
+        let twoColumns = traitCollection.verticalSizeClass == .compact
+        guard twoColumns != isTwoColumnLayout else { return }
+        isTwoColumnLayout = twoColumns
+        arrangeContent(twoColumns: twoColumns)
+    }
+
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         // Covers an interactive swipe-to-dismiss, which never routes through a
@@ -208,83 +253,6 @@ internal final class CaptureConfirmationViewController: UIViewController {
         scrollView.verticalScrollIndicatorInsets.bottom = 0
     }
 
-    // MARK: Layout
-
-    private func buildHierarchy() {
-        view.addSubview(scrollView)
-        scrollView.addSubview(contentStack)
-
-        let buttonRow = UIStackView(arrangedSubviews: [retryButton, saveButton])
-        buttonRow.axis = .horizontal
-        buttonRow.spacing = Constants.contentSpacing
-        buttonRow.distribution = .fillEqually
-
-        [titleLabel, previewImageView, elementCountLabel, screenNameField, buttonRow]
-            .forEach(contentStack.addArrangedSubview)
-
-        NSLayoutConstraint.activate([
-            scrollView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
-
-            contentStack.topAnchor.constraint(
-                equalTo: scrollView.contentLayoutGuide.topAnchor,
-                constant: Constants.contentInset),
-            contentStack.bottomAnchor.constraint(
-                equalTo: scrollView.contentLayoutGuide.bottomAnchor,
-                constant: -Constants.contentInset),
-            contentStack.leadingAnchor.constraint(
-                equalTo: scrollView.contentLayoutGuide.leadingAnchor,
-                constant: Constants.contentInset),
-            contentStack.trailingAnchor.constraint(
-                equalTo: scrollView.contentLayoutGuide.trailingAnchor,
-                constant: -Constants.contentInset),
-            // Pin the width to the scroll view's frame so the stack lays out
-            // vertically only; without this the content has no defined width.
-            contentStack.widthAnchor.constraint(
-                equalTo: scrollView.frameLayoutGuide.widthAnchor,
-                constant: -Constants.contentInset * 2),
-
-            previewImageView.heightAnchor.constraint(equalToConstant: Constants.previewHeight),
-            screenNameField.heightAnchor.constraint(equalToConstant: Constants.fieldHeight),
-            retryButton.heightAnchor.constraint(equalToConstant: Constants.buttonHeight)
-        ])
-    }
-
-    /// Builds a Retry or Save button.
-    private func makeButton(title: String, isPrimary: Bool, action: Selector) -> UIButton {
-        let button = UIButton(type: .system)
-        button.setTitle(title, for: .normal)
-        button.titleLabel?.font = .systemFont(ofSize: Constants.fieldFontSize, weight: .medium)
-        button.layer.cornerRadius = Constants.cornerRadius
-        button.addTarget(self, action: action, for: .touchUpInside)
-
-        let brand = CapturePillView.Palette.brand
-        if isPrimary {
-            button.backgroundColor = brand
-            button.setTitleColor(.white, for: .normal)
-        } else {
-            button.setTitleColor(brand, for: .normal)
-            button.layer.borderWidth = Constants.borderWidth
-            button.layer.borderColor = brand.cgColor
-        }
-
-        return button
-    }
-
-    /// Warns when no elements are targetable while still allowing local screenshot saving.
-    private func applyElementCountState() {
-        if targetableElementCount > 0 {
-            elementCountLabel.text = String(
-                format: BuilderCaptureStrings.targetableSummaryFormat, targetableElementCount)
-            elementCountLabel.textColor = .secondaryLabel
-        } else {
-            elementCountLabel.text = BuilderCaptureStrings.noTargetsWarning
-            elementCountLabel.textColor = .systemOrange
-        }
-    }
-
     // MARK: Actions
 
     @objc private func retryTapped() {
@@ -314,25 +282,111 @@ internal final class CaptureConfirmationViewController: UIViewController {
     }
 }
 
-// MARK: - UITextFieldDelegate
+// MARK: - Layout
 
-extension CaptureConfirmationViewController: UITextFieldDelegate {
+private extension CaptureConfirmationViewController {
 
-    func textFieldShouldReturn(_ textField: UITextField) -> Bool {
-        textField.resignFirstResponder()
-        return true
+    func buildHierarchy() {
+        view.addSubview(scrollView)
+        scrollView.addSubview(contentStack)
+
+        NSLayoutConstraint.activate([
+            scrollView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+
+            contentStack.topAnchor.constraint(
+                equalTo: scrollView.contentLayoutGuide.topAnchor,
+                constant: Constants.contentInset),
+            contentStack.bottomAnchor.constraint(
+                equalTo: scrollView.contentLayoutGuide.bottomAnchor,
+                constant: -Constants.contentInset),
+            contentStack.leadingAnchor.constraint(
+                equalTo: scrollView.contentLayoutGuide.leadingAnchor,
+                constant: Constants.contentInset),
+            contentStack.trailingAnchor.constraint(
+                equalTo: scrollView.contentLayoutGuide.trailingAnchor,
+                constant: -Constants.contentInset),
+            // Pin the width to the scroll view's frame so the stack lays out
+            // vertically only; without this the content has no defined width.
+            contentStack.widthAnchor.constraint(
+                equalTo: scrollView.frameLayoutGuide.widthAnchor,
+                constant: -Constants.contentInset * 2),
+
+            screenNameField.heightAnchor.constraint(equalToConstant: Constants.fieldHeight),
+            retryButton.heightAnchor.constraint(equalToConstant: Constants.buttonHeight)
+        ])
     }
 
-    /// Caps the name at `maxNameLength` code points, the `display_name` limit; a longer paste is cut.
-    func textField(
-        _ textField: UITextField,
-        shouldChangeCharactersIn range: NSRange,
-        replacementString string: String
-    ) -> Bool {
-        guard let text = textField.text, let range = Range(range, in: text) else { return true }
-        let updated = text.replacingCharacters(in: range, with: string)
-        guard updated.unicodeScalars.count > CaptureDocument.maxNameLength else { return true }
-        textField.text = CaptureDocument.cappedName(updated)
-        return false
+    /// Portrait stacks everything; two columns put the preview at the sheet's full height on the left and the
+    /// count, name and actions on the right.
+    func arrangeContent(twoColumns: Bool) {
+        NSLayoutConstraint.deactivate(layoutConstraints)
+        (contentStack.arrangedSubviews + detailsStack.arrangedSubviews).forEach { $0.removeFromSuperview() }
+
+        if twoColumns {
+            [titleLabel, elementCountLabel, screenNameField, detailsSpacer, buttonRow]
+                .forEach(detailsStack.addArrangedSubview)
+            [previewImageView, detailsStack].forEach(contentStack.addArrangedSubview)
+            contentStack.axis = .horizontal
+            layoutConstraints = twoColumnConstraints()
+        } else {
+            [titleLabel, previewImageView, elementCountLabel, screenNameField, buttonRow]
+                .forEach(contentStack.addArrangedSubview)
+            contentStack.axis = .vertical
+            layoutConstraints = [previewImageView.heightAnchor.constraint(equalToConstant: Constants.previewHeight)]
+        }
+        NSLayoutConstraint.activate(layoutConstraints)
+    }
+
+    /// The preview fills the visible height and keeps the screenshot's aspect ratio, up to its share of the width.
+    func twoColumnConstraints() -> [NSLayoutConstraint] {
+        let size = annotatedScreenshot.size
+        let aspectRatio = size.height > 0 ? size.width / size.height : 1
+        let naturalWidth = previewImageView.widthAnchor.constraint(
+            equalTo: previewImageView.heightAnchor, multiplier: aspectRatio)
+        // Below the labels' compression resistance: a long title squeezes the preview, not itself.
+        naturalWidth.priority = .defaultHigh - 1
+        return [
+            previewImageView.heightAnchor.constraint(
+                equalTo: scrollView.frameLayoutGuide.heightAnchor, constant: -Constants.contentInset * 2),
+            previewImageView.widthAnchor.constraint(
+                lessThanOrEqualTo: contentStack.widthAnchor, multiplier: Constants.landscapePreviewWidthRatio),
+            naturalWidth
+        ]
+    }
+
+    /// Builds a Retry or Save button.
+    func makeButton(title: String, isPrimary: Bool, action: Selector) -> UIButton {
+        let button = UIButton(type: .system)
+        button.setTitle(title, for: .normal)
+        button.titleLabel?.font = .systemFont(ofSize: Constants.fieldFontSize, weight: .medium)
+        button.layer.cornerRadius = Constants.cornerRadius
+        button.addTarget(self, action: action, for: .touchUpInside)
+
+        let brand = CapturePillView.Palette.brand
+        if isPrimary {
+            button.backgroundColor = brand
+            button.setTitleColor(.white, for: .normal)
+        } else {
+            button.setTitleColor(brand, for: .normal)
+            button.layer.borderWidth = Constants.borderWidth
+            button.layer.borderColor = brand.cgColor
+        }
+
+        return button
+    }
+
+    /// Warns when no elements are targetable while still allowing local screenshot saving.
+    func applyElementCountState() {
+        if targetableElementCount > 0 {
+            elementCountLabel.text = String(
+                format: BuilderCaptureStrings.targetableSummaryFormat, targetableElementCount)
+            elementCountLabel.textColor = .secondaryLabel
+        } else {
+            elementCountLabel.text = BuilderCaptureStrings.noTargetsWarning
+            elementCountLabel.textColor = .systemOrange
+        }
     }
 }
