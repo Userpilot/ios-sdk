@@ -394,11 +394,11 @@ class MockLinkOpening: LinkOpening {
 
 final class MockBuilderCaptureCoordinator: BuilderCaptureCoordinating {
     var isActive = false
-    private(set) var startedLinks: [CaptureLink] = []
+    private(set) var startedSessions: [CaptureSession] = []
     private(set) var rejections = 0
     private(set) var otherPlatformRejections = 0
 
-    func start(link: CaptureLink) { startedLinks.append(link) }
+    func start(session: CaptureSession) { startedSessions.append(session) }
     func rejectInvalidLink() { rejections += 1 }
     func rejectOtherPlatformLink() { otherPlatformRejections += 1 }
     func stop() {}

@@ -130,10 +130,10 @@ final class DeepLinkHandlerTests: XCTestCase {
     func testAction_captureLink_decodesItsValues() throws {
         let url = URL(string: "userpilot-nx-12345://sdk/capture?session_id=cap-1&platform=ios&token=secret-token")!
 
-        guard case let .capture(link)? = DeepLinkHandler.Action(url: url, token: "NX-12345") else {
+        guard case let .capture(session)? = DeepLinkHandler.Action(url: url, token: "NX-12345") else {
             return XCTFail("Expected capture action")
         }
-        let decoded = try XCTUnwrap(link)
+        let decoded = try XCTUnwrap(session)
         XCTAssertEqual(decoded.sessionID, "cap-1")
         XCTAssertEqual(decoded.token.bearerHeader(), "Bearer secret-token")
     }
@@ -142,10 +142,10 @@ final class DeepLinkHandlerTests: XCTestCase {
         // A capture token can contain `+`; reading it as a space would break the credential.
         let url = URL(string: "userpilot-nx-12345://sdk/capture?session_id=cap+1&platform=ios&token=tok+en%2B1")!
 
-        guard case let .capture(link)? = DeepLinkHandler.Action(url: url, token: "NX-12345") else {
+        guard case let .capture(session)? = DeepLinkHandler.Action(url: url, token: "NX-12345") else {
             return XCTFail("Expected capture action")
         }
-        let decoded = try XCTUnwrap(link)
+        let decoded = try XCTUnwrap(session)
         XCTAssertEqual(decoded.sessionID, "cap+1")
         XCTAssertEqual(decoded.token.bearerHeader(), "Bearer tok+en+1")
     }
@@ -155,7 +155,7 @@ final class DeepLinkHandlerTests: XCTestCase {
                       "session_id=&platform=ios&token=secret-token", "session_id=cap-1&token=secret-token",
                       "session_id=cap-1&platform=web&token=secret-token"] {
             let url = URL(string: "userpilot-nx-12345://sdk/capture?\(query)")!
-            XCTAssertEqual(DeepLinkHandler.Action(url: url, token: "NX-12345"), .capture(link: nil), query)
+            XCTAssertEqual(DeepLinkHandler.Action(url: url, token: "NX-12345"), .capture(session: nil), query)
         }
     }
 
@@ -179,7 +179,7 @@ final class DeepLinkHandlerTests: XCTestCase {
 
         XCTAssertTrue(deepLinkHandler.didHandleURL(url))
 
-        XCTAssertEqual(coordinator.startedLinks.map(\.sessionID), ["cap-1"])
+        XCTAssertEqual(coordinator.startedSessions.map(\.sessionID), ["cap-1"])
         XCTAssertEqual(coordinator.rejections, 0)
     }
 
@@ -195,7 +195,7 @@ final class DeepLinkHandlerTests: XCTestCase {
         XCTAssertTrue(deepLinkHandler.didHandleURL(url))
 
         XCTAssertEqual(coordinator.rejections, 1)
-        XCTAssertTrue(coordinator.startedLinks.isEmpty)
+        XCTAssertTrue(coordinator.startedSessions.isEmpty)
         let logs = logger.renderedLines
         XCTAssertTrue(logs.contains("❌ Capture link rejected: token"), "\(logs)")
         XCTAssertFalse(logs.contains { $0.contains("cap-1") })
@@ -213,7 +213,7 @@ final class DeepLinkHandlerTests: XCTestCase {
 
         XCTAssertEqual(coordinator.otherPlatformRejections, 1)
         XCTAssertEqual(coordinator.rejections, 0)
-        XCTAssertTrue(coordinator.startedLinks.isEmpty)
+        XCTAssertTrue(coordinator.startedSessions.isEmpty)
         XCTAssertTrue(logger.renderedLines.contains("❌ Capture link rejected: platform"), "\(logger.renderedLines)")
     }
 
@@ -232,7 +232,7 @@ final class DeepLinkHandlerTests: XCTestCase {
         XCTAssertTrue(deepLinkHandler.didHandleURL(URL(string: "userpilot-nx-12345://sdk/debugger_check/nonce-1")!))
 
         XCTAssertEqual(reader.received, ["nonce-1"])
-        XCTAssertTrue(coordinator.startedLinks.isEmpty)
+        XCTAssertTrue(coordinator.startedSessions.isEmpty)
         XCTAssertEqual(coordinator.rejections, 0)
         mockTopControllerGetting.hasActiveWindowScenes = true
         deepLinkHandler.onSceneActive()

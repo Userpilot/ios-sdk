@@ -98,8 +98,8 @@ class BuilderCaptureCoordinatorTestCase: XCTestCase {
         return coordinator
     }
 
-    func makeLink(_ sessionID: String = UUID().uuidString, token: String = "token-a") -> CaptureLink {
-        guard let link = CaptureLink.from(sessionID: sessionID, platform: "ios", token: token) else {
+    func makeLink(_ sessionID: String = UUID().uuidString, token: String = "token-a") -> CaptureSession {
+        guard let link = CaptureSession.from(sessionID: sessionID, platform: "ios", token: token) else {
             fatalError("Invalid fixture link")
         }
         return link

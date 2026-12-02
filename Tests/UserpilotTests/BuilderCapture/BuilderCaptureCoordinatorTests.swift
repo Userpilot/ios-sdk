@@ -19,7 +19,7 @@ final class BuilderCaptureCoordinatorTests: BuilderCaptureCoordinatorTestCase {
     func testValidLinkStartsCaptureModeAndUploadsWithItsValues() throws {
         let link = makeLink("cap-valid", token: "token-a")
 
-        coordinator.start(link: link)
+        coordinator.start(session: link)
         try save(named: "  Checkout  ")
 
         XCTAssertTrue(coordinator.isActive)
@@ -44,7 +44,7 @@ final class BuilderCaptureCoordinatorTests: BuilderCaptureCoordinatorTestCase {
             publisher.onEndExperience = { _ in endExperienceCalls += 1 }
         }
 
-        coordinator.start(link: makeLink())
+        coordinator.start(session: makeLink())
 
         XCTAssertEqual(silentCloses, 2, "Each instance closes once, silently like a QR preview")
         XCTAssertEqual(endExperienceCalls, 0, "Capture never ends an experience like the host app")
@@ -52,11 +52,11 @@ final class BuilderCaptureCoordinatorTests: BuilderCaptureCoordinatorTestCase {
     }
 
     func testSameCaptureIDRefreshesTheTokenForTheNextAttempt() throws {
-        coordinator.start(link: makeLink("cap-refresh", token: "token-a"))
+        coordinator.start(session: makeLink("cap-refresh", token: "token-a"))
         try save()
         try finish(0, .failure(.transient(statusCode: 503)))
 
-        coordinator.start(link: makeLink("cap-refresh", token: "token-b"))
+        coordinator.start(session: makeLink("cap-refresh", token: "token-b"))
         try fireLastWait()
 
         XCTAssertTrue(coordinator.isActive)
@@ -68,10 +68,10 @@ final class BuilderCaptureCoordinatorTests: BuilderCaptureCoordinatorTestCase {
     }
 
     func testDifferentCaptureIDReplacesTheSessionAndCancelsTheUploadInFlight() throws {
-        coordinator.start(link: makeLink("cap-first"))
+        coordinator.start(session: makeLink("cap-first"))
         try save()
 
-        coordinator.start(link: makeLink("cap-second"))
+        coordinator.start(session: makeLink("cap-second"))
         try finish(0, .success(()))
 
         XCTAssertTrue(remote.uploads[0].isCancelled)
@@ -87,9 +87,9 @@ final class BuilderCaptureCoordinatorTests: BuilderCaptureCoordinatorTestCase {
         let otherOwner = MockUserpilot.make(
             config: Userpilot.Config(token: "NX-\(UUID().uuidString)").defaultInstance(false))
         let otherCoordinator = makeCoordinator(container: makeContainer(for: otherOwner), owner: otherOwner)
-        coordinator.start(link: makeLink("cap-this-instance"))
+        coordinator.start(session: makeLink("cap-this-instance"))
 
-        otherCoordinator.start(link: makeLink("cap-other-instance"))
+        otherCoordinator.start(session: makeLink("cap-other-instance"))
 
         XCTAssertTrue(BuilderCaptureMode.owner === otherCoordinator)
         XCTAssertFalse(coordinator.isActive)
@@ -104,7 +104,7 @@ final class BuilderCaptureCoordinatorTests: BuilderCaptureCoordinatorTestCase {
         let otherOwner = MockUserpilot.make(
             config: Userpilot.Config(token: "NX-\(UUID().uuidString)").defaultInstance(false))
         let otherCoordinator = makeCoordinator(container: makeContainer(for: otherOwner), owner: otherOwner)
-        coordinator.start(link: makeLink())
+        coordinator.start(session: makeLink())
 
         otherCoordinator.rejectInvalidLink()
 
@@ -115,26 +115,26 @@ final class BuilderCaptureCoordinatorTests: BuilderCaptureCoordinatorTestCase {
 
     func testInvalidLinkCancelsCaptureModeAndShowsInvalidQRCode() {
         let link = makeLink("cap-invalid-after")
-        coordinator.start(link: link)
+        coordinator.start(session: link)
 
         coordinator.rejectInvalidLink()
 
         XCTAssertFalse(coordinator.isActive)
         XCTAssertFalse(BuilderCaptureMode.isActive)
         XCTAssertEqual(dialogs.alerts, [.invalidLink])
-        coordinator.start(link: link)
+        coordinator.start(session: link)
         XCTAssertTrue(coordinator.isActive, "A cancelled session's QR code is not spent")
     }
 
     func testAndroidLinkCancelsCaptureModeAndNamesTheDeviceToScanItWith() {
         let link = makeLink("cap-android-after")
-        coordinator.start(link: link)
+        coordinator.start(session: link)
 
         coordinator.rejectOtherPlatformLink()
 
         XCTAssertFalse(coordinator.isActive)
         XCTAssertEqual(dialogs.alerts, [.otherPlatformLink])
-        coordinator.start(link: link)
+        coordinator.start(session: link)
         XCTAssertTrue(coordinator.isActive, "A cancelled session's QR code is not spent")
     }
 
@@ -147,10 +147,10 @@ final class BuilderCaptureCoordinatorTests: BuilderCaptureCoordinatorTestCase {
 
     func testCloseLeavesTheQRCodeUsable() {
         let link = makeLink("cap-closed")
-        coordinator.start(link: link)
+        coordinator.start(session: link)
         coordinator.stop()
 
-        coordinator.start(link: link)
+        coordinator.start(session: link)
 
         XCTAssertTrue(coordinator.isActive)
         XCTAssertTrue(BuilderCaptureMode.isActive)
@@ -161,7 +161,7 @@ final class BuilderCaptureCoordinatorTests: BuilderCaptureCoordinatorTestCase {
 
     func testCaptureWithoutAnIdentifiedUserShowsCannotCaptureYet() {
         owner.storage.userId = ""
-        coordinator.start(link: makeLink())
+        coordinator.start(session: makeLink())
 
         coordinator.capture()
 
@@ -173,7 +173,7 @@ final class BuilderCaptureCoordinatorTests: BuilderCaptureCoordinatorTestCase {
 
     func testCaptureWithoutAScreenSessionShowsCannotCaptureYet() {
         owner.analyticsPublisher.screenSessionStateMachine = nil
-        coordinator.start(link: makeLink())
+        coordinator.start(session: makeLink())
 
         coordinator.capture()
 
@@ -183,7 +183,7 @@ final class BuilderCaptureCoordinatorTests: BuilderCaptureCoordinatorTestCase {
 
     func testIdentifiedUserOnATrackedScreenTakesTheSnapshot() {
         owner.experiencesPublisher.isExperienceVisible = false
-        coordinator.start(link: makeLink())
+        coordinator.start(session: makeLink())
 
         coordinator.capture()
 
@@ -194,7 +194,7 @@ final class BuilderCaptureCoordinatorTests: BuilderCaptureCoordinatorTestCase {
     // MARK: - Stale callbacks
 
     func testRepeatedTapWaitsForOneActualDismissal() throws {
-        coordinator.start(link: makeLink())
+        coordinator.start(session: makeLink())
         coordinator.capture()
         coordinator.capture()
         XCTAssertEqual(dismissals.count, 1)
@@ -206,11 +206,11 @@ final class BuilderCaptureCoordinatorTests: BuilderCaptureCoordinatorTestCase {
     }
 
     func testOldDismissalCannotCaptureIntoReplacementSession() throws {
-        coordinator.start(link: makeLink("cap-old"))
+        coordinator.start(session: makeLink("cap-old"))
         coordinator.capture()
         let oldDismissal = try XCTUnwrap(dismissals.first)
         coordinator.stop()
-        coordinator.start(link: makeLink("cap-new"))
+        coordinator.start(session: makeLink("cap-new"))
         coordinator.capture()
         oldDismissal()
         XCTAssertEqual(snapshotter.calls, 0)
@@ -220,7 +220,7 @@ final class BuilderCaptureCoordinatorTests: BuilderCaptureCoordinatorTestCase {
     }
 
     func testInvalidHostReleasesCaptureSlotWithoutReselecting() throws {
-        coordinator.start(link: makeLink())
+        coordinator.start(session: makeLink())
         coordinator.capture()
         targeting.valid = false
         try XCTUnwrap(dismissals.first)()

@@ -1,5 +1,5 @@
 //
-//  CaptureLinkTests.swift
+//  CaptureSessionTests.swift
 //  Userpilot SDK
 //
 //  Created by Userpilot on 11/11/2026.
@@ -66,13 +66,13 @@ final class CaptureSessionTests: XCTestCase {
 
     // MARK: - Helpers
 
-    /// The link the deep-link handler reads from a capture URL with `query`; nil when it is invalid.
-    private func parse(_ query: String) -> CaptureLink? {
+    /// The session the deep-link handler reads from a capture URL with `query`; nil when it is invalid.
+    private func parse(_ query: String) -> CaptureSession? {
         let url = URL(string: "userpilot-nx-12345://sdk/capture?\(query)")
-        guard case let .capture(link)? = url.flatMap({ DeepLinkHandler.Action(url: $0, token: "NX-12345") }) else {
+        guard case let .capture(session)? = url.flatMap({ DeepLinkHandler.Action(url: $0, token: "NX-12345") }) else {
             XCTFail("Expected a capture action for \(query)")
             return nil
         }
-        return link
+        return session
     }
 }

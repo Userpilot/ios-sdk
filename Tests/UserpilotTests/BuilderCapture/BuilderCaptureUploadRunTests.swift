@@ -16,7 +16,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
     // MARK: - Retry run
 
     func testTransientFailuresWaitTwoFourAndEightSecondsThenSaveOnTheFourthAttempt() throws {
-        coordinator.start(link: makeLink("cap-retry"))
+        coordinator.start(session: makeLink("cap-retry"))
         try save()
         for attempt in 0..<3 {
             try finish(attempt, .failure(.transient(statusCode: 503)))
@@ -31,7 +31,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
     }
 
     func testFourTransientFailuresShowRetryAndRetryStartsANewRun() throws {
-        coordinator.start(link: makeLink())
+        coordinator.start(session: makeLink())
         try save()
         for attempt in 0..<4 {
             try finish(attempt, .failure(.transient(statusCode: 503)))
@@ -49,7 +49,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
     }
 
     func testThrottledThenSavedWaitsTenSeconds() throws {
-        coordinator.start(link: makeLink())
+        coordinator.start(session: makeLink())
         try save()
         try finish(0, .failure(.throttled))
         try fireLastWait()
@@ -60,7 +60,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
     }
 
     func testMixedFailuresStopAtFourAttempts() throws {
-        coordinator.start(link: makeLink())
+        coordinator.start(session: makeLink())
         try save()
         try finish(0, .failure(.transient(statusCode: 503)))
         try fireLastWait()
@@ -76,7 +76,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
     }
 
     func testSecondThrottleEndsTheRun() throws {
-        coordinator.start(link: makeLink())
+        coordinator.start(session: makeLink())
         try save()
         try finish(0, .failure(.throttled))
         try fireLastWait()
@@ -92,7 +92,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
             .sessionExpired, .tooLarge, .rejected(statusCode: 422), .invalidToken, .sessionClosed(reason: "Closed.")
         ]
         for (index, failure) in failures.enumerated() {
-            coordinator.start(link: makeLink())
+            coordinator.start(session: makeLink())
             try save()
             try finish(index, failure.asFailure)
 
@@ -103,7 +103,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
     }
 
     func testStopDuringAWaitSendsNothingMore() throws {
-        coordinator.start(link: makeLink())
+        coordinator.start(session: makeLink())
         try save()
         try finish(0, .failure(.transient(statusCode: 503)))
 
@@ -116,7 +116,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
     }
 
     func testLogoutDuringAWaitSendsNothingMore() throws {
-        coordinator.start(link: makeLink())
+        coordinator.start(session: makeLink())
         try save()
         try finish(0, .failure(.transient(statusCode: 503)))
 
@@ -129,7 +129,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
 
     func testOversizedCaptureIsNotSent() throws {
         encoder.failure = .tooLarge
-        coordinator.start(link: makeLink())
+        coordinator.start(session: makeLink())
         try save()
 
         XCTAssertTrue(remote.uploads.isEmpty)
@@ -140,7 +140,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
 
     func testUnencodableCaptureShowsPreparationFailed() throws {
         encoder.failure = .documentEncodingFailed
-        coordinator.start(link: makeLink())
+        coordinator.start(session: makeLink())
         try save()
 
         XCTAssertTrue(remote.uploads.isEmpty)
@@ -150,7 +150,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
     // MARK: - Lifecycle
 
     func testSavedKeepsCaptureModeAndTheNextScreenUploadsInTheSameSession() throws {
-        coordinator.start(link: makeLink("cap-saved"))
+        coordinator.start(session: makeLink("cap-saved"))
         try save()
         try finish(0, .success(()))
 
@@ -169,7 +169,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
 
     func testAnExpiredSessionEndsCaptureModeAtOnceAndRefusesTheQRCode() throws {
         let link = makeLink("cap-401")
-        coordinator.start(link: link)
+        coordinator.start(session: link)
         try save()
         try finish(0, .failure(.sessionExpired))
 
@@ -177,20 +177,20 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
         XCTAssertFalse(coordinator.isActive)
         XCTAssertFalse(BuilderCaptureMode.isActive)
         XCTAssertTrue(BuilderCaptureMode.endedSessionIDs.contains("cap-401"))
-        coordinator.start(link: link)
+        coordinator.start(session: link)
         XCTAssertFalse(coordinator.isActive)
         XCTAssertEqual(dialogs.alerts.last, .linkSessionEnded)
     }
 
     func testAnInvalidTokenEndsCaptureModeButAValidQRCodeForTheSameSessionStartsAgain() throws {
-        coordinator.start(link: makeLink("cap-bad-token", token: "token-bad"))
+        coordinator.start(session: makeLink("cap-bad-token", token: "token-bad"))
         try save()
         try finish(0, .failure(.invalidToken))
 
         XCTAssertEqual(dialogs.alerts, [.failure(.invalidToken)])
         XCTAssertFalse(coordinator.isActive)
         XCTAssertFalse(BuilderCaptureMode.endedSessionIDs.contains("cap-bad-token"))
-        coordinator.start(link: makeLink("cap-bad-token"))
+        coordinator.start(session: makeLink("cap-bad-token"))
         XCTAssertTrue(coordinator.isActive)
         XCTAssertEqual(dialogs.alerts, [.failure(.invalidToken)], "No QR code ended alert")
     }
@@ -202,7 +202,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
         ]
         for (index, (sentence, type)) in refusals.enumerated() {
             let link = makeLink("cap-closed-\(index)")
-            coordinator.start(link: link)
+            coordinator.start(session: link)
             try save()
             let failure = CaptureUploadError.from(statusCode: 422, details: sentence, type: type)
             try finish(index, failure.asFailure)
@@ -211,7 +211,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
             XCTAssertEqual(dialogs.alerts.last, .failure(failure))
             XCTAssertFalse(coordinator.isActive, sentence)
             XCTAssertTrue(BuilderCaptureMode.endedSessionIDs.contains(link.sessionID))
-            coordinator.start(link: link)
+            coordinator.start(session: link)
             XCTAssertFalse(coordinator.isActive)
             XCTAssertEqual(dialogs.alerts.last, .linkSessionEnded)
         }
@@ -219,7 +219,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
     }
 
     func testRejectedCaptureKeepsCaptureMode() throws {
-        coordinator.start(link: makeLink())
+        coordinator.start(session: makeLink())
         try save()
         try finish(0, .failure(.rejected(statusCode: 422)))
 
@@ -232,7 +232,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
     }
 
     func testLogoutDuringAnUploadEndsCaptureMode() throws {
-        coordinator.start(link: makeLink("cap-logout"))
+        coordinator.start(session: makeLink("cap-logout"))
         try save()
 
         owner.logout()
@@ -246,7 +246,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
     }
 
     func testOneBackgroundTaskSpansTheWholeRun() throws {
-        coordinator.start(link: makeLink())
+        coordinator.start(session: makeLink())
         try save()
         try finish(0, .failure(.transient(statusCode: 503)))
         try fireLastWait()
@@ -262,7 +262,7 @@ final class BuilderCaptureUploadRunTests: BuilderCaptureCoordinatorTestCase {
     }
 
     func testBackgroundExpiryEndsTheRunAsTransient() throws {
-        coordinator.start(link: makeLink())
+        coordinator.start(session: makeLink())
         try save()
         try finish(0, .failure(.transient(statusCode: 503)))
 

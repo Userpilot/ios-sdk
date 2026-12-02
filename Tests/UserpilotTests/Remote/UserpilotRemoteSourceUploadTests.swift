@@ -16,7 +16,7 @@ final class UserpilotRemoteSourceUploadTests: XCTestCase {
     private var userpilot: MockUserpilot!
     private var logger: MockLogger!
     private var remoteSource: UserpilotRemoteSource!
-    private let link = CaptureLink.from(
+    private let link = CaptureSession.from(
         sessionID: "1b6c920c-dd09-4a4c-83c8-7130cb5fd5a6",
         platform: "ios",
         token: "secret-builder-token"
