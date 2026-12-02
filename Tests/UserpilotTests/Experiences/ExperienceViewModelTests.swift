@@ -334,7 +334,7 @@ extension ExperienceViewModelTests {
             mobileTheme: ContentMobileTheme(id: 1, themeData: ExperienceTheme()),
             screens: [], screenType: .all, localeCode: "en", stepsCount: 3
         )
-        let segment = FlowSegment(flowId: 88, stepsCount: 3, screen: "Home", run: FlowRun())
+        let segment = FlowSegment(flowId: 88, stepType: .modal, stepsCount: 3, screen: "Home", run: FlowRun())
         userpilot.experiencesPublisher.onGetActiveMobileContent = { .flow(content: content, segment: segment) }
         viewModel.onStart()
     }

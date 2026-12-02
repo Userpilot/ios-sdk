@@ -58,10 +58,10 @@ internal enum FlowStepType: String, Codable {
 }
 
 internal extension FlowStepType {
-    /// The renderer a Flow segment of this step type uses.
-    var presenterType: ContentType {
+    /// The content type a Flow segment of this step type is projected to; `nil` keeps the Flow's own type.
+    var projectedContentType: ContentType? {
         switch self {
-        case .tooltip: return .tooltip
+        case .tooltip: return nil
         case .slideout: return .slideout
         case .modal: return .carousel
         }

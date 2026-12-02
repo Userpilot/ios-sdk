@@ -117,7 +117,10 @@ extension ExperiencesPublisherTests {
         let experience = try XCTUnwrap(publisher.activeExperience)
         XCTAssertEqual(experience.asFlowContent()?.type, .carousel)
         XCTAssertEqual(experience.asFlowContent()?.steps.map(\.id), [401])
-        XCTAssertEqual(experience.flowSegment(), FlowSegment(flowId: 40, stepsCount: 5, screen: "Home", run: FlowRun()))
+        XCTAssertEqual(
+            experience.flowSegment(),
+            FlowSegment(flowId: 40, stepType: .modal, stepsCount: 5, screen: "Home", run: FlowRun())
+        )
     }
 
     func testClosingAFlowStepEndsTheWalk_andReloads() throws {

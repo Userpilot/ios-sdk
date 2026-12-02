@@ -20,7 +20,7 @@ import UIKit
 
 /// Owns a Flow tooltip segment's native overlay, target recovery and terminal intent on main.
 /// Target resolution gates reveal; only UIKit's completed dismissal releases the publisher's presentation.
-internal final class TooltipViewController: UIViewController {
+internal final class TooltipViewController: UIViewController, AnchoredPresentable {
 
     // MARK: Properties
 

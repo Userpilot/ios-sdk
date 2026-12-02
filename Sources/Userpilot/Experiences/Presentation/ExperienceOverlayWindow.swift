@@ -294,6 +294,12 @@ internal protocol OverlayTouchPassthrough: UIView {
     func passesTouch(at point: CGPoint) -> Bool
 }
 
+/// An experience drawn over one app window's content, such as a tooltip anchored to an element in it.
+internal protocol AnchoredPresentable: UIViewController {
+    /// The app window to draw over, admitted once; `nil` when no window can host the experience.
+    func admitTargetHost() -> UIWindow?
+}
+
 /// `UIView` subclass whose own area never claims touches; only its subviews can.
 /// Used as the root view of `OverlayPassthroughHostViewController`.
 private final class PassthroughView: UIView {

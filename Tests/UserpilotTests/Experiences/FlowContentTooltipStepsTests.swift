@@ -46,14 +46,6 @@ final class FlowContentTooltipStepsTests: XCTestCase {
         XCTAssertNil(TooltipFixture.flowContent(stepCount: 0).tooltipSteps)
     }
 
-    func testTooltipSteps_refusesNonTooltipContent() {
-        let carousel = FlowContent(
-            id: 1, type: .carousel, steps: [TooltipFixture.step(id: 0, order: 0)],
-            mobileTheme: ContentMobileTheme(id: 1, themeData: ExperienceTheme()),
-            screens: [], screenType: .all, localeCode: "en")
-        XCTAssertNil(carousel.tooltipSteps)
-    }
-
     func testTooltipSteps_keepsASingleStep() {
         XCTAssertEqual(TooltipFixture.flowContent(stepCount: 1).tooltipSteps?.count, 1)
     }

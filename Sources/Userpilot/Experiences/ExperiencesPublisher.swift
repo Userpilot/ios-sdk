@@ -666,7 +666,7 @@ extension ExperiencesPublisher {
     }
 
     /// Choose the flow's carousel or themed slideout renderer; creation remains on main. A whole Flow
-    /// starts a walk, whose segments come back here as carousel, slideout or tooltip content.
+    /// starts a walk, whose carousel and slideout segments come back here.
     private func openFlow(_ flow: FlowContent, _ operation: Operation) {
         switch flow.type {
         case .carousel:
@@ -678,10 +678,6 @@ extension ExperiencesPublisher {
         case .slideout:
             showExperience(operation, makeViewModel: ExperienceViewModel.init,
                            makeViewController: SlideOutDialogViewController.init, style: .dialog)
-        case .tooltip:
-            guard flow.tooltipSteps != nil else { finish(operation); return }
-            showExperience(operation, makeViewModel: TooltipViewModel.init,
-                           makeViewController: TooltipViewController.init, style: .anchored)
         case .flow:
             startFlowWalk(flow, operation)
         }
@@ -713,7 +709,12 @@ extension ExperiencesPublisher {
         }
         operation.experience = segment
         publishReadState()
-        openFlow(flow, operation)
+        if segment.flowSegment()?.stepType == .tooltip {
+            showExperience(operation, makeViewModel: TooltipViewModel.init,
+                           makeViewController: TooltipViewController.init, style: .anchored)
+        } else {
+            openFlow(flow, operation)
+        }
     }
 
     /// Choose the list or themed survey renderer; showExperience reserves any thank-you continuation.
@@ -807,8 +808,8 @@ extension ExperiencesPublisher {
             didDismissOnMain(shown)
             return
         }
-        if let tooltip = controller as? TooltipViewController {
-            guard let targetWindow = tooltip.admitTargetHost() else {
+        if let anchored = controller as? AnchoredPresentable {
+            guard let targetWindow = anchored.admitTargetHost() else {
                 didDismissOnMain(shown)
                 return
             }

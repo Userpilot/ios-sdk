@@ -35,12 +35,13 @@ final class FlowWalkTests: XCTestCase {
         XCTAssertTrue(FlowWalk(flow: flow()).segments.isEmpty)
     }
 
-    func testModalProjectsToCarousel_slideoutToSlideout_andTooltipToTooltip() {
+    func testModalProjectsToCarousel_slideoutToSlideout_andTooltipKeepsTheFlowType() {
         let walk = FlowWalk(flow: flow(step(1, .modal), step(2, .slideout), step(3, .tooltip)))
 
-        let types = sequence(first: walk) { $0.next() }.map { $0.current(screen: nil).asFlowContent()?.type }
+        let segments = sequence(first: walk) { $0.next() }.map { $0.current(screen: nil) }
 
-        XCTAssertEqual(types, [.carousel, .slideout, .tooltip])
+        XCTAssertEqual(segments.map { $0.asFlowContent()?.type }, [.carousel, .slideout, .flow])
+        XCTAssertEqual(segments.map { $0.flowSegment()?.stepType }, [.modal, .slideout, .tooltip])
     }
 
     func testProjection_keepsTheFlowsIdentity_andCarriesTheSegmentTheRendererReportsWith() throws {
@@ -59,7 +60,8 @@ final class FlowWalkTests: XCTestCase {
         XCTAssertEqual(content.baseThemeId, source.baseThemeId)
         XCTAssertEqual(projection.experienceId(), flowId)
         XCTAssertEqual(
-            projection.flowSegment(), FlowSegment(flowId: flowId, stepsCount: 5, screen: "Checkout", run: run)
+            projection.flowSegment(),
+            FlowSegment(flowId: flowId, stepType: .modal, stepsCount: 5, screen: "Checkout", run: run)
         )
     }
 
@@ -115,7 +117,7 @@ final class FlowWalkTests: XCTestCase {
         XCTAssertEqual(steps[1].sections.map { $0.lines.map(\.type) }, [[.heading, .button]])
     }
 
-    func testOnlyATooltipProjectionHasTooltipSteps_pagedByOrder() throws {
+    func testATooltipProjection_pagesItsStepsByOrder() throws {
         let steps = [(30, 2), (10, 0), (21, 1), (22, 1)].map { id, order in
             Step(
                 id: id, order: order, sections: [], buttonAction: nil, mobileTheme: nil,
@@ -126,7 +128,6 @@ final class FlowWalkTests: XCTestCase {
         let projection = try XCTUnwrap(FlowWalk(flow: flow(steps, stepsCount: 3)).current(screen: nil).asFlowContent())
 
         XCTAssertEqual(projection.tooltipSteps?.map(\.id), [10, 21, 22, 30])
-        XCTAssertNil(flow(steps, stepsCount: 3).tooltipSteps)
     }
 
     func testModalAndSlideoutSteps_reachTheirRendererUnchanged() throws {
@@ -153,7 +154,7 @@ final class FlowWalkTests: XCTestCase {
 
         let segments = sequence(first: FlowWalk(flow: source)) { $0.next() }.map { $0.current(screen: "Home") }
 
-        XCTAssertEqual(segments.map { $0.asFlowContent()?.type }, [.tooltip, .carousel, .slideout])
+        XCTAssertEqual(segments.map { $0.flowSegment()?.stepType }, [.tooltip, .modal, .slideout])
         XCTAssertEqual(segments.map { $0.flowSegment()?.stepsCount }, [3, 3, 3])
         XCTAssertEqual(segments[0].asFlowContent()?.steps.first?.presentation.preferredPlacement, .bottom)
     }

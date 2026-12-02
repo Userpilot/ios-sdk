@@ -189,7 +189,7 @@ final class DebuggerManagerWindowTests: XCTestCase {
         let payload = TooltipFixture.flowPayload(types: ["tooltip"])
         let flow = try XCTUnwrap(payload.toJSONString()?.toFlowContent()?.flowContent)
         let step = try XCTUnwrap(flow.steps.first)
-        let segment = FlowSegment(flowId: flow.id, stepsCount: 1, screen: "Checkout", run: FlowRun())
+        let segment = FlowSegment(flowId: flow.id, stepType: .modal, stepsCount: 1, screen: "Checkout", run: FlowRun())
         let context = DebugFlowContext(flow: flow, isPreview: false, generation: UUID())
         userpilot.debugEventStore.recordFlow(context, outcome: FlowStepEvents.failed(segment, step, issue: "not_found"),
                                             screen: "Checkout")

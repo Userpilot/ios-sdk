@@ -25,30 +25,7 @@ extension Optional where Wrapped == ExperienceTheme {
     }
 }
 
-/// One Flow step's theme: step → the Flow's custom theme → `baseTheme`'s `flow` section, else each
-/// branch's own section → rendering defaults. The presenter picks its branch by step type, so each
-/// branch falls back to its own section. Explicit step placement and backdrop take priority.
-func mergeFlowStepThemes(
-    baseTheme: ThemeData?,
-    contentTheme: ExperienceTheme?,
-    stepTheme: ExperienceTheme?,
-    step: Step
-) -> ThemeData {
-    let flow = baseTheme?.flow
-    let stepBackdrop = step.settings?.backdrop
-    var carousel = (flow ?? baseTheme?.carousel).mergingFlowStep(contentTheme, stepTheme, stepBackdrop)
-    if (step.stepType ?? .modal) == .modal, let alignment = step.settings?.position?.modalAlignment {
-        carousel.general = GeneralStyle(contentAlignment: alignment, fontFamily: carousel.fontFamily)
-    }
-    return ThemeData(
-        carousel: carousel,
-        slideOut: (flow ?? baseTheme?.slideOut).mergingFlowStep(contentTheme, stepTheme, stepBackdrop),
-        survey: nil,
-        tooltip: (flow ?? baseTheme?.tooltip).mergingFlowStep(contentTheme, stepTheme, stepBackdrop)
-    )
-}
-
-private extension Optional where Wrapped == ExperienceTheme {
+extension Optional where Wrapped == ExperienceTheme {
     /// `merging` over this base, then the step's `settings.backdrop` above every backdrop layer.
     /// Both use the 0–100 opacity scale, so its fields copy as they are.
     func mergingFlowStep(
