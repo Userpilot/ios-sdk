@@ -15,15 +15,13 @@ import UIKit
 /// How screenshot coordinates relate to element-tree coordinates.
 internal struct CaptureViewport: Encodable {
 
-    /// Always `screenshot_logical`: the element tree's rects are in the same
-    /// space as the screenshot's pixels.
+    /// Element bounds use logical screenshot coordinates.
     let coordinateSpace: String
 
     /// Always `points`.
     let unit: String
 
-    /// Screenshot pixels per point. `1` because the screenshot is rendered at
-    /// logical scale — see `ScreenSnapshotter`.
+    /// Pixels per point of the captured image, taken from its actual scale.
     let pixelRatio: CGFloat
 
     let width: CGFloat

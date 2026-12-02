@@ -62,6 +62,7 @@ internal struct DebugFlowRun {
             default: break
             }
         }
+        // A target failure takes precedence over a step callback in the same outcome.
         for case let error as FlowContentErrorEvent in outcome.events {
             steps[error.stepId]?.record(error)
         }

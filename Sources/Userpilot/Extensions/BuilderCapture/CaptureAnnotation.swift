@@ -38,13 +38,7 @@ internal extension ElementNode {
 
 internal extension UIImage {
 
-    /// Returns a copy of this image with `rects` outlined and tinted.
-    ///
-    /// Rendered at this image's own scale so the annotated copy stays pixel-for-
-    /// pixel comparable with the original that gets saved.
-    ///
-    /// - Parameter rects: rects in image points.
-    /// - Returns: the annotated image, or `self` when there is nothing to draw.
+    /// Draws the preview in image points at the original scale. An empty rect list returns this image.
     func annotated(with rects: [CGRect]) -> UIImage {
         guard !rects.isEmpty else { return self }
 

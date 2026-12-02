@@ -5,12 +5,10 @@
 //  Created by Userpilot on 09/10/2026.
 //  Copyright © 2026 Userpilot. All rights reserved.
 //
-//  Step progress for carousels, step surveys and NPS, drawn as dots or as a bar.
-//
 
 import SwiftUI
 
-/// Step progress for carousels, step surveys and NPS, drawn as dots or as a bar.
+/// Displays step progress as dots, a counter, or a bar according to the experience theme.
 internal struct UPExperienceProgress: View {
     @SwiftUI.Environment(\.experienceStyle) private var style
     let count: Int
@@ -41,7 +39,6 @@ internal struct UPExperienceProgress: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: isTooltip ? Constants.Theme.tooltipStepsDotsHeight : 20)
             } else {
-                // The bar's filled share is the steps reached so far.
                 GeometryReader { geometry in
                     Group {
                         if isTooltip {

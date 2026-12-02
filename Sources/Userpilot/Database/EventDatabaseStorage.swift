@@ -18,29 +18,19 @@ import SQLite3
 // MARK: - EventStoring Protocol
 
 internal protocol EventStoring: AnyObject {
-    /// Saves an event to storage if limits are not exceeded
-    /// - Parameters:
-    ///   - activity: The event to save
-    ///   - completion: Completion handler called with true if saved successfully, false if limits were exceeded
+    /// Reports false if the row cannot be stored, including when admitting it would exceed a limit.
     func saveEvent(_ activity: EventStorage, completion: @escaping (Bool) -> Void)
 
-    /// Retrieves all events from storage and deletes them atomically
-    /// - Parameter completion: Completion handler called with the list of all stored events
+    /// Drains the backlog in creation order before the publisher sends it.
     func getAllEventsAndDelete(completion: @escaping ([EventStorage]) -> Void)
 
-    /// Deletes a single event from storage
-    /// - Parameter activity: The event to delete
     func deleteEvent(_ activity: EventStorage)
 
-    /// Deletes all events from storage
     func deleteAllEvents()
 
-    /// Gets current storage statistics
-    /// - Returns: Storage stats including count, size, and limits
     func getStorageStats() -> DatabaseStats
 
-    /// Fast check to determine if there are any events in storage
-    /// - Returns: true if there are stored events, false otherwise
+    /// Checks for pending rows without decoding their payloads.
     func hasEvents() -> Bool
 }
 
@@ -61,7 +51,6 @@ internal final class EventDatabaseStorage: EventStoring {
     private let decoder = JSONDecoder()
     private let queueKey = DispatchSpecificKey<Bool>()
 
-    /// Logger used for internal logging of operations and errors.
     private let logger: Logging
 
     // MARK: - Initialization
@@ -208,21 +197,7 @@ internal final class EventDatabaseStorage: EventStoring {
 
     // MARK: - EventStoring
 
-    /**
-     * Saves an event to the database if limits are not exceeded.
-     *
-     * This method checks current storage limits before saving:
-     * - If event count >= MAX_EVENT_COUNT, the event is rejected
-     * - If total size >= MAX_SIZE_BYTES, the event is rejected
-     * - Otherwise, the event is saved
-     *
-     * Thread-safety: Uses serial queue to ensure atomic read-check-write operations to prevent race
-     * conditions when saving events concurrently.
-     *
-     * - Parameters:
-     *   - activity: The event to save
-     *   - completion: Completion handler called with true if saved successfully, false if limits were exceeded
-     */
+    /// Serialize admission and insertion so concurrent saves cannot both claim the same remaining space.
     func saveEvent(_ activity: EventStorage, completion: @escaping (Bool) -> Void) {
         tryCatch {
             queue.async { [weak self] in
@@ -236,15 +211,7 @@ internal final class EventDatabaseStorage: EventStoring {
         }
     }
 
-    /**
-     * Retrieves all events from the database and deletes them.
-     *
-     * This method atomically:
-     * 1. Fetches all events from storage
-     * 2. Deletes all events from storage
-     *
-     * - Parameter completion: Completion handler called with the list of all stored events
-     */
+    /// Read and delete on the same serial queue so a concurrent save cannot be swept into this batch.
     func getAllEventsAndDelete(completion: @escaping ([EventStorage]) -> Void) {
         tryCatch {
             queue.async { [weak self] in
@@ -320,12 +287,6 @@ internal final class EventDatabaseStorage: EventStoring {
         }
     }
 
-    /**
-     * Fast check to determine if there are any events in storage.
-     * This is optimized for performance by only checking if count > 0.
-     *
-     * - Returns: true if there are stored events, false otherwise
-     */
     func hasEvents() -> Bool {
         return onDatabaseQueue { [weak self] in
             guard let self = self else { return false }

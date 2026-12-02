@@ -22,7 +22,7 @@ internal final class CaptureSession {
         token = link.token
     }
 
-    /// Takes the newer token of a link with this session's id.
+    /// Rescanning the same session refreshes its upload credential without replacing the session object.
     func refresh(with link: CaptureLink) {
         guard link.sessionID == sessionID else { return }
         token = link.token

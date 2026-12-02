@@ -82,6 +82,7 @@ internal struct DebuggerList: View {
                 separator
             }
         case .events(let events):
+            // New events arrive at the top; the ID keeps existing rows associated with their events.
             ForEach(events, id: \.id) { event in
                 DebuggerEventRow(event: event)
                 separator

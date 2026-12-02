@@ -42,8 +42,6 @@ internal final class SessionMonitor: SessionMonitoring, LifecycleDelegate {
     /// this cannot be a plain `Bool`.
     private let hasStartedSession = AtomicReference<Bool>(false)
 
-    /// Initializes the `SessionMonitor` with a dependency container that resolves an `AnalyticsPublishing` instance.
-    /// - Parameter container: The dependency injection container used to resolve the required dependencies.
     init(container: DIContainer) {
         self.analyticsPublisher = container.resolve(AnalyticsPublishing.self)
         self.networkMonitor = container.resolve(NetworkMonitoring.self)
@@ -56,7 +54,6 @@ internal final class SessionMonitor: SessionMonitoring, LifecycleDelegate {
         lifecycleMonitor.addDelegate(self, replayCurrentState: true)
     }
 
-    /// remove notification observer
     deinit {
         reset()
     }
@@ -71,12 +68,10 @@ internal final class SessionMonitor: SessionMonitoring, LifecycleDelegate {
 
         hasStartedSession.value = false
 
-        // Clean up state we previously persisted
         storage.sessionDate = nil
     }
 
-    /// Called when the app enters the background.
-    /// This method flushes any pending analytics events.
+    /// Records the start of the background interval before flushing analytics.
     func onAppBackground() {
         hasStartedSession.value = false
         appActive.value = false

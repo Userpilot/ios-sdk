@@ -148,10 +148,6 @@ internal enum TooltipLayoutEngine {
     /// Step 4 excludes the horizontal sides deliberately: a card pinned beside the
     /// target would have to shrink its width, which re-wraps the text, changes the
     /// required height and re-enters layout — an oscillation with no fixed point.
-    ///
-    /// The authored `fallback_placements` list is not consulted: the current layout keeps
-    /// the fixed policy, which returns the same answer for the canonical
-    /// payload anyway.
     private static func selectPlacement(
         preferred: TooltipPlacement?,
         spaces: TooltipAvailableSpace

@@ -27,8 +27,8 @@ internal protocol OfflineEventsHandling: AnyObject {
     /// Saves an internal SDK event to local storage when network is unavailable.
     func saveSDKEventToLocalStorage(_ sdkEvent: SDKEvent)
 
-    /// Restores events from local storage and publishes them as ordered batches
-    /// - Parameter completion: Optional callback invoked when restoration is complete
+    /// Drains rows for replay. Completion releases live analytics after all submitted chunks settle,
+    /// or without sending when none qualify. Cancelling invalidates the pending completion.
     func restoreEventsFromLocalStorage(completion: (() -> Void)?)
 
     /// Abandons a restore without deleting rows still in the database.
@@ -150,8 +150,7 @@ internal final class OfflineEventsHandler: OfflineEventsHandling {
         }
     }
 
-    /// Snapshot the user and read/delete rows in database order. Completion runs after every chunk's ACK
-    /// (or an empty batch), on the existing worker/callback queue; cancelled restores stay silent.
+    /// Capture the user before reading the backlog. A switch during decoding invalidates this operation.
     func restoreEventsFromLocalStorage(completion: (() -> Void)? = nil) {
         let operation = RestoreOperation(userID: storage.userId, completion: completion)
         let queue = offlineEventsQueue

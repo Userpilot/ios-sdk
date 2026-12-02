@@ -10,7 +10,7 @@
 
 import Foundation
 
-/// One upload run: at most `maxAttempts` attempts with the same bytes and capture id. Pure; the
+/// One upload run uses at most `maxAttempts` attempts with the same bytes and session ID. The
 /// coordinator owns the timer and the attempt counter.
 internal enum CaptureUploadRetryPolicy {
     static let maxAttempts = 4

@@ -10,8 +10,7 @@
 
 import Foundation
 
-/// Shared encoder for event storage.
-/// Uses standard encoding since EventStorage now stores milliseconds directly.
+/// Event storage encodes timestamps as millisecond values, so it needs no custom date strategy.
 internal enum UserpilotEncoder {
     static let shared: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -22,8 +21,6 @@ internal enum UserpilotEncoder {
 
 // MARK: - Event Storage Decoder
 
-/// Shared decoder for event storage.
-/// Uses standard decoding since EventStorage stores milliseconds directly.
 internal enum UserpilotDecoder {
     static let shared: JSONDecoder = {
         return JSONDecoder()

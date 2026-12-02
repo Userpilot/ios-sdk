@@ -17,12 +17,10 @@ internal struct FetchExperienceEvent: SDKEvent {
 
     // MARK: - SDKEvent Conformance
 
-    /// The name of the event.
     var eventName: String {
         return SDKEventsName.fetchExperienceContent.rawValue
     }
 
-    /// The payload of the event represented as a dictionary.
     var eventPayload: [String: Any] {
         return ["mobile_content_token": experienceId]
     }

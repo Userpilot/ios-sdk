@@ -23,10 +23,8 @@ internal final class DIContainer {
     /// a factory resolve dependencies on the same thread; no owner waits for a separate GCD worker.
     private let resolutionLock = NSRecursiveLock()
 
-    /// A dictionary of initializers for lazy component creation.
     private var initializers: [String: (DIContainer) -> Any] = [:]
 
-    /// A dictionary of registered component instances.
     private var components: [String: Any] = [:]
 
     /// A weak reference to the owning instance (e.g., `Userpilot`).

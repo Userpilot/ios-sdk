@@ -12,13 +12,12 @@ import UIKit
 
 // MARK: - Screenshot
 
-/// The screenshot part's file name and how big the image is.
+/// Describes the encoded PNG in physical pixels. The viewport records logical dimensions.
 internal struct CaptureScreenshotInfo: Encodable {
 
     /// Always `screenshot.png`, the multipart file name of the `screenshot` part.
     let fileName: String
 
-    /// Always `png`.
     let format: String
 
     let widthPx: Int

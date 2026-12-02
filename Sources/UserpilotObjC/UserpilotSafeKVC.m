@@ -16,16 +16,14 @@
 + (nullable id)valueForKey:(NSString *)key onObject:(id)obj {
     if (obj == nil || key.length == 0) return nil;
 
-    // Precheck: does this object actually have the property?
-    // Avoids raising NSUnknownKeyException for missing keys.
+    // Skip missing getters before invoking KVC. A present getter can still raise inside the call.
     if (![self object:obj respondsToKey:key]) return nil;
 
     id result = nil;
     @try {
         result = [obj valueForKey:key];
     } @catch (NSException *exception) {
-        // Swallow the exception here at the Obj-C boundary so it can't
-        // propagate into Swift (which would crash).
+        // Swift callers treat a throwing host getter as a missing value.
         return nil;
     } @catch (...) {
         return nil;

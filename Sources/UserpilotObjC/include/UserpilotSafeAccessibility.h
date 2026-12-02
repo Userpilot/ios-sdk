@@ -5,70 +5,58 @@
 //  Created by Userpilot on 08/10/2026.
 //  Copyright © 2026 Userpilot. All rights reserved.
 //
-//  Exception-guarded wrappers around the PUBLIC UIAccessibility API
-//  (the UIAccessibilityContainer informal protocol and the standard
-//  element attributes).
-//
-//  Everything called here is documented, App Store-safe API — no
-//  private selectors, no NSInvocation tricks, no dlopen/dlsym. The
-//  guards exist because accessibility getters on recycled or
-//  transient elements (list cells mid-reuse, detached SwiftUI nodes)
-//  can raise ObjC exceptions, and an ObjC exception crossing into
-//  Swift frames is undefined behavior. Every accessor:
-//    1. prechecks `respondsToSelector:`,
-//    2. wraps the call in @try/@catch,
-//    3. soft-fails to a neutral value (nil / 0 / CGRectNull).
-//
-//  Named with the full `Userpilot` prefix (not a generic `UP`) because
-//  Objective-C classes share a single flat process-wide namespace: a
-//  shorter prefix risks a duplicate-symbol link error in client apps.
+//  Reads UIKit accessibility attributes for Swift capture code.
 //
 
 #import <UIKit/UIKit.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
+/// Recycled cells and detached accessibility elements can raise exceptions in their getters.
+/// Each accessor checks for a public UIKit selector before calling it and catches exceptions before returning to Swift.
+/// Failed reads return nil, NO, zero, or CGRectNull according to the return type.
+/// The Userpilot prefix avoids class-name collisions in the process-wide Objective-C namespace.
 @interface UserpilotSafeAccessibility : NSObject
 
-/// `[object isAccessibilityElement]`, guarded. NO on failure.
+/// `[object isAccessibilityElement]`. NO on failure.
 + (BOOL)isAccessibilityElementOnObject:(id)object
     NS_SWIFT_NAME(isAccessibilityElement(on:));
 
-/// `[object accessibilityElementCount]`, guarded. 0 on failure.
+/// `[object accessibilityElementCount]`. 0 on failure.
 + (NSInteger)elementCountOnObject:(id)object
     NS_SWIFT_NAME(elementCount(on:));
 
-/// `[object accessibilityElementAtIndex:index]`, guarded.
+/// Returns the container element at the given index, or nil if the lookup fails.
 + (nullable id)elementAtIndex:(NSInteger)index onObject:(id)object
     NS_SWIFT_NAME(element(at:on:));
 
-/// `[object accessibilityElements]`, guarded.
+/// Returns the container’s explicitly supplied elements if the getter supplies an array.
 + (nullable NSArray *)accessibilityElementsOfObject:(id)object
     NS_SWIFT_NAME(accessibilityElements(of:));
 
-/// `[object accessibilityFrame]` (screen coordinates), guarded.
+/// `[object accessibilityFrame]` (screen coordinates).
 /// CGRectNull on failure.
 + (CGRect)accessibilityFrameOfObject:(id)object
     NS_SWIFT_NAME(accessibilityFrame(of:));
 
-/// `[object accessibilityTraits]`, guarded. 0 (no traits) on failure.
+/// `[object accessibilityTraits]`. 0 (no traits) on failure.
 + (UIAccessibilityTraits)accessibilityTraitsOfObject:(id)object
     NS_SWIFT_NAME(accessibilityTraits(of:));
 
-/// `[object accessibilityLabel]`, guarded.
+/// Returns the accessibility label if the getter supplies a string.
 + (nullable NSString *)accessibilityLabelOfObject:(id)object
     NS_SWIFT_NAME(accessibilityLabel(of:));
 
-/// `[object accessibilityValue]`, guarded.
+/// Returns the accessibility value if the getter supplies a string.
 + (nullable NSString *)accessibilityValueOfObject:(id)object
     NS_SWIFT_NAME(accessibilityValue(of:));
 
-/// `[object accessibilityHint]`, guarded.
+/// Returns the accessibility hint if the getter supplies a string.
 + (nullable NSString *)accessibilityHintOfObject:(id)object
     NS_SWIFT_NAME(accessibilityHint(of:));
 
-/// `[object accessibilityIdentifier]` (UIAccessibilityIdentification),
-/// guarded.
+/// `[object accessibilityIdentifier]` (UIAccessibilityIdentification).
+/// Returns nil if the identifier is unavailable.
 + (nullable NSString *)accessibilityIdentifierOfObject:(id)object
     NS_SWIFT_NAME(accessibilityIdentifier(of:));
 

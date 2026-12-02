@@ -12,33 +12,22 @@
 
 import UIKit
 
-/// `PushNotificationMonitoring` protocol defines the methods required to handle push notifications, token
-/// management, and status updates.
+/// Routes notification taps and APNs token updates for one SDK instance.
 internal protocol PushNotificationMonitoring: AnyObject {
 
     /// The current push authorization status.
     var pushAuthorizationStatus: UNAuthorizationStatus { get }
 
-    /// A boolean indicating whether push notifications are enabled.
+    /// True once permission is authorized and storage holds a registered token.
     var pushEnabled: Bool { get }
 
-    /// Sets the push token for the device.
-    ///
-    /// - Parameter deviceToken: The device token received from APNs.
+    /// Retains the APNs token for socket-open retries. Background callers hand the update to main.
     func setPushToken(_ deviceToken: Data?)
 
-    /// Refreshes the push authorization status and calls the completion handler with the updated status.
-    ///
-    /// - Parameter completion: A closure that is called with the updated authorization status.
+    /// Reads permission once per monitor. Disabled or repeated requests return without invoking completion.
     func refreshPushStatus(completion: ((UNAuthorizationStatus) -> Void)?)
 
-    /// Handles the received notification and calls the provided completion handler.
-    ///
-    /// - Parameters:
-    ///   - response: The response to the push notification.
-    ///   - completionHandler: A closure that should be called after processing the notification.
-    ///
-    /// - Returns: A boolean indicating whether the notification was successfully handled.
+    /// Returns true when this instance claims the tap and takes responsibility for completion.
     func didReceiveNotification(response: UNNotificationResponse, completionHandler: @escaping () -> Void) -> Bool
 }
 
@@ -63,7 +52,6 @@ internal final class PushNotificationMonitor: PushNotificationMonitoring, Socket
     // Production reads and writes run on main, alongside socket callbacks.
     private var cachedToken: Data?
 
-    /// A computed property indicating whether push notifications are enabled.
     var pushEnabled: Bool {
         pushAuthorizationStatus == .authorized && storage.pushToken.isNotEmpty
     }
@@ -71,9 +59,6 @@ internal final class PushNotificationMonitor: PushNotificationMonitoring, Socket
     // Permission lookup/request runs once for this monitor, unless disabled by configuration.
     private var didRequestPermissions = false
 
-    /// Initializes the `PushNotificationMonitor` with dependencies from the dependency injection container.
-    ///
-    /// - Parameter container: The dependency injection container.
     init(container: DIContainer) {
         self.userpilot = container.owner
         self.config = container.resolve(Userpilot.Config.self)
@@ -88,11 +73,6 @@ internal final class PushNotificationMonitor: PushNotificationMonitoring, Socket
 
     // MARK: - Push Token Management
 
-    /// Sets the push token and stores it in the analytics publisher or caches it for later use.
-    ///
-    /// Runs immediately on main. Calls from other threads are scheduled asynchronously on main.
-    ///
-    /// - Parameter deviceToken: The device token received from APNs.
     func setPushToken(_ deviceToken: Data?) {
         performOnMain { [weak self] in
             guard let self else { return }
@@ -121,13 +101,6 @@ internal final class PushNotificationMonitor: PushNotificationMonitoring, Socket
                 token: token))
     }
 
-    /// Handles the socket event for sending the push token.
-    ///
-    /// - Parameters:
-    ///   - eventName: The name of the event.
-    ///   - payload: The payload of the event.
-    ///   - message: The message associated with the event.
-    ///   - status: A boolean indicating the event's success or failure.
     func onSocketEventSent(
         _ eventName: String,
         _ payload: Payload,
@@ -150,15 +123,12 @@ internal final class PushNotificationMonitor: PushNotificationMonitoring, Socket
 
     // MARK: - Refresh Push Status
 
-    /// Refreshes the push notification status by querying the UNUserNotificationCenter.
-    ///
-    /// - Parameter completion: An optional closure that is called with the updated authorization status.
     func refreshPushStatus(completion: ((UNAuthorizationStatus) -> Void)? = nil) {
         if config.disableRequestPushPermission || didRequestPermissions { return }
         didRequestPermissions = true
         #if targetEnvironment(simulator)
         print("🔧 Running on Simulator - push notification settings are not available.")
-        // Optionally simulate a status (e.g., .notDetermined or .authorized)
+        // The simulator path reports authorization to the caller without reading device settings.
         performOn(.main) {
             UIApplication.shared.registerForRemoteNotifications()
             completion?(.authorized)
@@ -173,11 +143,6 @@ internal final class PushNotificationMonitor: PushNotificationMonitoring, Socket
         #endif
     }
 
-    /// Handles the updated push status and executes any necessary logic.
-    ///
-    /// - Parameters:
-    ///   - newStatus: The new push authorization status.
-    ///   - completion: An optional closure that is called with the updated status.
     private func handlePushStatusUpdate(
         _ newStatus: UNAuthorizationStatus,
         completion: ((UNAuthorizationStatus) -> Void)?
@@ -208,13 +173,6 @@ internal final class PushNotificationMonitor: PushNotificationMonitoring, Socket
 
     // MARK: - Notification Handling
 
-    /// Handles a received push notification response and processes the notification.
-    ///
-    /// - Parameters:
-    ///   - response: The response to the notification.
-    ///   - completionHandler: A closure that should be called after processing the notification.
-    ///
-    /// - Returns: A boolean indicating whether the notification was successfully handled.
     @discardableResult
     func didReceiveNotification(
         response: UNNotificationResponse,

@@ -10,42 +10,33 @@
 
 import Foundation
 
-/// Defines the types of interactions that can be automatically captured.
+/// Raw control-specific kind recorded alongside the coarse analytics category.
 internal enum InteractionType: String {
     /// Touch/tap on any UIControl (buttons, switches, etc.)
     case tap = "tap"
 
-    /// UISwitch value changed
     case switchChanged = "switch_changed"
 
-    /// UISlider value changed
     case sliderChanged = "slider_changed"
 
-    /// UISegmentedControl selection changed
     case segmentChanged = "segment_changed"
 
-    /// UIStepper value changed
     case stepperChanged = "stepper_changed"
 
-    /// UIDatePicker date changed
     case datePickerChanged = "date_picker_changed"
 
-    /// UIPageControl page changed
     case pageControlChanged = "page_control_changed"
 
-    /// UITextField text was edited (cached per field, sent on screen change)
+    /// Debounced per field; a screen change flushes pending edits.
     case textFieldChanged = "text_field_changed"
 
-    /// UITextView text was edited (cached per view, sent on screen change)
+    /// Debounced per text view; a screen change flushes pending edits.
     case textViewChanged = "text_view_changed"
 
-    /// UITableView cell selected
     case tableViewCellSelected = "table_view_cell_selected"
 
-    /// UICollectionView item selected
     case collectionViewItemSelected = "collection_view_item_selected"
 
-    /// UIPickerView selection changed
     case pickerViewChanged = "picker_view_changed"
 
     /// Gesture recognizer triggered (tap, long press)
@@ -54,7 +45,6 @@ internal enum InteractionType: String {
     /// System view controller presented (e.g. UIActivityViewController) — not used for `UIAlertController`.
     case viewPresented = "view_presented"
 
-    /// Tabbar selected
     case tabSelected = "tab_selected"
 }
 
@@ -71,7 +61,6 @@ internal enum InteractionEventType: String {
     /// Switch / slider / stepper / date picker value changes
     case valueChange = "value_change"
 
-    /// UIAlertDialog
     case viewPresented = "view_presented"
 }
 

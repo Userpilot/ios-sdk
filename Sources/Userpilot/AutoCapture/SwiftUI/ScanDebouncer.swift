@@ -5,13 +5,8 @@
 //  Created by Userpilot on 08/10/2026.
 //  Copyright © 2026 Userpilot. All rights reserved.
 //
-//  Coalesces a burst of "the screen changed!" signals into a single SwiftUI
-//  scan, and gates each fire on main-run-loop idleness.
-//
-//  The idle gate is load-bearing for SwiftUI graph safety: the scan block only
-//  fires when the run loop is NOT in UITrackingRunLoopMode, so the view graph
-//  is not walked from deferred work during active touch tracking. This native
-//  idle check is why scan scheduling uses its own debouncer rather than EventDebounce.
+//  Coalesces screen changes into a SwiftUI scan. Unlike the general event debouncer, it
+//  waits until touch tracking ends before traversing the view graph.
 //
 
 import UIKit

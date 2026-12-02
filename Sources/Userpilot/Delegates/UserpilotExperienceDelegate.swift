@@ -13,7 +13,7 @@ import Foundation
 
 // swiftlint:disable all
 
-/// A protocol to observe and respond to state changes in Userpilot experiences.
+/// Receives state changes for an experience and its individual steps.
 @objc
 public protocol UserpilotExperienceDelegate: AnyObject {
 
@@ -56,7 +56,7 @@ public enum UserpilotExperienceType: Int {
     case survey
     case nps
     
-    /// Converts the analytic type to its string representation.
+    /// The experience type as a string.
     public var rawValueString: String {
         switch self {
         case .flow:
@@ -87,7 +87,7 @@ public enum UserpilotExperienceState: Int {
     /// Indicates that the experience/step was Submitted.
     case submitted
     
-    /// Converts the analytic type to its string representation.
+    /// The experience state as a string.
     public var rawValueString: String {
         switch self {
         case .started:

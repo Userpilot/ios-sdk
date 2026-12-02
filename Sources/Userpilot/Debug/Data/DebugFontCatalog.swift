@@ -13,6 +13,7 @@ import UIKit
 
 /// Lists fonts the host app and system expose without loading font files.
 internal protocol DebugFontCataloging {
+    /// Reports filenames without extensions from UIAppFonts, rather than querying UIKit for installed families.
     func appFontNames() -> [String]
     func systemFontNames() -> [String]
 }

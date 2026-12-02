@@ -11,50 +11,26 @@
 import Foundation
 
 // MARK: - UserpilotNotification
-/**
- A data structure to represent the parsed notification response from a Userpilot experience.
-
- Initializes from a `userInfo` dictionary typically received in a push notification payload.
-
- - Parameters:
-   - title: The title of the notification.
-   - body: The body text of the notification.
-   - notificationType: Type of the notification.
-   - notificationId: The unique identifier of the notification.
-   - appToken: The app token associated with the notification.
-   - userId: The Id of the user associated with the notification.
-   - deeplink: An optional deep link URL, if provided.
- */
+/// Routing fields from the APNs payload’s nested data dictionary.
 internal struct UserpilotNotification {
 
     // MARK: - Properties
 
-    /// The type of the notification.
     let notificationType: String
 
-    /// The unique identifier of the notification.
     let notificationId: String
 
-    /// The app token associated with the notification.
     let appToken: String?
 
-    /// The user Id associated with the notification.
     let userId: String
 
-    /// An optional deep link URL contained in the notification.
     let deeplink: URL?
 
-    /// An optional is test flag for testing notification.
     let isTest: String?
 
     // MARK: - Initializer
 
-    /**
-     Initializes a `UserpilotNotification` instance by parsing the provided `userInfo` dictionary.
-
-     - Parameter userInfo: A dictionary containing the notification payload.
-     - Returns: An optional `UserpilotNotification` instance. Returns `nil` if required fields are missing.
-     */
+    /// Requires string values for the notification type, notification ID and user ID.
     init?(userInfo: [AnyHashable: Any]) {
         guard
             let data = userInfo["data"] as? [String: Any],

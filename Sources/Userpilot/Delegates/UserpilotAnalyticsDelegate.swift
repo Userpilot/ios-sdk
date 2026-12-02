@@ -36,22 +36,14 @@ public enum UserpilotAnalytic: Int {
     }
 }
 
-/// A protocol that allows observation of analytics events emitted by the Userpilot SDK.
+/// Receives analytics callbacks for this SDK instance.
 @objc
 public protocol UserpilotAnalyticsDelegate: AnyObject {
-    /// Notifies the delegate when a Userpilot analytics event is tracked.
-    ///
+    /// Called on the main thread when Userpilot tracks an identify, screen, or custom event.
     /// - Parameters:
-    ///   - analytic: The type of analytic being tracked. This can be one of:
-    ///     - `.identify`: Represents an identify event.
-    ///     - `.screen`: Represents a screen tracking event.
-    ///     - `.event`: Represents a custom event.
-    ///   - value: The primary value associated with the analytic:
-    ///     - For `.identify`: The user ID.
-    ///     - For `.screen`: The screen title.
-    ///     - For `.event`: The event name.
-    ///   - properties: Optional dictionary containing additional context or metadata
-    ///     about the analytic event.
+    ///   - analytic: The kind of event tracked.
+    ///   - value: The user ID for identify, screen title for screen, or event name for a custom event.
+    ///   - properties: Additional event properties, when present.
     func didTrack(
         analytic: UserpilotAnalytic,
         value: String,

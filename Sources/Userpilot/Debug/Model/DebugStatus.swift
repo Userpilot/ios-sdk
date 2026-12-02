@@ -77,6 +77,7 @@ internal struct DebugStatus: Equatable {
     let schemeRegistered: Bool
     var deepLink: DebugDeepLinkCheckState
 
+    /// Hides the retry action during a deep-link test and offers the setup guide after a failure.
     func toListItems() -> [DebugListItem] {
         [
             .header(DebuggerStrings.statusTitle),

@@ -27,6 +27,7 @@ internal struct DatabaseStats {
         maxSizeBytes.formattedStorageBytes
     }
 
+    /// Percentage of the byte budget in use. The row limit can be reached independently.
     var utilizationPercent: Int {
         guard maxSizeBytes > 0 else { return 0 }
         return Int((Double(totalSizeBytes) / Double(maxSizeBytes)) * 100.0)

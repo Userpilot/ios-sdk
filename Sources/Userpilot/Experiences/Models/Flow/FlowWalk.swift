@@ -5,16 +5,11 @@
 //  Created by Userpilot on 19/11/2026.
 //  Copyright © 2026 Userpilot. All rights reserved.
 //
-//  Walks one Flow payload segment by segment and projects each segment onto an existing renderer.
-//
 
 import Foundation
 
-// MARK: - FlowWalk
-
-/// Walks one Flow payload segment by segment: consecutive tooltip steps form one segment, shown by
-/// one tooltip presentation, and every modal or slideout step is a segment alone. Index-based and
-/// immutable, so a later Back step can be `index - 1`. Pure: no I/O.
+/// Groups consecutive tooltip steps into one presentation. Each modal or slideout gets its own segment.
+/// The immutable index advances through these segments in payload order.
 internal struct FlowWalk {
     /// The whole Flow payload received for this screen.
     let flow: FlowContent

@@ -5,9 +5,6 @@
 //  Created by Userpilot on 04/09/2024.
 //  Copyright © 2024 Userpilot. All rights reserved.
 //
-//  `Int+Extension` contains an extension with helper methods for the `Int` class.
-//  This extension provides additional functionality to modify integer values easily.
-//
 
 import Foundation
 import UIKit

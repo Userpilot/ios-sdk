@@ -27,13 +27,11 @@ final class SurveyViewModel: BaseExperienceViewModel, ExperienceReporting {
     /// The merged theme data for the survey.
     private(set) var surveyTheme: SurveyTheme?
 
-    /// Survey content to display.
     private(set) var surveyContent: SurveyContent?
 
-    /// Track current survey step
     private(set) var currentStep = 0
 
-    /// closure to observe the binding state of the content
+    /// Receives true when this renderer has at least one survey module and a resolved theme.
     var bindData: ((Bool) -> Void)?
     var closeSurvey: (() -> Void)?
     var bindNextSurveyStep: (() -> Void)?
@@ -43,8 +41,6 @@ final class SurveyViewModel: BaseExperienceViewModel, ExperienceReporting {
 
     // MARK: - Initializers
 
-    /// Initializes the view model with a dependency injection container.
-    /// - Parameter container: Dependency injection container providing required services.
     override init(container: DIContainer) {
         self.themeHandler = container.resolve(ThemeHandling.self)
         super.init(container: container)
@@ -90,7 +86,7 @@ final class SurveyViewModel: BaseExperienceViewModel, ExperienceReporting {
         (surveyContent?.localeCode ?? "en").isRTL == true
     }
 
-    /// Trigger thank you module
+    /// Returns true when the publisher will present a separate thank-you step.
     @discardableResult
     func showThankYouMessage() -> Bool {
         guard let surveyContent, let surveyTheme else { return false }
@@ -163,7 +159,6 @@ final class SurveyViewModel: BaseExperienceViewModel, ExperienceReporting {
         report(SurveyContentEvents.stepSkipped(surveyContent, submissionId: submissionId, step: surveyStep))
     }
 
-    /** Logic region, fetch and understand Survey logic, notify screen with next survey step */
     private func isLastStep() -> Bool {
         guard let surveyContent else { return false }
         return currentStep == surveyContent.modules.count - 1
@@ -174,32 +169,29 @@ final class SurveyViewModel: BaseExperienceViewModel, ExperienceReporting {
         surveyContent?.modules[safe: currentStep]
     }
 
+    /// Reports the current question before evaluating its branch. A terminal thank-you records its link instead.
     func moveToNextSurveyStep(
         _ answer: Any?,
         _ answerPayload: Payload
     ) {
         guard let surveyContent, let surveyStep = getCurrentStepSurveyContent() else { return }
-        // We are on the last step, close the survey
         if isLastStep(), surveyStep.type == .completed {
             setCompletionDeepLink()
             completeAndCloseSurvey()
             return
         }
 
-        // Submit the answer payload in all cases while we are not on the thank you view
         if answer != nil {
             onSurveyModuleSubmitted(answerPayload)
         } else {
             onSurveyModuleSkipped()
         }
 
-        // If we are on the last question, close the survey after submitting the answer
         if isLastStep() {
             completeAndCloseSurvey()
             return
         }
 
-        // Get the next step index based on the logic handler
         let (nextStep, endSurvey) = surveyLogic.getNextQuestionIndex(
             currentStep: currentStep,
             stepLogic: surveyStep.logic ?? [],
@@ -212,10 +204,9 @@ final class SurveyViewModel: BaseExperienceViewModel, ExperienceReporting {
             return
         }
 
-        // Determine whether to move to the next question or to a specified step
+        // A branch index of -1 means continue in module order.
         currentStep = (nextStep == -1) ? (currentStep + 1) : nextStep
 
-        // Update seen state for the next module
         if getCurrentStepSurveyContent()?.type != .completed {
             onSurveyStepSeen()
         }

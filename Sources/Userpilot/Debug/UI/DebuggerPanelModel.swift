@@ -61,9 +61,7 @@ internal final class DebuggerPanelModel: ObservableObject {
     private let urlOpener: URLOpening
     private let schedule: DebugScheduling
     private var observerIds: [UUID] = []
-    /// Changes on every open and close, so only the open panel's refresh keeps running.
     private var statusRefreshGeneration = 0
-    /// Counts copies, so only the latest one hides the toast.
     private var copyCount = 0
 
     // MARK: Initialization
@@ -127,6 +125,7 @@ internal final class DebuggerPanelModel: ObservableObject {
         let copy = copyCount
         showsCopied = true
         DispatchQueue.main.asyncAfter(deadline: .now() + Constants.copiedVisibleDuration) { [weak self] in
+            // A second copy starts a new toast interval. Its predecessor must leave it visible.
             guard let self, self.copyCount == copy else { return }
             self.showsCopied = false
         }
@@ -154,6 +153,7 @@ internal final class DebuggerPanelModel: ObservableObject {
         )
     }
 
+    /// Rebuilds the selected snapshot. The event tabs receive their rows from store observers.
     private func refreshStaticTab() {
         switch selectedTab {
         case .config:
@@ -165,6 +165,7 @@ internal final class DebuggerPanelModel: ObservableObject {
         }
     }
 
+    /// Replaces subscriptions on each open so reopening the panel delivers each update once.
     private func startObserving() {
         stopObserving()
         statusReader.onDeepLinkCheckChange = { [weak self] in
@@ -178,6 +179,7 @@ internal final class DebuggerPanelModel: ObservableObject {
             observeEvents(.internalSDK, into: \.internalEvents),
             eventStore.observe(.flow) { [weak self] in
                 performOnMain {
+                    // Flow rows are rebuilt on selection, so hidden Flow updates need no UI work.
                     guard let self, self.selectedTab == .flow else { return }
                     self.refreshStaticTab()
                 }
@@ -202,6 +204,7 @@ internal final class DebuggerPanelModel: ObservableObject {
         observerIds.forEach { eventStore.removeObserver($0) }
         observerIds = []
         statusReader.onDeepLinkCheckChange = nil
+        // Scheduled ticks cannot be cancelled. Invalidate the old loop before the panel can reopen.
         statusRefreshGeneration += 1
     }
 

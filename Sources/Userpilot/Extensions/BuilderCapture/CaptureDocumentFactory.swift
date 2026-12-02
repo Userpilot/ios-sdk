@@ -14,25 +14,11 @@ import UIKit
 
 internal extension CaptureDocument {
 
-    /// Builds the document for one capture.
+    /// Pairs the screenshot and element tree from the same admitted window. Builder maps taps using the
+    /// image scale and backing bitmap dimensions. Fractional window sizes, such as in iPad Split View,
+    /// round up to whole pixels during rendering.
     ///
-    /// Two values here are the coordinate contract between the screenshot and
-    /// the element tree, and both are read from the image that was *actually*
-    /// produced rather than assumed:
-    ///
-    /// * `pixel_ratio` comes from `screenshot.image.scale`, so if the renderer ever
-    ///   stops honouring logical scale the document says so instead of lying.
-    /// * `width_px` / `height_px` come from the backing bitmap. The renderer
-    ///   rounds a fractional size **up** to whole pixels, so computing
-    ///   `size * scale` would under-report by a pixel whenever the window has a
-    ///   fractional width — routine in iPad Split View and Slide Over — and the
-    ///   Builder would map clicks against an image narrower than the real one.
-    ///
-    /// - Parameters:
-    ///   - screenshot: the rendered screen.
-    ///   - elementTree: the tree read from the same admitted window.
-    ///   - screen: the original screen-session event, without analytics-only decorations. Its title is the
-    ///     suggested `display_name` until the operator saves another name.
+    /// The original screen event supplies the suggested display name and excludes analytics-only fields.
     static func make(
         screenshot: UserpilotScreenshot,
         elementTree: ElementNode,

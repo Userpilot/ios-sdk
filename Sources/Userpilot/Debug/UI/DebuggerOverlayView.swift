@@ -118,6 +118,7 @@ internal final class DebuggerOverlayView: UIView {
         setPanelAlpha(animated: animated, apply: apply)
     }
 
+    /// Stops live panel updates. The floating pill and the instance’s event recording stay active.
     func hidePanel(animated: Bool) {
         expanded = false
         panelModel.onHidden()
@@ -224,6 +225,7 @@ internal final class DebuggerOverlayView: UIView {
             // The whole pill frame takes the touch, so the drag starts anywhere on it.
             return pillView.hitTest(convert(point, to: pillView), with: event) ?? pillView
         }
+        // With only the pill visible, touches elsewhere belong to the app window beneath this overlay.
         guard expanded else { return nil }
         let hit = super.hitTest(point, with: event)
         if hit === self { return nil }

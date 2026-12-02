@@ -33,6 +33,7 @@ internal final class DebugWindowHost {
         self.statusReader = statusReader
     }
 
+    /// Moves the existing window to the active scene so its panel state and docked pill survive the move.
     func show() {
         let scene = Self.resolveScene()
         if let window = debugWindow {
@@ -54,6 +55,7 @@ internal final class DebugWindowHost {
     }
 
     func hide() {
+        // Detach callbacks before releasing the window so a retained control cannot reopen the debugger.
         if let overlay = debugWindow?.rootViewController?.viewIfLoaded as? DebuggerOverlayView {
             overlay.detach()
         }
@@ -61,6 +63,7 @@ internal final class DebugWindowHost {
         debugWindow = nil
     }
 
+    /// Prefer a foreground scene. Fall back to an app window when scene activation has yet to settle.
     private static func resolveScene() -> UIWindowScene? {
         UIApplication.shared.activeWindowScenes.first ?? UIApplication.shared.allWindows
             .first(where: { !$0.isUserpilotWindow })?.windowScene

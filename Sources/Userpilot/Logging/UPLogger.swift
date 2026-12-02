@@ -22,28 +22,13 @@ internal protocol Logging {
     func fault(_ message: StaticString, _ args: CVarArg...)
 }
 
-/// `Logging` wrapper that prepends `[<token>]` to every SDK log line.
-///
-/// Centralizes multi-tenant log tagging: callers keep using `logger.info(...)`,
-/// `logger.error(...)`, etc. without knowing about the token, but in the
-/// console every line is unambiguously attributed to the Userpilot instance
-/// that produced it. Each `Userpilot.Config` builds its own logger via
-/// `logging(enabled:)`, so two Userpilot instances in the same process get
-/// two distinct tag prefixes for free.
-///
-/// Implementation notes:
-/// * Keeps the fixed token prefix and existing formatting for ordinary messages.
-/// * A message containing an explicit private argument is forwarded as a private
-///   message. Pre-formatting combines its arguments into one String, so protecting
-///   that whole String keeps private values out of the public log without parsing
-///   or rewriting printf arguments.
+/// Prefixes each message with the owning SDK instance's token.
 internal final class UPLogger: Logging {
 
     private let underlyingLog: OSLog
     private let token: String
 
-    /// Fixed format string used when forwarding to `os_log` so the per-message
-    /// token prefix is always present without callers having to construct it.
+    /// Formatting combines the arguments into one string. If any argument is private, protect the entire message.
     static func prefixedFormat(for message: StaticString) -> StaticString {
         "\(message)".contains("%{private}") ? "[%{public}@] %{private}@" : "[%{public}@] %{public}@"
     }

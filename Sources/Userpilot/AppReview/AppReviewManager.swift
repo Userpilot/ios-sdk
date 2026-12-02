@@ -12,6 +12,8 @@ import StoreKit
 import UIKit
 
 internal protocol AppReviewManaging: AnyObject {
+    /// Requests a review while the app is active. StoreKit decides whether to show the prompt.
+    /// The SDK receives no submission result.
     func requestReview()
 }
 
@@ -22,7 +24,6 @@ internal final class AppReviewManager: AppReviewManaging {
         sessionMonitor = container.resolve(SessionMonitoring.self)
     }
 
-    /// StoreKit decides whether to show a prompt and does not report a submitted review.
     func requestReview() {
         // An explicit main-queue closure also satisfies the modern StoreKit API's actor isolation.
         DispatchQueue.main.async { [weak self] in

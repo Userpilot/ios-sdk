@@ -27,13 +27,10 @@ internal struct CaptureDocument: Encodable {
     /// until Save. Set it through `named(_:)`, which applies both rules.
     var displayName: String
 
-    /// Host application identity.
     let app: CaptureAppInfo
 
-    /// Which SDK produced the capture.
     let sdk: CaptureSDKInfo
 
-    /// Device and OS the capture was taken on.
     let device: CaptureDeviceInfo
 
     /// The last screen event plus its `name`; a capture needs a tracked screen.
@@ -42,10 +39,8 @@ internal struct CaptureDocument: Encodable {
     /// Coordinate contract between the screenshot and the element tree.
     let viewport: CaptureViewport
 
-    /// The screenshot part's file name and size.
     let screenshot: CaptureScreenshotInfo
 
-    /// The captured view hierarchy.
     let elementTree: ElementNode
 
     private typealias CodingKeys = Constants.BuilderCapture.Keys.Document
@@ -64,18 +59,15 @@ internal struct CaptureDocument: Encodable {
 
 internal extension CaptureDocument {
 
-    /// Current document shape version.
     static let schemaVersion = Constants.BuilderCapture.documentSchemaVersion
 
-    /// Identifies this SDK to the Builder.
     static let sdkName = "userpilot-ios"
 
     static let osName = "ios"
 
-    /// Platform identifier in the shared capture schema.
     static let platform = "ios"
 
-    /// Element-tree rects and screenshot pixels share one space.
+    /// Element bounds use logical screenshot coordinates. The viewport supplies the pixel ratio.
     static let coordinateSpace = "screenshot_logical"
 
     static let coordinateUnit = "points"

@@ -5,8 +5,6 @@
 //  Created by Userpilot on 13/04/2025.
 //  Copyright © 2025 Userpilot. All rights reserved.
 //
-//  Reports logout for the outgoing user's push-token association.
-//
 
 /// Reports logout for the outgoing user's push-token association.
 /// AnalyticsPublisher owns local state cleanup and socket closure.

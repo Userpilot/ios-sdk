@@ -25,7 +25,7 @@ internal final class ScreenSessionStateMachine {
     private var storedSeenSurveys: Set<Int>
     private var storedFlowSeenContent: Set<Int>
 
-    /// IDs for flow and survey experiences seen during this screen session.
+    /// Flow experience IDs. Surveys and individual Flow steps are tracked separately.
     var seenExperiences: Set<Int> {
         queue.sync { storedSeenExperiences }
     }
@@ -40,13 +40,7 @@ internal final class ScreenSessionStateMachine {
         queue.sync { storedFlowSeenContent }
     }
 
-    /// Initializes a new `ScreenSessionStateMachine` instance.
-    ///
-    /// - Parameters:
-    ///   - event: The current event associated with the screen view.
-    ///   - seenExperiences: A set of IDs representing seen experiences. Defaults to an empty set.
-    ///   - seenSurveys: A set of IDs representing seen surveys. Defaults to an empty set.
-    ///   - flowSeenContent: A set of shown Flow step IDs. Defaults to an empty set.
+    /// A repeat of the same screen carries its seen IDs forward. A new screen starts with empty sets.
     init(event: Event, seenExperiences: Set<Int> = [], seenSurveys: Set<Int> = [], flowSeenContent: Set<Int> = []) {
         self.event = event
         self.storedSeenExperiences = seenExperiences
@@ -72,12 +66,10 @@ internal final class ScreenSessionStateMachine {
         }
     }
 
-    /// Adds a flow experience ID to the seen set.
     func updateSeenFlowExperiences(_ experienceId: Int) {
         _ = queue.sync { storedSeenExperiences.insert(experienceId) }
     }
 
-    /// Adds a survey experience ID to the seen set.
     func updateSeenSurveyExperiences(_ experienceId: Int) {
         _ = queue.sync { storedSeenSurveys.insert(experienceId) }
     }

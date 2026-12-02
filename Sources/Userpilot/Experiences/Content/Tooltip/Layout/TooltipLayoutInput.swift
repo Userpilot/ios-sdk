@@ -5,14 +5,12 @@
 //  Created by Userpilot on 18/10/2026.
 //  Copyright © 2026 Userpilot. All rights reserved.
 //
-//  Defines TooltipLayoutInput and its related feature models.
-//
 
 import UIKit
 
 // MARK: TooltipLayoutInput
 
-/// Everything the placement decision depends on.
+/// Geometry for one placement pass, in points.
 internal struct TooltipLayoutInput {
 
     /// Bounds of the container the card is laid out in.

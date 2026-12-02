@@ -13,9 +13,7 @@ import UIKit
 /// Runs `work` after `delay` seconds; injected so tests fire it without waiting.
 internal typealias DebugScheduling = (_ delay: TimeInterval, _ work: @escaping () -> Void) -> Void
 
-/// The debugger's schedulers.
 internal enum DebugScheduler {
-    /// Runs the work on main after the delay.
     static let main: DebugScheduling = { delay, work in
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
@@ -27,7 +25,6 @@ internal protocol DebugStatusReading: AnyObject {
     /// The account's URL scheme: `userpilot-` and the token in lowercase, staging prefix kept.
     var scheme: String { get }
 
-    /// The socket's state now.
     var connection: DebugConnectionState { get }
 
     /// The deep-link test's state; `.notRun` until the first test.
@@ -140,6 +137,7 @@ internal final class DebugStatusReader: DebugStatusReading {
             finish(nonce, with: .failed)
             return
         }
+        // Opening the URL only starts the round trip. Success requires the app to return the matching nonce.
         openURL(link) { [weak self] opened in
             guard !opened else { return }
             self?.finish(nonce, with: .failed)

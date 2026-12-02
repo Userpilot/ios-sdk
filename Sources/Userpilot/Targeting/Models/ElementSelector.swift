@@ -26,10 +26,7 @@ internal struct ElementSelector: Codable {
     /// Version and weight changes must stay coordinated with selector producers.
     static let supportedVersion = 1
 
-    /// Scoring contract version. Anything other than `supportedVersion` is
-    /// rejected outright rather than scored with today's weights.
-    ///
-    /// Rejecting unknown versions prevents scoring a selector with the wrong weights.
+    /// The resolver rejects unknown versions before applying its scoring weights.
     let selectorVersion: Int
 
     /// Platform the selector was authored for (`ios`). Decoded, not evaluated —
@@ -62,17 +59,13 @@ internal struct ElementSelector: Codable {
     /// so retries can wait for a unique match without selecting an arbitrary view.
     let onAmbiguous: String?
 
-    /// `true` when this SDK implements the selector's scoring version.
     var isSupportedVersion: Bool {
         selectorVersion == Self.supportedVersion
     }
 
     private typealias CodingKeys = SelectorKeys.Envelope
 
-    /// Decodes a selector, defaulting an absent `selector_version` to the
-    /// supported one.
-    ///
-    /// A null version also defaults; an explicit unsupported version is rejected.
+    /// Missing and null versions default to the supported version for older payloads.
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.selectorVersion =

@@ -11,11 +11,8 @@
 
 import Foundation
 
-/// The preparation phases of the publisher's one accepted operation, not separate admission gates: the operation
-/// holds the UI from acceptance until its final renderer is removed, whatever its phase.
-///
-/// Pure. The publisher asks `transition(on:)` for every move; an illegal one returns nil, and the publisher logs
-/// and ignores it. Each legal move comes from one publisher code path.
+/// One accepted operation owns presentation across every phase until its final renderer is removed.
+/// The publisher logs and ignores events that `transition(on:)` rejects.
 internal enum ExperiencePhase: Equatable {
 
     /// Just accepted, or waiting for a manual fetch's or a QR preview's content.

@@ -40,6 +40,7 @@ internal final class DebuggerOverlayViewController: UIViewController {
     }
 
     override func loadView() {
+        // Opening the debugger presents a controller, but the tracked screen still belongs to the app.
         objc_setAssociatedObject(
             self,
             &ScreenNameTracker.untrackedScreenKey,

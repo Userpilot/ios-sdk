@@ -13,11 +13,10 @@ import UIKit
 
 // MARK: - Interaction Payload
 
-/// Payload containing comprehensive interaction tracking information.
+/// Interaction fields captured before the coordinator enriches the event for delivery.
 internal struct InteractionPayload {
     // MARK: - Required Properties
 
-    /// The type of interaction
     let interactionType: InteractionType
 
     /// The element type (e.g., "button", "switch", "slider")
@@ -31,10 +30,8 @@ internal struct InteractionPayload {
     /// The display text or label of the element
     var elementText: String?
 
-    /// The accessibility label of the element
     var accessibilityLabel: String?
 
-    /// The accessibility identifier of the element
     var accessibilityIdentifier: String?
 
     /// The hierarchical path to the element
@@ -52,10 +49,8 @@ internal struct InteractionPayload {
     /// The placeholder text (for text fields and text views)
     var placeholder: String?
 
-    /// The dialog title
     var dialogTitle: String?
 
-    /// The dialog message
     var dialogMessage: String?
 
     // MARK: - Index Path Properties (for table/collection views)
@@ -72,7 +67,6 @@ internal struct InteractionPayload {
 
     // MARK: - Initialization
 
-    /// Creates an interaction payload with required properties
     init(
         interactionType: InteractionType,
         elementType: String

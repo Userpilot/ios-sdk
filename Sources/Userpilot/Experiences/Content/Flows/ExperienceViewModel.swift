@@ -65,8 +65,6 @@ internal final class ExperienceViewModel: BaseExperienceViewModel, ExperienceRep
 
     // MARK: - Initializers
 
-    /// Initializes the view model with a dependency injection container.
-    /// - Parameter container: Dependency injection container providing required services.
     override init(container: DIContainer) {
         self.themeHandler = container.resolve(ThemeHandling.self)
         self.imageLoader = container.resolve(ImageLoading.self)
@@ -117,7 +115,6 @@ internal final class ExperienceViewModel: BaseExperienceViewModel, ExperienceRep
         return (flowContent?.localeCode ?? "en").isRTL == true
     }
 
-    /// Returns the total number of steps in the carousel.
     var carouselStepsCount: Int {
         return flowContent?.steps.count ?? 0
     }

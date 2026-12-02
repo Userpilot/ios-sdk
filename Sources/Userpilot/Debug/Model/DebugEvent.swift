@@ -12,7 +12,7 @@ import Foundation
 
 /// UI-ready analytics or SDK event.
 ///
-/// Properties are pre-flattened and truncated so list binding never walks raw maps.
+/// The mapper sorts and formats properties once, when the event enters history.
 internal struct DebugEvent: Equatable {
     let id: Int
     let channel: DebugEventChannel

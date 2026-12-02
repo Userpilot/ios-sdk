@@ -14,10 +14,7 @@
 import Foundation
 import UIKit
 
-/**
- The `AnalyticsPublishing` protocol defines the methods necessary
- to publish analytic events and manage the event lifecycle.
- */
+/// Admits analytics for this SDK instance and tracks the current screen's seen content.
 internal protocol AnalyticsPublishing: AnyObject {
     /// Admits a host or autocapture event while the app is active; delivery follows queue/offline policy.
     func publish(_ event: Event)

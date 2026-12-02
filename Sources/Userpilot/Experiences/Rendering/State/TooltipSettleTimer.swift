@@ -5,18 +5,13 @@
 //  Created by Userpilot on 25/11/2026.
 //  Copyright © 2026 Userpilot. All rights reserved.
 //
-//  The wait after a tooltip card's reveal or glide starts, so a step action can tell a tap on the step the user
-//  saw from a double tap that would page past it.
-//
 
 import Foundation
 
-/// Runs while a tooltip card's latest transition (a reveal, a glide to a step or to a moved target) has not had
-/// its full time. It never reads the motion setting: under Reduce Motion the transition is instant but the wait
-/// is not, so a double tap never pages twice. Main thread only.
+/// Gates step actions on main after a reveal or glide. The wait also applies under Reduce Motion,
+/// so a double tap cannot advance past a step whose animation finished immediately.
 internal final class TooltipSettleTimer {
 
-    /// True from a transition's start until its wait ends or the timer is cancelled.
     private(set) var isRunning = false
 
     /// Runs `work` on main after a delay in seconds; replaceable in tests.
@@ -27,7 +22,7 @@ internal final class TooltipSettleTimer {
     /// Counts starts and cancels, so only the latest wait can end the timer.
     private var run = 0
 
-    /// Starts, or restarts, a wait of `duration` from now.
+    /// Restarts the full wait even when the previous transition is still settling.
     func start(duration: TimeInterval) {
         run += 1
         let current = run

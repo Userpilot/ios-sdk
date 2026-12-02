@@ -56,6 +56,7 @@ internal final class DebugEventMapper {
         )
     }
 
+    /// Screen events share one type. Only the autocapture source marker puts a screen in the Auto Capture tab.
     func channelFor(_ event: Event) -> DebugEventChannel {
         switch event.type {
         case .autoCaptureEvent:
@@ -112,6 +113,7 @@ internal final class DebugEventMapper {
 
     private func mergedProperties(from event: Event) -> [String: Any] {
         var merged: [String: Any] = event.properties ?? [:]
+        // SDK context takes precedence over event properties with the same keys in the detail view.
         if let company = event.company {
             merged[Self.companySection] = company
         }

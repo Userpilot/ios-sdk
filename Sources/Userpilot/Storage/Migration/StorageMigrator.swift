@@ -21,8 +21,8 @@
 
 import Foundation
 
-/// Owns the v1 → v2 storage migration. Stateless; the migration record itself
-/// lives in `UserDefaults` so reinstalls and re-launches behave correctly.
+/// Migrates legacy defaults into one tenant's suite. The ownership claim and each tenant's
+/// migration version are stored in `UserDefaults` across launches.
 internal enum StorageMigrator {
 
     /// Serializes the legacy claim and copy across all SDK instances in this process.

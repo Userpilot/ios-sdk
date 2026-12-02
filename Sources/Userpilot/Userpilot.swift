@@ -144,13 +144,10 @@ public class Userpilot: NSObject {
     internal func initializeInstance() {
         initializeContainer()
 
-        // Register pushNotificationMonitoring for push notification auto config
         PushNotificationAutoConfig.register(observer: pushNotificationMonitor)
 
-        // Start Auto capture
         checkAutoCapture()
 
-        // Log the initialization of the SDK with the current version.
         config.logger.info("🌏 Userpilot SDK initialized, version: %{public}@", version())
 
         // Hosts assign `navigationDelegate` on the lines *after* init returns, so a
@@ -184,13 +181,7 @@ public class Userpilot: NSObject {
 
     // MARK: - Setup Methods
 
-    /**
-     Initializes the DI (Dependency Injection) container and registers required services.
-
-     This method sets up lazy initialization for essential SDK services like `DataStoring`,
-     `Networking`, `SocketManaging`, and more.
-     By using lazy registration, the services are only created when they are first used, improving performance.
-     */
+    /// Registers services for this app token and binds shared lifecycle and targeting services from the runtime.
     internal func initializeContainer() {
         container.owner = self
         container.register(Config.self, value: config)
@@ -344,12 +335,8 @@ extension Userpilot {
         identify(userId: userId, properties: [Constants.Analytics.localeCodeProperty: normalizedLocaleCode])
     }
 
-    /**
-     Logs the user out and clears their session data.
-
-     This method should be called when the user logs out of the application.
-     Clears stored identity, closes the user socket and ends Builder capture mode.
-     */
+    /// Call when the user signs out. Clears stored identity and debugger history, closes the user socket,
+    /// and ends Builder capture for this instance.
     @objc
     public func logout() {
         storage.temporaryUser = nil

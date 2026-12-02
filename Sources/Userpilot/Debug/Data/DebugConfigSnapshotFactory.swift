@@ -14,6 +14,7 @@ import UIKit
 
 /// Builds the Config tab snapshot from live SDK config, storage, fonts, and deep-link setup.
 internal protocol DebugConfigSnapshotMaking: AnyObject {
+    /// Captures this instance’s settings. The panel adds live connection and deep-link status separately.
     func create() -> DebugSnapshot
 }
 

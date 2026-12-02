@@ -8,11 +8,10 @@
 //  Describes a captured screen and its controller, title and container metadata.
 //
 
-/// Payload containing comprehensive screen tracking information for auto capture events.
+/// Snapshot used to build a screen event and the interaction context for that screen.
 internal struct ScreenTrackingPayload: Equatable {
     // MARK: - Properties
 
-    /// The current screen name
     let currentScreen: String
 
     /// The class name of the current screen's view controller
@@ -21,10 +20,8 @@ internal struct ScreenTrackingPayload: Equatable {
     /// The type of screen (e.g., "ViewController", "NavigationController")
     let screenType: String
 
-    /// The navigation title of the screen
     let navigationTitle: String?
 
-    /// Whether this view controller is a Userpilot container class
     let isUserpilotContainerClass: Bool
 
     /// The accessibilityIdentifier of the view controller

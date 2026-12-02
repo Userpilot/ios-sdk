@@ -14,7 +14,7 @@ import Foundation
 // MARK: - Protocol
 
 internal protocol UserpilotRemoteSourcing: AnyObject {
-    /// Uses fresh cached settings immediately; network completions keep URLSession delivery.
+    /// Completes synchronously for fresh cached settings; network responses arrive on URLSession's callback queue.
     func fetchSettings(completion: @escaping (Result<Void, RemoteSourceError>) -> Void)
 
     /// Fetches preview content without caching or changing the callback queue.
@@ -166,7 +166,7 @@ internal final class UserpilotRemoteSource {
         return .success(data)
     }
 
-    /// Parses SDK settings response and updates socket URL storage. Returns Result.
+    /// A malformed endpoint leaves both the cached socket URL and its freshness timestamp untouched.
     private func handleSettingsResponse(_ data: Data) -> Result<Void, RemoteSourceError> {
         if let responseBody = String(data: data, encoding: .utf8) {
             logger.info("⚙️ SDK settings response: %{public}@", responseBody)
@@ -192,7 +192,6 @@ internal final class UserpilotRemoteSource {
         }
     }
 
-    /// Parses preview experience API response and returns result.
     private func handlePreviewExperienceResponse(_ data: Data) -> Result<
         PreviewExperience, RemoteSourceError
     > {
@@ -213,14 +212,6 @@ internal final class UserpilotRemoteSource {
 
 extension UserpilotRemoteSource: UserpilotRemoteSourcing {
 
-    /**
-     * Fetches SDK settings from the remote server and updates storage with the socket URL.
-     *
-     * This method implements caching logic to avoid unnecessary network calls. Settings are
-     * refreshed only if the cached configuration is older than the configuration duration.
-     *
-     * - Parameter completion: Closure invoked with Result containing Void on success or RemoteSourceError on failure
-     */
     func fetchSettings(completion: @escaping (Result<Void, RemoteSourceError>) -> Void) {
         if shouldUseCachedConfiguration() {
             logger.info("📋 Using cached SDK settings")

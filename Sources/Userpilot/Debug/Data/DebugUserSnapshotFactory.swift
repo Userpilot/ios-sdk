@@ -12,6 +12,7 @@ import Foundation
 
 /// Builds the User tab snapshot from cached storage.
 internal protocol DebugUserSnapshotMaking: AnyObject {
+    /// Reads identity and dates from local storage so the User tab also works offline.
     func create() -> DebugSnapshot
 }
 

@@ -43,9 +43,8 @@ internal protocol NetworkMonitoring: AnyObject {
 // MARK: - NetworkMonitor
 
 // swiftlint:disable type_body_length
-/// `NetworkMonitor` is responsible for monitoring network connectivity changes and validating
-/// real internet access through reachability checks. Probe work stays on `networkQueue`;
-/// cross-thread snapshots retain their existing `stateQueue` synchronization.
+/// A reachable interface triggers an internet probe on `networkQueue`. Readers on other threads
+/// get the latest connectivity snapshot through `stateQueue`.
 internal class NetworkMonitor: NetworkMonitoring {
 
     // MARK: - Properties
@@ -102,7 +101,6 @@ internal class NetworkMonitor: NetworkMonitoring {
         stateQueue.sync { _isNetworkAvailable }
     }
 
-    /// Current connection type
     var connectionType: ConnectionType {
         stateQueue.sync { _connectionType }
     }

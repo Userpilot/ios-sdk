@@ -5,8 +5,6 @@
 //  Created by Userpilot on 18/10/2026.
 //  Copyright © 2026 Userpilot. All rights reserved.
 //
-//  Defines ScreenEventConfig and its related feature models.
-//
 
 import Foundation
 

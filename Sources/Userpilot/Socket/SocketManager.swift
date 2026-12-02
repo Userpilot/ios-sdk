@@ -17,7 +17,7 @@
 import Foundation
 import os.log
 
-/// Lifecycle and publishing contract implemented by `SocketManager`.
+/// Owns one instance’s socket connection. An open socket is ready for pushes only after its channel joins.
 internal protocol SocketManaging: AnyObject {
 
     /// True once the channel has joined and pushes can be sent.

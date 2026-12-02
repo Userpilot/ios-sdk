@@ -34,8 +34,6 @@ final class NPSViewModel: BaseExperienceViewModel, ExperienceReporting {
 
     // MARK: - Initializers
 
-    /// Initializes the view model with a dependency injection container.
-    /// - Parameter container: Dependency injection container providing required services.
     override init(container: DIContainer) {
         self.imageLoader = container.resolve(ImageLoading.self)
         super.init(container: container)
@@ -87,7 +85,7 @@ final class NPSViewModel: BaseExperienceViewModel, ExperienceReporting {
         ))
     }
 
-    /// Opens the configured completion link; dismissal remains owned by the renderer.
+    /// Records the completion link so the publisher can open it after the renderer is removed.
     func endNPS(_ completedData: CompletedData?) {
         guard let button = completedData?.button,
               button.buttonAction == .deepLink,

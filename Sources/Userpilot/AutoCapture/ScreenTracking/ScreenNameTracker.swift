@@ -15,25 +15,22 @@ import Foundation
 
 /// Retains the current screen and supplies its native or wrapper event context.
 internal protocol ScreenNameTracking: AnyObject {
-    /// Updates the current screen with full payload
-    /// - Parameter payload: The screen tracking payload
+    /// Replaces the snapshot used by subsequent analytics and interaction events.
     func updateScreen(with payload: ScreenTrackingPayload)
 
-    /// Returns the current screen tracking payload
-    /// - Returns: The current screen payload or nil
+    /// Nil before the first screen and after reset.
     func getCurrentPayload() -> ScreenTrackingPayload?
 
-    /// Builds a screen context dictionary for event properties
-    /// - Returns: Dictionary with current_screen, screen_class, screen_type, previous_screen, etc.
+    /// Full screen properties, or an empty dictionary before a screen is recorded.
     func buildScreenDictionary() -> [String: Any]
 
-    /// Builds a screen context dictionary for auto event properties
+    /// Includes the screen name and class, plus the navigation title when nonempty.
     func buildScreenDictionaryForEvent() -> [String: String]
 
-    /// Builds the minimal screen context used by wrapper interaction events.
+    /// Wrapper events supply their own hierarchy and take only the tracked class as the title.
     func buildScreenDictionaryForWrapperEvent() -> [String: String]
 
-    /// Resets all tracked state to initial values
+    /// Clears the previous screen so later events cannot inherit its context.
     func reset()
 }
 
@@ -51,32 +48,24 @@ internal final class ScreenNameTracker: ScreenNameTracking {
 
     // MARK: - Initialization
 
-    /// Creates a new screen name tracker
-    /// - Parameter container: Dependency injection container
     init(container: DIContainer) {
         _ = container
     }
 
     // MARK: - ScreenNameTracking Protocol
 
-    /// Updates the current screen with full payload
-    /// - Parameter payload: The screen tracking payload
     func updateScreen(with payload: ScreenTrackingPayload) {
         currentPayload.value = payload
     }
 
-    /// Returns the current screen tracking payload
-    /// - Returns: The current screen payload or nil
     func getCurrentPayload() -> ScreenTrackingPayload? {
         return currentPayload.value
     }
 
-    /// Builds a screen context dictionary from the current payload for event properties
     func buildScreenDictionary() -> [String: Any] {
         currentPayload.value?.toDictionary() ?? [:]
     }
 
-    /// Builds a screen context dictionary from the current payload for event properties
     func buildScreenDictionaryForEvent() -> [String: String] {
         currentPayload.value?.toEventDictionary() ?? [:]
     }
@@ -86,12 +75,10 @@ internal final class ScreenNameTracker: ScreenNameTracking {
         payload?.toEventDictionary() ?? [:]
     }
 
-    /// Wrapper events use their supplied hierarchy and only need the current screen title here.
     func buildScreenDictionaryForWrapperEvent() -> [String: String] {
         currentPayload.value?.toWrapperEventDictionary() ?? [:]
     }
 
-    /// Resets all tracked state to initial values
     func reset() {
         currentPayload.value = nil
     }

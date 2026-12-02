@@ -25,7 +25,7 @@ internal final class InstanceResolver: InstanceResolving {
 
     private let registry: InstanceRegistering
 
-    /// Keeps the existing no-owner diagnostic to one message for this runtime.
+    /// Report a missing owner once per runtime to avoid logging on every uncaptured interaction.
     private let didLogNoOwnerDrop = AtomicReference<Bool>(false)
 
     init(registry: InstanceRegistering) {

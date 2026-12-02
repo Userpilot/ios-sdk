@@ -17,19 +17,15 @@
 import Foundation
 import UIKit
 
-/*
- The `ExperiencesPublishing` protocol defines the required methods for managing experiences,
- such as starting the service, retrieving active carousel experience, and sending socket requests.
- */
+/// Coordinates experience admission, renderer ownership, and reporting for one SDK instance.
 internal protocol ExperiencesPublishing: AnyObject {
 
-    /// Manually trigger experience
+    /// Requests an experience by ID when this instance is idle and Builder capture is inactive.
     func triggerExperience(_ experienceId: String)
 
-    /// Preview experience
+    /// Handles the experience ID and query parameters from a preview link.
     func triggerPreviewExperience(_ experienceId: String, _ queryItems: [URLQueryItem])
 
-    /// Updates the current screen used for experience targeting
     func updateScreen(_ screenName: String)
 
     /// Reports an app screen immediately, independently of analytics delivery.
@@ -42,7 +38,7 @@ internal protocol ExperiencesPublishing: AnyObject {
     /// Opt-in responses arrive through the originating analytics send, retaining its visit identity.
     func receiveScreenResponse(_ payload: Payload, _ message: Message, success: Bool, visitID: UUID?)
 
-    /// The current screen used for experience targeting
+    /// Screen name used for targeting. The full event retains visit identity in `currentScreenEvent`.
     var getCurrentScreen: String { get }
 
     /// The host app's close (`manualClose: true`): a seen experience is dismissed with its state, then the

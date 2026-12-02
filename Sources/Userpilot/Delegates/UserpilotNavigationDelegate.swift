@@ -11,10 +11,9 @@
 
 import Foundation
 
+/// Asks the host app to open an experience link.
 @objc
 public protocol UserpilotNavigationDelegate: AnyObject {
-    /// Requests the delegate navigate to the given destination, and report completion.
-    /// - Parameters:
-    ///   - url: The URL of the destination to navigate.
+    /// Opens the destination, which may be an in-app deep link or an external URL.
     func navigate(to url: URL)
 }

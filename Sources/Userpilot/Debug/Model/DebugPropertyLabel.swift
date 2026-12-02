@@ -5,13 +5,12 @@
 //  Created by Userpilot on 13/10/2026.
 //  Copyright © 2026 Userpilot. All rights reserved.
 //
-//  Turns snake_case debugger keys into short labels for the Config tab.
-//
 
 import Foundation
 
-/// Turns snake_case debugger keys into short labels for the Config tab.
+/// Formats underscore- and hyphen-separated Config keys for display.
 enum DebugPropertyLabel {
+    /// Preserves framework names and acronyms, and capitalizes small words only at the start.
     static func humanize(_ key: String) -> String {
         let parts = key.split { $0 == "_" || $0 == "-" }.map(String.init)
         guard !parts.isEmpty else { return key }

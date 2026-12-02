@@ -13,7 +13,9 @@ import Foundation
 /// Recording, reset and buffer updates share one lock. UI observers receive invalidations, not stale snapshots.
 internal protocol DebugEventStoring: AnyObject {
     func start()
+    /// Stops accepting events. Recorded history stays available until reset.
     func stop()
+    /// Clears all channels and Flow runs without changing whether recording is active.
     func reset()
     func record(_ event: Event)
     func record(_ event: SDKEvent)
@@ -98,6 +100,7 @@ internal final class DebugEventStore: DebugEventStoring {
     private func flowIndex(for context: DebugFlowContext) -> Int {
         if let index = runs.firstIndex(where: { $0.operationID == context.operationID }) { return index }
         let flow = context.flow
+        // The flow ID can recur after logout. Only a later checkpoint in the same generation can resume this run.
         if !context.isPreview, flow.steps.allSatisfy({ ($0.position ?? 1) > 1 }),
            let index = runs.firstIndex(where: { $0.flowID == flow.id && !$0.isPreview }),
            runs[index].generation == context.generation,
@@ -145,6 +148,7 @@ internal final class DebugEventStore: DebugEventStoring {
         }
     }
 
+    /// Capture handlers under the lock and invoke them after releasing it so observers can read the store.
     private func update(_ change: () -> DebugEventChannel?) {
         let handlers: [() -> Void] = lock.withLock {
             guard isStarted, let channel = change() else { return [] }

@@ -5,11 +5,10 @@
 //  Created by Userpilot on 15/09/2024.
 //  Copyright © 2024 Userpilot. All rights reserved.
 //
-//  The `DynamicCodingKeys` responsible for encoding dic.
-//
 
 import Foundation
 
+/// Encodes arbitrary string keys from payload dictionaries. Integer keys are unsupported.
 internal struct DynamicCodingKeys: CodingKey {
     var stringValue: String
     var intValue: Int?
@@ -19,11 +18,9 @@ internal struct DynamicCodingKeys: CodingKey {
     }
 
     init?(intValue: Int) {
-        // No int keys supported
         return nil
     }
 
-    // Non-failable init for encoding
     init(key: String) {
         stringValue = key
     }

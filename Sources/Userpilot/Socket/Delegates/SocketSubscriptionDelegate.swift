@@ -37,11 +37,9 @@ internal protocol SocketSubscriptionDelegate: AnyObject {
 /// Default implementations let subscribers implement only the callbacks they need.
 extension SocketSubscriptionDelegate {
     func onSocketClosed() {
-        // Default implementation (optional)
     }
 
     func onSocketOpened() {
-        // Default implementation (optional)
     }
 
     func onSocketEventSent(
@@ -50,10 +48,8 @@ extension SocketSubscriptionDelegate {
         _ message: Message,
         _ status: Bool
     ) {
-        // Default implementation (optional)
     }
 
     func onNewMessage(_ message: Message) {
-        // Default implementation (optional)
     }
 }

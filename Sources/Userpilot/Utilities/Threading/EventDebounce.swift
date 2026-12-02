@@ -33,7 +33,6 @@ internal final class EventDebounce<Value> {
     /// `workItems` and `latestValues` must happen on this queue.
     private let queue: DispatchQueue
 
-    /// Maps a debounce key to its pending work item.
     private var workItems: [String: DispatchWorkItem] = [:]
 
     /// Values remain pending after timer expiry until delivery claims them. This lets cancellation

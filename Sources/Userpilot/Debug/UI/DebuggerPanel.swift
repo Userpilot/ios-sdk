@@ -111,12 +111,11 @@ internal struct DebuggerPanel: View {
             .contentShape(Rectangle())
     }
 
-    /// The selected tab says it is selected.
     static func tabTraits(isSelected: Bool) -> AccessibilityTraits {
         isSelected ? .isSelected : []
     }
 
-    /// A bar under the selected tab that slides to the next one.
+    /// Tabs share the available width equally. Reduce Motion keeps the indicator aligned without a slide.
     private var indicator: some View {
         GeometryReader { proxy in
             let width = proxy.size.width / CGFloat(DebuggerPanelModel.Tab.allCases.count)

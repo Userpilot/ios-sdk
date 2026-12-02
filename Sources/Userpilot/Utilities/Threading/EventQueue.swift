@@ -19,6 +19,7 @@ internal final class EventQueue<Element> {
 
     // MARK: - Write operations (exclusive)
 
+    /// Internal events go to the front, ahead of earlier internal events. Other events retain arrival order.
     public func enqueue(_ event: Element, isInternalEvent: Bool = false) {
         dispatchQueue.sync(flags: .barrier) {
             if isInternalEvent {
@@ -79,6 +80,7 @@ internal final class EventQueue<Element> {
         }
     }
 
+    /// Drains one snapshot atomically so events arriving after the drain stay queued.
     public func getAndClear() -> [Element] {
         dispatchQueue.sync(flags: .barrier) {
             let events = queue

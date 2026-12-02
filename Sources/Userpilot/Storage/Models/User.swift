@@ -5,23 +5,11 @@
 //  Created by Userpilot on 15/09/2024.
 //  Copyright © 2024 Userpilot. All rights reserved.
 //
-//  The `User` struct is a holder for user details in the Userpilot SDK.
-//  It tracks information about user properties and company attributes and supports
-//  serialization for pending identify restoration.
-//
 
 import Foundation
 import UIKit
 
-/**
- * The `User` struct represents a user in the Userpilot SDK.
- * It stores user-specific details such as the user ID, user properties, and company attributes.
- *
- * Properties:
- * - `userId`: The unique identifier of the user.
- * - `properties`: A dictionary that holds various user properties as key-value pairs.
- * - `company`: A dictionary that holds various company-related data as key-value pairs.
- */
+/// Pending identify data restored by the SDK. The backend owns the merged user profile.
 internal struct User {
     var userId: String
     var properties: [String: Any]
@@ -34,12 +22,6 @@ internal struct User {
     }
 }
 
-/**
- * Extension of the `User` struct to conform to `CustomStringConvertible` for custom string representations.
- * This allows for a human-readable format when printing user details, such as in debugging or logging.
- *
- * The custom `description` property provides a formatted string that includes the userId, properties, and company data.
- */
 extension User: CustomStringConvertible {
     var description: String {
         let propertiesDescription = properties.map { "\($0): \($1)" }.joined(separator: ", ")
@@ -54,7 +36,7 @@ extension User: CustomStringConvertible {
     }
 }
 
-// MARK: - JSON formater
+// MARK: - Pending identify persistence
 
 extension User {
     func toJson() -> String? {
@@ -68,6 +50,7 @@ extension User {
         return nil
     }
 
+    /// A missing or undecodable pending identify falls back to an empty user.
     static func fromJson(_ jsonString: String) -> User {
         guard let jsonData = jsonString.data(using: .utf8) else {
             return User()
@@ -83,10 +66,6 @@ extension User {
     }
 }
 
-/**
- * Extension of the `User` struct to conform to `Encodable`.
- * Allows the user object to be serialized into JSON, supporting dynamic keys for user properties and company data.
- */
 extension User: Encodable {
     enum CodingKeys: CodingKey {
         case userId
@@ -94,14 +73,7 @@ extension User: Encodable {
         case company
     }
 
-    /**
-     * Encodes the user object into JSON format.
-     *
-     * - User ID is encoded as a standard key.
-     * - User properties and company data are encoded as nested containers with dynamic keys.
-     *
-     * @param encoder The encoder used to serialize the user object.
-     */
+    /// Encode dynamic properties and company attributes independently, skipping values the encoder cannot represent.
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(userId, forKey: .userId)
@@ -116,7 +88,6 @@ extension User: Encodable {
     }
 }
 
-/// Extension function to deserialize a `String` into a `User` object
 internal extension String {
 
     func toUser() -> User {

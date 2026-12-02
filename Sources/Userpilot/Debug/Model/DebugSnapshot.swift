@@ -5,8 +5,6 @@
 //  Created by Userpilot on 13/10/2026.
 //  Copyright © 2026 Userpilot. All rights reserved.
 //
-//  Flattened key/value row shown in config, user, and event-detail lists.
-//
 
 import Foundation
 
@@ -26,6 +24,7 @@ internal struct DebugSection: Equatable {
 internal struct DebugSnapshot: Equatable {
     let sections: [DebugSection]
 
+    /// Keeps section order, including the header for a section with no rows.
     func toListItems() -> [DebugListItem] {
         guard !sections.isEmpty else { return [] }
         var items: [DebugListItem] = []

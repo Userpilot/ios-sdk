@@ -5,17 +5,12 @@
 //  Created by Userpilot on 23/01/2025.
 //  Copyright © 2024 Userpilot. All rights reserved.
 //
-//  `UIButton+Extension` contains extensions with helper methods for the `UIButton` class.
-//
 
 import UIKit
 
 extension UIButton {
 
-    /// Configures the button with a title and a color.
-    /// - Parameters:
-    ///   - title: The title text to set for the button.
-    ///   - color: The color to apply to the title text.
+    /// Keeps the plain and attributed titles in sync for the normal state.
     func config(with title: String, and color: UIColor) {
         let attributedTitle = NSAttributedString(
             string: title,

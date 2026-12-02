@@ -5,8 +5,7 @@
 //  Created by Userpilot on 08/10/2025.
 //  Copyright © 2025 Userpilot. All rights reserved.
 //
-//  Represents an event stored in the local database with all necessary metadata
-//  for tracking and syncing with the backend.
+//  An offline event scoped to an SDK token and user. Its serialized envelope is retained for replay.
 //
 
 import Foundation
@@ -16,7 +15,7 @@ internal struct EventStorage: Codable {
     let token: String
     let userId: String
     let data: Data
-    /// Timestamp in milliseconds since epoch (Unix timestamp * 1000)
+    /// Milliseconds since the Unix epoch.
     let createdAt: TimeInterval
     let sizeBytes: Int
 
@@ -36,7 +35,7 @@ internal struct EventStorage: Codable {
         self.sizeBytes = data.count
     }
 
-    /// Decodes the stored envelope back to a `StoredOfflineEvent`.
+    /// Returns nil if the stored envelope cannot be decoded for replay.
     func toStoredEvent() -> StoredOfflineEvent? {
         do {
             return try UserpilotDecoder.shared.decode(StoredOfflineEvent.self, from: data)

@@ -17,12 +17,10 @@ internal struct FetchThemeEvent: SDKEvent {
 
     // MARK: - SDKEvent Conformance
 
-    /// The name of the event.
     var eventName: String {
         return SDKEventsName.fetchExperienceTheme.rawValue
     }
 
-    /// The payload of the event represented as a dictionary.
     var eventPayload: [String: Any] {
         switch key {
         case .id(let themeId):
