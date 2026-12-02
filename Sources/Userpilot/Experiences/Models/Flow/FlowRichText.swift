@@ -122,24 +122,8 @@ internal enum ContentType: String, Codable {
     case carousel
     case slideout
 
-    /// A Flow segment's tooltip steps, set only by the `FlowWalk` projection. Not a wire value: a payload
-    /// sending `"type": "tooltip"` fails decoding, so its survey or NPS siblings still decode.
-    case tooltip
-
     /// A mobile Flow: mixed tooltip, modal and slideout steps, delivered per screen (`steps_count`).
     case flow
-
-    /// Decodes wire values only: `tooltip` throws like an unknown value.
-    init(from decoder: Decoder) throws {
-        let container = try decoder.singleValueContainer()
-        let rawValue = try container.decode(String.self)
-        guard rawValue != ContentType.tooltip.rawValue, let type = ContentType(rawValue: rawValue) else {
-            throw DecodingError.dataCorruptedError(
-                in: container, debugDescription: "Expected a wire content type but was \(rawValue)"
-            )
-        }
-        self = type
-    }
 }
 
 // MARK: - LineType

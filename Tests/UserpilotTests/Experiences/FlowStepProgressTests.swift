@@ -79,7 +79,9 @@ final class FlowStepProgressTests: XCTestCase {
             mobileTheme: ContentMobileTheme(id: 1, themeData: theme),
             screens: [], screenType: .all, localeCode: "en", stepsCount: isFlowStep ? stepsCount : nil
         )
-        let segment = FlowSegment(flowId: 88, stepsCount: stepsCount, screen: "Home", run: FlowRun())
+        let segment = FlowSegment(
+            flowId: 88, stepType: .slideout, stepsCount: stepsCount, screen: "Home", run: FlowRun()
+        )
         userpilot.experiencesPublisher.onGetActiveMobileContent = {
             isFlowStep ? .flow(content: content, segment: segment) : .flow(content: content)
         }

@@ -59,7 +59,7 @@ final class TooltipTouchRoutingTests: XCTestCase {
         var theme = ExperienceTheme()
         theme.dismissContent = DismissContentStyle(color: nil, colorType: nil, enabled: hasCloseButton)
         wrapper.cardView.setupView(
-            step: TooltipFixture.step(id: 1, order: 0, hasButtonLine: hasButtonLine), style: TooltipStyle(theme: theme),
+            step: TooltipFixture.step(id: 1, order: 0, hasButtonLine: hasButtonLine), theme: theme,
             isRTL: false, stepIndex: 0, stepCount: 1)
         wrapper.frame = CGRect(x: 0, y: 0, width: 400, height: 800)
         wrapper.backdropView.frame = wrapper.bounds

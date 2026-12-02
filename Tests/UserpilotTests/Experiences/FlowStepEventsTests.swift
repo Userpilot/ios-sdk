@@ -14,7 +14,9 @@ import XCTest
 final class FlowStepEventsTests: XCTestCase {
 
     private let flowId = 4242
-    private lazy var segment = FlowSegment(flowId: flowId, stepsCount: 3, screen: "Checkout", run: FlowRun())
+    private lazy var segment = FlowSegment(
+        flowId: flowId, stepType: .modal, stepsCount: 3, screen: "Checkout", run: FlowRun()
+    )
     private lazy var first = step(id: 11, position: 1)
     private lazy var middle = step(id: 12, position: 2)
     private lazy var last = step(id: 13, position: 3)

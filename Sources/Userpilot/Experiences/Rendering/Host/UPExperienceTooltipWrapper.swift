@@ -33,7 +33,7 @@ import UIKit
 // MARK: - UPExperienceTooltipWrapper
 
 /// Root view of a tooltip presentation.
-internal final class UPExperienceTooltipWrapper: UIView {
+internal final class UPExperienceTooltipWrapper: UIView, OverlayTouchPassthrough {
 
     // MARK: Nested Types
 

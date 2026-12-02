@@ -3,7 +3,8 @@
 This is an **unreleased migration branch**, based on `refactor/core-classes-v2` at `e6b71e0` in the
 `ios-sdk copy` checkout. The production publisher now selects SwiftUI content for every experience
 family present at that base: carousel, slideout (dialog/bottom sheet), step/list surveys, thank-you and NPS.
-The base contains no tooltip implementation; tooltip work from other branches was not imported.
+Flow tooltip segments also render a SwiftUI card. The shared host mounts `UPExperienceTooltipController`
+as a child. UIKit owns the dim layer, target cutout, and touch routing to the underlying app window.
 
 ## Architecture
 
@@ -38,7 +39,8 @@ chosen by content and never by iOS version:
 
 Plain flow text is SwiftUI `Text` built from the same `Line.textRuns(theme:)` as the link text view, and
 static images are SwiftUI `Image`. The legacy UIKit widgets, containers and screens, their xibs and the
-helpers only they used have been deleted; `Experiences/Content/` now holds only the three ViewModels.
+helpers only they used have been deleted. `Experiences/Content/` contains experience view models
+and tooltip layout and targeting logic.
 
 Public customer initialization, content payloads, theme precedence and wrapper APIs are unchanged.
 The engine still owns eligibility, once-per-screen NPS, preview suppression, stale renderer rejection,

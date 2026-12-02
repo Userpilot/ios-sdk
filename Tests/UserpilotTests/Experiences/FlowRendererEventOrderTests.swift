@@ -196,7 +196,7 @@ final class FlowRendererEventOrderTests: XCTestCase {
             mobileTheme: ContentMobileTheme(id: 1, themeData: ExperienceTheme()),
             screens: [], screenType: .all, localeCode: "en", stepsCount: isFlowStep ? 3 : nil
         )
-        let segment = FlowSegment(flowId: 88, stepsCount: 3, screen: "Home", run: FlowRun())
+        let segment = FlowSegment(flowId: 88, stepType: .modal, stepsCount: 3, screen: "Home", run: FlowRun())
         userpilot.experiencesPublisher.onGetActiveMobileContent = {
             isFlowStep ? .flow(content: content, segment: segment) : .flow(content: content)
         }

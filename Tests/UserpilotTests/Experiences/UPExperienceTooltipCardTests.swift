@@ -115,7 +115,7 @@ final class UPExperienceTooltipCardTests: XCTestCase {
         theme.progress = ProgressStyle(color: nil, colorType: nil, enabled: true, type: .counter)
         let step = TooltipFixture.step(id: 1, order: 0, buttonTitle: String(repeating: "More information ", count: 60))
         func bind(index: Int) {
-            card.setupView(step: step, style: TooltipStyle(theme: theme), isRTL: false, stepIndex: index, stepCount: 3)
+            card.setupView(step: step, theme: theme, isRTL: false, stepIndex: index, stepCount: 3)
             card.layoutIfNeeded()
         }
         bind(index: 0)
@@ -144,7 +144,7 @@ final class UPExperienceTooltipCardTests: XCTestCase {
         let card = UPExperienceTooltipCard()
         let window = mount(card)
         defer { window.isHidden = true }
-        card.setupView(step: TooltipFixture.step(id: 1, order: 0), style: TooltipStyle(theme: ExperienceTheme()),
+        card.setupView(step: TooltipFixture.step(id: 1, order: 0), theme: ExperienceTheme(),
                        isRTL: false, stepIndex: 0, stepCount: 1)
         card.maximumWidth = 240
         card.frame.size = card.measuredContentSize(fittingWidth: card.maximumWidth)
@@ -160,7 +160,7 @@ final class UPExperienceTooltipCardTests: XCTestCase {
         func height(_ kind: ProgressStyleType, steps: Int) -> CGFloat {
             var theme = ExperienceTheme()
             theme.progress = ProgressStyle(color: nil, colorType: nil, enabled: true, type: kind)
-            card.setupView(step: step, style: TooltipStyle(theme: theme), isRTL: false, stepIndex: 0, stepCount: steps)
+            card.setupView(step: step, theme: theme, isRTL: false, stepIndex: 0, stepCount: steps)
             return card.measuredContentSize(fittingWidth: 240).height
         }
         let single = height(.dots, steps: 1)
@@ -176,7 +176,7 @@ final class UPExperienceTooltipCardTests: XCTestCase {
         let heading = Line(type: .heading, attrs: nil, content: [Content(text: title, marks: nil)])
         let step = Step(id: 1, order: 0, sections: [Section(lines: [heading])], buttonAction: nil,
                         mobileTheme: theme, position: 1, stepType: .tooltip)
-        card.setupView(step: step, style: TooltipStyle(theme: theme), isRTL: false, stepIndex: 0, stepCount: 12)
+        card.setupView(step: step, theme: theme, isRTL: false, stepIndex: 0, stepCount: 12)
         return card.measuredContentSize(fittingWidth: 240)
     }
 
@@ -198,7 +198,7 @@ final class UPExperienceTooltipCardTests: XCTestCase {
     /// Binds `step` and lays the wrapper out, as the tooltip controller does on every step change.
     private func show(_ step: Step, on wrapper: UPExperienceTooltipWrapper) {
         wrapper.cardView.setupView(
-            step: step, style: TooltipStyle(theme: ExperienceTheme()), isRTL: false, stepIndex: 0, stepCount: 1)
+            step: step, theme: ExperienceTheme(), isRTL: false, stepIndex: 0, stepCount: 1)
         wrapper.setNeedsLayout()
         wrapper.layoutIfNeeded()
     }
@@ -221,7 +221,7 @@ final class UPExperienceTooltipCardTests: XCTestCase {
             position: 1, stepType: .tooltip
         )
         card.setupView(
-            step: step, style: TooltipStyle(theme: ExperienceTheme()), isRTL: false, stepIndex: 0, stepCount: 1)
+            step: step, theme: ExperienceTheme(), isRTL: false, stepIndex: 0, stepCount: 1)
         return card.measuredContentSize(fittingWidth: 400 - 2 * UPExperienceLayout.tooltipEdgeMargin)
     }
 }

@@ -13,7 +13,7 @@ import Foundation
 
 /// Prepares flow content and reports engagement in the renderer's existing callback order.
 /// UIKit callbacks own these calls; only completed dismissal releases the publisher's renderer.
-internal final class ExperienceViewModel: BaseExperienceViewModel, ExperienceReporting {
+internal final class ExperienceViewModel: BaseExperienceViewModel, FlowStepReporting {
 
     // MARK: - Properties
 
@@ -103,8 +103,6 @@ internal final class ExperienceViewModel: BaseExperienceViewModel, ExperienceRep
             return !carouselTheme.isEmpty
         case .slideout:
             return mergedTheme.first?.slideOut != nil
-        case .tooltip:
-            return content.tooltipSteps != nil
         case .flow:
             return false
         }
@@ -162,7 +160,9 @@ internal final class ExperienceViewModel: BaseExperienceViewModel, ExperienceRep
      */
     func onExperienceCompleted(_ action: ButtonAction) {
         if isFlowSegment {
-            if let flowSegment, let step = flowContent?.steps.first { reportFlowAction(flowSegment, step, action) }
+            if let flowSegment, let step = flowContent?.steps.first {
+                reportFlowAction(flowSegment, step, isLink: action.isLink, deepLink: action.deepLink)
+            }
             return
         }
         setCompletionDeepLink(action.deepLink)
@@ -199,23 +199,5 @@ internal final class ExperienceViewModel: BaseExperienceViewModel, ExperienceRep
         guard let flowContent else { return }
 
         report(FlowContentEvents.dismissed(flowContent, furthestPage: furthestStep))
-    }
-
-    // MARK: - Engagement Reporting
-
-    /// `link` reports like `next`; only the Flow's last step records the deep link before its events go out.
-    private func reportFlowAction(_ segment: FlowSegment, _ step: Step, _ action: ButtonAction) {
-        let outcome = action.isLink ? FlowStepEvents.linked(segment, step) : FlowStepEvents.advanced(segment, step)
-        if outcome.opensDeepLink { setCompletionDeepLink(action.deepLink) }
-        reportFlowStep(outcome)
-    }
-
-    /// Hands the outcome's run and events to the publisher in one call, then fires its callbacks, so a host
-    /// reacting inside a callback already finds the outcome published. The publisher keeps the run; nothing is
-    /// kept here. An outcome without events reports nothing.
-    private func reportFlowStep(_ outcome: FlowStepOutcome) {
-        guard !outcome.events.isEmpty, flowContent != nil else { return }
-        experiencesPublisher.publishFlowStepOutcome(outcome, rendererID: rendererID)
-        notifyHost(outcome.callbacks)
     }
 }

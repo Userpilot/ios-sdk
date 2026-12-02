@@ -80,13 +80,7 @@ internal struct FlowContent: Codable {
         screenType == .all
     }
 
-    /// `true` for a Flow segment's tooltip projection (see `FlowWalk`).
-    var isTooltip: Bool {
-        type == .tooltip
-    }
-
-    /// A tooltip segment's steps in author order, or `nil` when this content is not a
-    /// renderable tooltip (another type, or no steps).
+    /// A tooltip segment's steps in author order, or `nil` when it has none.
     ///
     /// Callers should log the rejection; this stays a pure accessor so it can be
     /// read from anywhere without a logger in hand.
@@ -99,7 +93,7 @@ internal struct FlowContent: Codable {
     /// is folded into the comparison to keep duplicate `order` values in payload
     /// order.
     var tooltipSteps: [Step]? {
-        guard isTooltip, !steps.isEmpty else { return nil }
+        guard !steps.isEmpty else { return nil }
         return steps.enumerated()
             .sorted { ($0.element.order, $0.offset) < ($1.element.order, $1.offset) }
             .map(\.element)

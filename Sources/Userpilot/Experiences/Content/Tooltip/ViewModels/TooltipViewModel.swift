@@ -17,7 +17,7 @@ import UIKit
 /// Supplies a Flow tooltip segment's current step, its resolved theme, target configuration, and events.
 /// The renderer drives this model on main, and renderer identity binds every event to the presentation
 /// that produced it.
-internal final class TooltipViewModel: BaseExperienceViewModel, ExperienceReporting {
+internal final class TooltipViewModel: BaseExperienceViewModel, FlowStepReporting {
 
     // MARK: Dependencies
 
@@ -67,7 +67,7 @@ internal final class TooltipViewModel: BaseExperienceViewModel, ExperienceReport
     func onStart() {
         let experience = experiencesPublisher.getActiveExperience(rendererID: rendererID)
         guard let content = experience?.asFlowContent(), let segment = experience?.flowSegment(),
-              content.tooltipSteps != nil else {
+              segment.stepType == .tooltip, content.tooltipSteps != nil else {
             bindData?(false)
             return
         }
@@ -90,11 +90,7 @@ internal final class TooltipViewModel: BaseExperienceViewModel, ExperienceReport
     /// on the Flow's last step does it record `deepLink` for the publisher to open.
     func onExperienceCompleted(deepLink: String? = nil, isLink: Bool = false) {
         guard let flowSegment, let step = currentTooltipStep else { return }
-        let outcome = isLink && isLastStepOfFlow
-            ? FlowStepEvents.linked(flowSegment, step)
-            : FlowStepEvents.advanced(flowSegment, step)
-        if outcome.opensDeepLink { setCompletionDeepLink(deepLink) }
-        reportFlowStep(outcome)
+        reportFlowAction(flowSegment, step, isLink: isLink, deepLink: deepLink)
     }
 
     /// Reports the user's or the host app's close as `closed`; an SDK-driven close sends no Flow event,
@@ -253,15 +249,6 @@ extension TooltipViewModel {
         let outcome = FlowStepEvents.failed(segment, step, issue: issue)
         reportFlowStep(outcome)
         return !outcome.events.isEmpty
-    }
-
-    /// Hands the outcome's run and events to the publisher in one call, then fires its callbacks, so a host
-    /// reacting inside a callback already finds the outcome published. The publisher keeps the run; nothing is
-    /// kept here. An outcome without events reports nothing.
-    private func reportFlowStep(_ outcome: FlowStepOutcome) {
-        guard !outcome.events.isEmpty else { return }
-        experiencesPublisher.publishFlowStepOutcome(outcome, rendererID: rendererID)
-        notifyHost(outcome.callbacks)
     }
 
     /// Seen once per step, when its card is revealed.

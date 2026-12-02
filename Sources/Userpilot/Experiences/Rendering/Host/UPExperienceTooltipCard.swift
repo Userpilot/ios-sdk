@@ -56,8 +56,7 @@ internal final class UPExperienceTooltipCard: UIView {
         controller.didMove(toParent: parent)
     }
 
-    func setupView(step: Step, style tooltipStyle: TooltipStyle, isRTL: Bool, stepIndex: Int, stepCount: Int) {
-        let theme = tooltipStyle.theme
+    func setupView(step: Step, theme: ExperienceTheme, isRTL: Bool, stepIndex: Int, stepCount: Int) {
         content = TooltipContent(step: step)
         page = UPExperienceTooltip.Page(id: step.id, index: stepIndex)
         style = theme.flowStepExperienceStyle

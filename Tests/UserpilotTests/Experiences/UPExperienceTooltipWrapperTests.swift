@@ -103,7 +103,7 @@ final class UPExperienceTooltipWrapperTests: XCTestCase {
         wrapper.configure(presentation: nil, theme: theme)
         func showButton(_ title: String) {
             wrapper.cardView.setupView(step: TooltipFixture.step(id: 0, order: 0, buttonTitle: title),
-                                       style: TooltipStyle(theme: theme), isRTL: false, stepIndex: 0, stepCount: 1)
+                                       theme: theme, isRTL: false, stepIndex: 0, stepCount: 1)
             wrapper.layoutIfNeeded()
         }
         showButton("Continue to the next part of the tour")
@@ -187,7 +187,7 @@ final class UPExperienceTooltipWrapperTests: XCTestCase {
         wrapper.frame = CGRect(x: 0, y: 0, width: 400, height: 800)
         wrapper.configure(presentation: presentation, theme: ExperienceTheme())
         wrapper.cardView.setupView(
-            step: TooltipFixture.step(id: 0, order: 0), style: TooltipStyle(theme: ExperienceTheme()),
+            step: TooltipFixture.step(id: 0, order: 0), theme: ExperienceTheme(),
             isRTL: false, stepIndex: 0, stepCount: 1)
         wrapper.layoutIfNeeded()
         wrapper.targetRect = target ?? self.target

@@ -26,16 +26,16 @@ internal struct FlowWalk {
         self.segments = Self.segments(of: flow.steps)
     }
 
-    /// The current segment as content an existing renderer reads: modal → carousel, slideout → slideout,
-    /// tooltip → tooltip. The `FlowSegment` carries what the renderer needs to report the segment's steps.
+    /// The current segment as content an existing renderer reads: modal → carousel, slideout → slideout.
+    /// A tooltip segment keeps the Flow's type; its `FlowSegment.stepType` picks the tooltip renderer.
     func current(screen: String?, run: FlowRun = FlowRun()) -> ExperienceContent {
         let steps = segments[safe: index] ?? []
         // A step without a type shows on the carousel, like a modal.
-        let type = steps.first?.stepType?.presenterType ?? .carousel
+        let stepType = steps.first?.stepType ?? .modal
         let content = FlowContent(
             id: flow.id,
-            type: type,
-            steps: type == .tooltip ? steps.map { $0.asTooltipStep() } : steps,
+            type: stepType.projectedContentType ?? flow.type,
+            steps: stepType == .tooltip ? steps.map { $0.asTooltipStep() } : steps,
             mobileTheme: flow.mobileTheme,
             screens: flow.screens,
             screenType: flow.screenType,
@@ -43,7 +43,8 @@ internal struct FlowWalk {
             stepsCount: flow.stepsCount
         )
         let segment = FlowSegment(
-            flowId: flow.id, stepsCount: flow.stepsCount ?? flow.steps.count, screen: screen, run: run
+            flowId: flow.id, stepType: stepType, stepsCount: flow.stepsCount ?? flow.steps.count,
+            screen: screen, run: run
         )
         return .flow(content: content, segment: segment)
     }
@@ -76,6 +77,9 @@ internal struct FlowWalk {
 /// What a renderer needs to report one segment's steps. The SDK's wrapper, not a wire model.
 internal struct FlowSegment: Equatable {
     let flowId: Int
+
+    /// The segment's step type, which picks its renderer: a tooltip overlay, a carousel or a slideout.
+    let stepType: FlowStepType
 
     /// The whole Flow's `steps_count`; the step at this `position` is the Flow's last.
     let stepsCount: Int

@@ -678,7 +678,7 @@ extension ExperiencesPublisher {
     }
 
     /// Choose the flow's carousel or themed slideout renderer; creation remains on main. A whole Flow
-    /// starts a walk, whose segments come back here as carousel, slideout or tooltip content.
+    /// starts a walk, whose carousel and slideout segments come back here.
     private func openFlow(_ flow: FlowContent, _ operation: Operation) {
         let textScaling = config.enableTextScaling
         switch flow.type {
@@ -700,13 +700,6 @@ extension ExperiencesPublisher {
                 UPExperienceHostingController(
                     state: ExperienceRenderState(.flow($0), textScaling: textScaling), style: .dialog)
             }, style: .dialog)
-        case .tooltip:
-            guard flow.tooltipSteps != nil else { finish(operation); return }
-            showExperience(operation, makeViewModel: TooltipViewModel.init,
-                           makeViewController: {
-                UPExperienceHostingController(
-                    state: ExperienceRenderState(.tooltip($0), textScaling: textScaling), style: .anchored)
-            }, style: .anchored)
         case .flow:
             startFlowWalk(flow, operation)
         }
@@ -738,7 +731,15 @@ extension ExperiencesPublisher {
         }
         operation.experience = segment
         publishReadState()
-        openFlow(flow, operation)
+        if segment.flowSegment()?.stepType == .tooltip {
+            showExperience(operation, makeViewModel: TooltipViewModel.init,
+                           makeViewController: { [textScaling = config.enableTextScaling] in
+                UPExperienceHostingController(
+                    state: ExperienceRenderState(.tooltip($0), textScaling: textScaling), style: .anchored)
+            }, style: .anchored)
+        } else {
+            openFlow(flow, operation)
+        }
     }
 
     /// Choose the list or themed survey renderer; showExperience reserves any thank-you continuation.
@@ -841,8 +842,8 @@ extension ExperiencesPublisher {
             didDismissOnMain(shown)
             return
         }
-        if let tooltip = (controller as? UPExperienceHostingController)?.tooltipController {
-            guard let targetWindow = tooltip.admitTargetHost() else {
+        if let anchored = (controller as? UPExperienceHostingController)?.tooltipController {
+            guard let targetWindow = anchored.admitTargetHost() else {
                 didDismissOnMain(shown)
                 return
             }

@@ -210,7 +210,7 @@ internal final class UPExperienceTooltipController: UIViewController {
     func bindCard(step: Step) {
         wrapperView.cardView.setupView(
             step: step,
-            style: TooltipStyle(theme: viewModel.tooltipTheme),
+            theme: viewModel.tooltipTheme,
             isRTL: viewModel.isRTL,
             stepIndex: viewModel.progressStepIndex,
             stepCount: viewModel.progressStepsCount

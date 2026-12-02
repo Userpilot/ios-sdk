@@ -114,8 +114,7 @@ internal final class ExperienceOverlayWindow: UIWindow, LifecycleDelegate {
         guard let presented else { return false }
         let content = (presented as? UPExperienceHostingController)?.tooltipController ?? presented
         if content.view.isHidden { return true }
-        guard let tooltip = content as? UPExperienceTooltipController else { return false }
-        let wrapper = tooltip.wrapperView
+        guard let wrapper = content.view as? OverlayTouchPassthrough else { return false }
         return wrapper.passesTouch(at: convert(point, to: wrapper))
     }
 
@@ -301,6 +300,12 @@ private final class OverlayPassthroughHostViewController: UIViewController {
         // experience could accidentally hide / change the status bar.
         return false
     }
+}
+
+/// A presented experience's view that leaves some touches to the app window under the overlay.
+internal protocol OverlayTouchPassthrough: UIView {
+    /// Whether a touch at `point`, in this view's space, belongs to the app window.
+    func passesTouch(at point: CGPoint) -> Bool
 }
 
 /// `UIView` subclass whose own area never claims touches; only its subviews can.

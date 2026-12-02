@@ -31,7 +31,7 @@ enum TooltipFixture {
         let resolved = orders ?? Array(0..<stepCount)
         return FlowContent(
             id: 77,
-            type: .tooltip,
+            type: .flow,
             steps: resolved.enumerated().map { index, order in
                 step(
                     id: index,
@@ -181,7 +181,8 @@ final class TooltipTestHarness {
         userpilot.container.registerLazy(
             ElementTargeting.self, initializer: ElementResolver.init)
         let segment = FlowSegment(
-            flowId: flow.id, stepsCount: flow.stepsCount ?? flow.steps.count, screen: nil, run: FlowRun())
+            flowId: flow.id, stepType: .tooltip, stepsCount: flow.stepsCount ?? flow.steps.count,
+            screen: nil, run: FlowRun())
         userpilot.experiencesPublisher.onGetActiveMobileContent = { .flow(content: flow, segment: segment) }
         userpilot.experiencesPublisher.onPublishInternalSDKEvent = { [weak self] in
             self?.events.append($0)
