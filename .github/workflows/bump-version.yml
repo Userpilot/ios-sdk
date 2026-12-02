@@ -1,5 +1,5 @@
 # 🔖 GitHub Actions workflow to bump iOS SDK version (major, minor, patch, beta, or rc)
-# Can be triggered on any push OR manually via the workflow_dispatch input.
+# Manual only: run it from Actions, or let the release workflow dispatch it for a bump other than `none`.
 
 name: Bump iOS SDK Version
 

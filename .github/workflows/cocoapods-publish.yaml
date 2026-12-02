@@ -9,15 +9,16 @@ on:
   #
   # Run it from Actions → "Release and Publish to CocoaPods" → Run workflow,
   # selecting the branch to release from (`main` or a `release/*` branch) and the
-  # version bump to apply.
+  # version bump to apply. `none` publishes the version already in Version.swift.
   workflow_dispatch:
     inputs:
       bump:
-        description: 'Version bump for this release'
+        description: 'Version bump for this release (none publishes the version in Version.swift)'
         required: true
-        default: 'beta'
+        default: 'none'
         type: choice
         options:
+          - none
           - major
           - minor
           - patch
@@ -55,7 +56,7 @@ jobs:
           fi
           echo "Branch validation passed: $BRANCH"
 
-  # 🔖 Second job: Trigger the bump version workflow and wait for completion
+  # 🔖 Second job: Trigger the bump version workflow (unless bump is `none`) and read the version to publish
   bump-version:
     needs: validate-branch
     runs-on: ubuntu-latest
@@ -67,6 +68,7 @@ jobs:
       # it — otherwise a previously completed bump run satisfies the poll instantly
       # and we would publish an un-bumped version.
       - name: Trigger bump version workflow and wait
+        if: inputs.bump != 'none'
         uses: actions/github-script@v7
         with:
           github-token: ${{ secrets.NPM_TOKEN }}
