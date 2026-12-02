@@ -18,7 +18,7 @@ internal protocol BuilderCaptureCoordinating: AnyObject {
     var isActive: Bool { get }
     /// Starts capture mode for a validated link. The same `session_id` refreshes the token; a different
     /// one replaces the session. A session the backend closed shows "QR code ended" instead.
-    func start(link: CaptureLink)
+    func start(session: CaptureSession)
     /// A capture link with a missing or invalid value: cancels this instance's capture mode and shows
     /// "Invalid QR code".
     func rejectInvalidLink()
@@ -117,8 +117,8 @@ internal final class BuilderCaptureCoordinator: BuilderCaptureCoordinating {
 
     var isActive: Bool { session != nil }
 
-    func start(link: CaptureLink) {
-        performOnMain { [weak self] in self?.startOnMain(link) }
+    func start(session: CaptureSession) {
+        performOnMain { [weak self] in self?.startOnMain(session) }
     }
 
     func rejectInvalidLink() {
@@ -159,15 +159,15 @@ internal final class BuilderCaptureCoordinator: BuilderCaptureCoordinating {
 private extension BuilderCaptureCoordinator {
 
     /// One capture session runs in the process; a session the backend closed cannot start again.
-    func startOnMain(_ link: CaptureLink) {
-        guard !BuilderCaptureMode.endedSessionIDs.contains(link.sessionID) else {
+    func startOnMain(_ newSession: CaptureSession) {
+        guard !BuilderCaptureMode.endedSessionIDs.contains(newSession.sessionID) else {
             logger.info("📸 Capture link refused: QR code session ended")
             showAlert(.linkSessionEnded)
             return
         }
-        if let session, session.sessionID == link.sessionID {
+        if let session, session.sessionID == newSession.sessionID {
             // The credential stays in memory for this session and is sent only as the upload's bearer header.
-            session.refresh(with: link)
+            session.refresh(token: newSession.token)
             logger.info("📸 Capture session refreshed")
             return
         }
@@ -179,7 +179,7 @@ private extension BuilderCaptureCoordinator {
             logger.error("📸 Capture failed: no host window")
             return
         }
-        session = CaptureSession(link)
+        session = newSession
         BuilderCaptureMode.begin(self)
         closeExperiencesInEveryInstance()
         presentCaptureButton(in: window)

@@ -25,7 +25,7 @@ internal final class DeepLinkHandler: DeepLinkHandling, LifecycleDelegate {
         case preview(experienceID: String, queryItems: [URLQueryItem])
 
         /// `sdk/capture?platform&session_id&token`; nil when a value is missing or blank, or the platform is not iOS.
-        case capture(link: CaptureLink?)
+        case capture(session: CaptureSession?)
 
         /// A capture link whose `platform` is Android, refused before capture starts.
         case otherPlatformCapture
@@ -43,9 +43,9 @@ internal final class DeepLinkHandler: DeepLinkHandling, LifecycleDelegate {
                 self = .debuggerCheck(nonce: parts[1])
             case (Constants.BuilderCapture.Link.route, 1):
                 let values = DeepLinkHandler.captureLinkValues(in: url)
-                self = CaptureLink.isForOtherPlatform(values[.platform])
+                self = CaptureSession.isForOtherPlatform(values[.platform])
                     ? .otherPlatformCapture
-                    : .capture(link: CaptureLink.from(
+                    : .capture(session: CaptureSession.from(
                         sessionID: values[.sessionID], platform: values[.platform], token: values[.token]))
             default:
                 return nil
@@ -93,13 +93,13 @@ internal final class DeepLinkHandler: DeepLinkHandling, LifecycleDelegate {
         logger?.info("🔗 Deep link handling: %{public}@", url.redactedDescription)
         // Only the failing field's name; never a link value.
         switch action {
-        case .capture(link: nil):
+        case .capture(session: nil):
             let values = Self.captureLinkValues(in: url)
-            let field = CaptureLink.invalidField(
+            let field = CaptureSession.invalidField(
                 sessionID: values[.sessionID], platform: values[.platform], token: values[.token])
             logger?.error("❌ Capture link rejected: %{public}@", field?.rawValue ?? "")
         case .otherPlatformCapture:
-            logger?.error("❌ Capture link rejected: %{public}@", CaptureLink.Field.platform.rawValue)
+            logger?.error("❌ Capture link rejected: %{public}@", CaptureSession.Field.platform.rawValue)
         case .capture, .preview, .debuggerCheck:
             break
         }
@@ -115,9 +115,9 @@ internal final class DeepLinkHandler: DeepLinkHandling, LifecycleDelegate {
 
     /// The capture link's URL-decoded query values, keyed by field; a raw `+` stays `+`, as the token may
     /// contain one. The values are never logged.
-    private static func captureLinkValues(in url: URL) -> [CaptureLink.Field: String] {
-        var values: [CaptureLink.Field: String] = [:]
-        for field in CaptureLink.Field.allCases {
+    private static func captureLinkValues(in url: URL) -> [CaptureSession.Field: String] {
+        var values: [CaptureSession.Field: String] = [:]
+        for field in CaptureSession.Field.allCases {
             values[field] = url.queryValue(for: field.rawValue)
         }
         return values
@@ -149,10 +149,10 @@ internal final class DeepLinkHandler: DeepLinkHandling, LifecycleDelegate {
                     experienceID,
                     queryItems
                 )
-            case let .capture(link):
+            case let .capture(session):
                 let coordinator = container?.resolve(BuilderCaptureCoordinating.self)
-                if let link {
-                    coordinator?.start(link: link)
+                if let session {
+                    coordinator?.start(session: session)
                 } else {
                     coordinator?.rejectInvalidLink()
                 }

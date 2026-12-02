@@ -31,7 +31,7 @@ extension Constants.BuilderCapture {
     enum Keys {}
 
     /// The QR deep link `userpilot-{app_token}://sdk/capture?platform=…&session_id=…&token=…`;
-    /// `CaptureLink.Field` names its query items.
+    /// `CaptureSession.Field` names its query items.
     enum Link {
         /// The single path segment after the `sdk` host.
         static let route = "capture"
