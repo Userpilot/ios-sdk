@@ -226,8 +226,19 @@ internal final class CaptureConfirmationViewController: UIViewController {
 
         // The scroll view's width, read from this view: subviews are laid out after this pass.
         let width = view.bounds.width - view.safeAreaInsets.left - view.safeAreaInsets.right
-        guard width > 0, width != measuredWidth else { return }
+        guard width > 0 else { return }
+        var compactViewport: CGSize?
+        if traitCollection.verticalSizeClass == .compact {
+            let height = min(view.bounds.height * UPExperienceLayout.cardMaxHeightFraction,
+                             view.bounds.height - view.safeAreaInsets.top - keyboardOverlap)
+            let bottomInset = keyboardOverlap > 0 ? 0 : view.safeAreaInsets.bottom
+            compactViewport = CGSize(width: width, height: max(0, height - bottomInset))
+        }
+        guard width != measuredWidth || compactViewport != contentHost.rootView.compactViewport else { return }
         measuredWidth = width
+        if compactViewport != contentHost.rootView.compactViewport {
+            contentHost.rootView.compactViewport = compactViewport
+        }
         let fitting = contentHost.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))
         contentHeight?.constant = max(1, ceil(fitting.height))
     }

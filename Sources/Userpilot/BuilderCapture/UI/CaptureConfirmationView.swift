@@ -22,6 +22,8 @@ internal struct CaptureConfirmationView: View {
     /// Called with the name as typed; the host trims it and falls back to the suggestion.
     let onSave: (String) -> Void
 
+    /// Space inside the scroll view when a compact vertical size class calls for a two-column sheet.
+    var compactViewport: CGSize?
     @SwiftUI.State private var screenName: String
 
     init(
@@ -38,21 +40,46 @@ internal struct CaptureConfirmationView: View {
         _screenName = SwiftUI.State(initialValue: CaptureDocument.cappedName(suggestedScreenName))
     }
 
+    private var landscapePreviewSize: CGSize? {
+        guard let viewport = compactViewport else { return nil }
+        let height = max(0, viewport.height - 2 * ConfirmationLayout.inset)
+        let contentWidth = max(0, viewport.width - 2 * ConfirmationLayout.inset)
+        let size = annotatedScreenshot.size
+        let aspectRatio = size.height > 0 ? size.width / size.height : 1
+        let width = min(height * aspectRatio, contentWidth * ConfirmationLayout.previewWidthFraction)
+        return CGSize(width: width, height: height)
+    }
+
     var body: some View {
+        let previewSize = landscapePreviewSize
+        let actionsHeight = ConfirmationLayout.controlHeight + ConfirmationLayout.spacing
+        return HStack(alignment: .top, spacing: ConfirmationLayout.spacing) {
+            if let previewSize {
+                preview.frame(width: previewSize.width, height: previewSize.height)
+            }
+            // Keep the name field in the same subtree across rotation so editing can continue.
+            VStack(alignment: .leading, spacing: ConfirmationLayout.spacing) {
+                details.frame(
+                    minHeight: previewSize.map { max(0, $0.height - actionsHeight) },
+                    alignment: .topLeading
+                )
+                actions
+            }
+        }
+        .padding(ConfirmationLayout.inset)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .ignoringHostSafeArea()
+    }
+
+    private var details: some View {
         VStack(alignment: .leading, spacing: ConfirmationLayout.spacing) {
             Text(BuilderCaptureStrings.confirmationTitle)
                 .font(.system(size: ConfirmationLayout.titleFontSize, weight: .semibold))
                 .foregroundColor(Color(UIColor.label))
                 .fixedSize(horizontal: false, vertical: true)
-
-            Image(uiImage: annotatedScreenshot)
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .frame(height: ConfirmationLayout.previewHeight)
-                .clipped()
-                .border(Color(UIColor.separator), width: ConfirmationLayout.borderWidth)
-                .accessibility(label: Text(BuilderCaptureStrings.previewAccessibilityLabel))
+            if compactViewport == nil {
+                preview.frame(height: ConfirmationLayout.previewHeight)
+            }
 
             Text(BuilderCaptureStrings.targetableSummary(count: targetableElementCount))
                 .font(.system(size: ConfirmationLayout.bodyFontSize))
@@ -68,17 +95,26 @@ internal struct CaptureConfirmationView: View {
                     RoundedRectangle(cornerRadius: ConfirmationLayout.cornerRadius)
                         .stroke(Color(UIColor.separator), lineWidth: ConfirmationLayout.borderWidth)
                 )
-
-            HStack(spacing: ConfirmationLayout.spacing) {
-                Button(BuilderCaptureStrings.retry, action: onRetry)
-                    .buttonStyle(CaptureActionButtonStyle(filled: false))
-                Button(BuilderCaptureStrings.save) { onSave(screenName) }
-                    .buttonStyle(CaptureActionButtonStyle(filled: true))
-            }
         }
-        .padding(ConfirmationLayout.inset)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .ignoringHostSafeArea()
+    }
+
+    private var preview: some View {
+        Image(uiImage: annotatedScreenshot)
+            .resizable()
+            .aspectRatio(contentMode: .fit)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
+            .border(Color(UIColor.separator), width: ConfirmationLayout.borderWidth)
+            .accessibility(label: Text(BuilderCaptureStrings.previewAccessibilityLabel))
+    }
+
+    private var actions: some View {
+        HStack(spacing: ConfirmationLayout.spacing) {
+            Button(BuilderCaptureStrings.retry, action: onRetry)
+                .buttonStyle(CaptureActionButtonStyle(filled: false))
+            Button(BuilderCaptureStrings.save) { onSave(screenName) }
+                .buttonStyle(CaptureActionButtonStyle(filled: true))
+        }
     }
 }
 
@@ -88,6 +124,7 @@ private enum ConfirmationLayout {
     static let spacing: CGFloat = 16
     static let inset: CGFloat = 20
     static let previewHeight: CGFloat = 320
+    static let previewWidthFraction: CGFloat = 0.6
     /// The name field's and the buttons' height.
     static let controlHeight: CGFloat = 48
     static let cornerRadius: CGFloat = 8

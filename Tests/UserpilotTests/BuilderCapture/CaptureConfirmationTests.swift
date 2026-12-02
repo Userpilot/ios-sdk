@@ -52,6 +52,55 @@ final class CaptureConfirmationTests: XCTestCase {
         XCTAssertEqual(CaptureConfirmationViewController.screenName(typed: " \n\t", suggested: "Home"), "Home")
     }
 
+    @MainActor
+    func testRotatingRearrangesThePreviewAndPreservesTheEditedName() throws {
+        let screenshot = UIGraphicsImageRenderer(size: CGSize(width: 800, height: 400)).image { _ in }
+        let sheet = CaptureConfirmationViewController(
+            annotatedScreenshot: screenshot, targetableElementCount: 0, suggestedScreenName: "Home"
+        ) { _ in }
+        let parent = UIViewController()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 844, height: 844))
+        window.rootViewController = parent
+        window.isHidden = false
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
+        parent.addChild(sheet)
+        parent.view.addSubview(sheet.view)
+        sheet.didMove(toParent: parent)
+
+        func nameField(in view: UIView) -> UITextField? {
+            if let field = view as? UITextField { return field }
+            return view.subviews.lazy.compactMap { nameField(in: $0) }.first
+        }
+        func layout(width: CGFloat, height: CGFloat, sizeClass: UIUserInterfaceSizeClass) throws -> UITextField {
+            if #available(iOS 17.0, *) {
+                sheet.traitOverrides.verticalSizeClass = sizeClass
+            } else {
+                parent.setOverrideTraitCollection(UITraitCollection(verticalSizeClass: sizeClass), forChild: sheet)
+            }
+            sheet.view.frame = CGRect(x: 0, y: 0, width: width, height: height)
+            sheet.view.setNeedsLayout()
+            sheet.view.layoutIfNeeded()
+            return try XCTUnwrap(nameField(in: sheet.view))
+        }
+
+        let portraitField = try layout(width: 390, height: 844, sizeClass: .regular)
+        let portraitX = portraitField.convert(portraitField.bounds, to: sheet.view).minX
+        portraitField.text = "Edited during capture"
+        portraitField.sendActions(for: .editingChanged)
+
+        let landscapeField = try layout(width: 844, height: 390, sizeClass: .compact)
+        let landscapeX = landscapeField.convert(landscapeField.bounds, to: sheet.view).minX
+        XCTAssertGreaterThan(landscapeX, portraitX + 250)
+        XCTAssertLessThan(landscapeX, 844 * 0.65)
+        XCTAssertEqual(landscapeField.text, "Edited during capture")
+        XCTAssertTrue(landscapeField === portraitField)
+
+        let restoredField = try layout(width: 390, height: 844, sizeClass: .regular)
+        XCTAssertEqual(restoredField.convert(restoredField.bounds, to: sheet.view).minX, portraitX, accuracy: 1)
+        XCTAssertEqual(restoredField.text, "Edited during capture")
+    }
+
     func testCaptureButtonLabels() {
         XCTAssertEqual(BuilderCaptureStrings.captureButtonAccessibilityLabel, "Capture this screen for Userpilot")
         XCTAssertEqual(
