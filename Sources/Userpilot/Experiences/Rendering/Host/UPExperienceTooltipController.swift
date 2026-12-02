@@ -341,7 +341,7 @@ internal final class UPExperienceTooltipController: UIViewController {
                 waiters.forEach { $0() }
             }
         }
-        guard hasRevealed, !wrapperView.isHidden else {
+        guard hasRevealed, !wrapperView.isHidden, view.window?.isHidden == false else {
             remove()
             return
         }

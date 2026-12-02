@@ -26,6 +26,13 @@ final class ColorExtensionsTests: XCTestCase {
         XCTAssertEqual("#03F".invertColor(), "0033FF")
     }
 
+    func testTruncatedThemeColorsUseWhiteForContrastAndInversion() {
+        for color in ["", "#", "#1", "#ff"] {
+            XCTAssertEqual(color.invertColor(), "#FFFFFF")
+            XCTAssertEqual(color.invertColor(blackWhite: false), "#FFFFFF")
+        }
+    }
+
     func testUIColorHexInitializersAndHelpers() throws {
         assertColor(UIColor(hex: "#336699"), red: 0x33, green: 0x66, blue: 0x99)
         assertColor(

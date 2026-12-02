@@ -33,6 +33,12 @@ internal struct SurveyStep: Codable {
 }
 
 internal extension SurveyStep {
+    /// A required rating needs at least one choice. Bound malformed scales before building one view per cell.
+    var ratingCount: Int {
+        guard let range = metadata?.range, range > 0 else { return Constants.Theme.surveyDefaultLikertViewCount }
+        return min(range, Constants.Theme.surveyLikertViewMaxCount)
+    }
+
     /// The keyboard for the question's input type; answers are validated against it too.
     var inputKeyboardType: UIKeyboardType {
         switch metadata?.inputType {

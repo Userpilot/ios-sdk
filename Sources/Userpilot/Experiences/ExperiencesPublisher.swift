@@ -212,6 +212,8 @@ internal final class ExperiencesPublisher: ExperiencesPublishing, SocketSubscrip
         let id = UUID()
         let screenVisitID: UUID?
         weak var controller: UIViewController?
+        /// Captured on admission so a later scene detach or overlay move cannot change which host owns this renderer.
+        weak var lifecycleHost: UIResponder?
 
         init(screenVisitID: UUID? = nil) { self.screenVisitID = screenVisitID }
     }
@@ -852,6 +854,9 @@ extension ExperiencesPublisher {
             // The focused input belongs to the app window, not the SDK overlay.
             targetWindow.endEditing(true)
         }
+        if let window = host.viewIfLoaded?.window {
+            shown.lifecycleHost = window.windowScene ?? (window as UIResponder)
+        }
         shown.controller = controller
         onPresentation(shown) { publisher, operation in
             publisher.recordExperienceShown(operation)
@@ -1206,6 +1211,18 @@ extension ExperiencesPublisher: LifecycleDelegate {
     func onAppActive() { resumeWaitingPreview() }
     func onSceneActive() { resumeWaitingPreview() }
     func onWindowBecameKey() { resumeWaitingPreview() }
+
+    /// A disconnected scene can keep its hidden window and renderer alive. Release only the presentation
+    /// admitted to that scene; ordinary backgrounding leaves its experience in place.
+    func onSceneDisconnected(_ scene: UIScene) {
+        presentationHostDisconnected(scene)
+    }
+
+    func presentationHostDisconnected(_ host: UIResponder) {
+        assertOnMain()
+        guard let shown = reads.value.presentation, shown.lifecycleHost === host else { return }
+        onPresentation(shown) { publisher, _ in publisher.closeSilently() }
+    }
 
     /// Inspect UIKit on main, then claim the retry on the operation queue. Repeated lifecycle
     /// signals cannot schedule twice, and logout or replacement invalidates the original operation.

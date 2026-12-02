@@ -60,6 +60,8 @@ internal extension String {
             "\(colorHex[colorHex.index(colorHex.startIndex, offsetBy: 2)])"
         }
 
+        // An incomplete theme color uses the contrast color for the default black background.
+        guard colorHex.count >= 4 else { return "#FFFFFF" }
         let redValue = Int(colorHex.prefix(2), radix: 16) ?? 0
         let greenValue = Int(colorHex[colorHex.index(
             colorHex.startIndex,

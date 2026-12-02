@@ -64,7 +64,7 @@ extension Constants {
         static let surveyMaxTextFieldCharCount: Int = 500
         static let surveyPromptViewButtonMargin: Int = 50
         static let surveyContentTopMargin24: Int = 24
-        static let surveyLikertViewMaxCount: Int = 10
+        static let surveyLikertViewMaxCount: Int = 100
         static let surveyOpenTextEditTextHeight: Int = 80
         static let surveyTextSize = 14
 

@@ -270,7 +270,7 @@ extension ExperiencesPublisherTests {
     }
 
     /// A server push (`request_id` null; a missing key means the same) carrying Flow `flowId`.
-    private func serverPush(flowId: Int) -> Message {
+    func serverPush(flowId: Int) -> Message {
         var response = MockContentFactory.makeFlowContentPayload()
         var content = response["mobile_contents"] as? [String: Any] ?? [:]
         content["id"] = flowId

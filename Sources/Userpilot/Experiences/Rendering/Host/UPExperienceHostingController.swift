@@ -387,8 +387,9 @@ private extension UPExperienceHostingController {
         }
         view.endEditing(true)
         // Full screen uses UIKit's own transition; Reduce Motion removes the card without one.
-        if style == .fullScreen || UIAccessibility.isReduceMotionEnabled {
-            removePresentation(animated: style == .fullScreen && !UIAccessibility.isReduceMotionEnabled,
+        let canAnimate = !UIAccessibility.isReduceMotionEnabled && view.window?.isHidden == false
+        if style == .fullScreen || !canAnimate {
+            removePresentation(animated: style == .fullScreen && canAnimate,
                                completion: completion)
             return
         }

@@ -17,7 +17,9 @@ business engines. Fullscreen carousels use `UPExperienceCarouselController` (`UI
 to page complete SwiftUI screens, including their close control, action and dots. Each page has an
 independent vertical body scroll. Other experiences keep header/action SwiftUI hosts around a native
 body scroll area. The native host
-owns safe-area sizing, keyboard avoidance, accessibility modal scope and completed dismissal.
+owns safe-area sizing, keyboard avoidance, accessibility modal scope and completed dismissal. Ordinary rotation relays out the
+existing presentation. Disconnecting its window scene silently ends the presentation and releases
+the publisher after native dismissal. Entering the background alone does not trigger this cleanup.
 
 Shared components render flow sections, text, images, buttons, close controls, progress, ratings,
 choice groups, input fields and thank-you content. A chosen Other row becomes the field its answer is typed

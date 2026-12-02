@@ -157,6 +157,13 @@ final class SurveyAnswerStateTests: XCTestCase {
         XCTAssertTrue(answer.isValid(for: date))
     }
 
+    func testRatingCountBoundsRemoteScaleBeforeRendering() throws {
+        XCTAssertEqual(try question(type: "likert_scale").ratingCount, 10)
+        for (range, count) in [(Int.min, 10), (0, 10), (1, 1), (11, 11), (100, 100), (Int.max, 100)] {
+            XCTAssertEqual(try question(type: "likert_scale", metadata: ["range": range]).ratingCount, count)
+        }
+    }
+
     func testOptionalInvalidEmail_isStillSubmittable() throws {
         let email = try question(type: "single_input", required: false, metadata: ["input_type": "email"])
         var answer = SurveyAnswerState()

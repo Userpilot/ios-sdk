@@ -45,6 +45,39 @@ extension ExperiencesPublisherTests {
         XCTAssertNotNil((host.presentedExperience as? UPExperienceHostingController)?.tooltipController)
     }
 
+    func testDisconnectReleasesOnlyThePresentationInThatScene() throws {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.windowScene = nil
+        window.rootViewController = host
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        receiveScreen(MockContentFactory.makeFlowContentPayload())
+        try presentScheduled()
+
+        publisher.onNewMessage(serverPush(flowId: 20))
+        lifecycleCenter.post(name: UIApplication.didEnterBackgroundNotification, object: nil)
+        settle()
+        XCTAssertNotNil(publisher.activeRendererID)
+        publisher.presentationHostDisconnected(window)
+        settleHostRecovery()
+        XCTAssertNil(publisher.activeRendererID)
+        XCTAssertTrue(publisher.canRequestScreenEvent())
+        XCTAssertFalse(displayDelay.hasAction, "A push held for the disconnected window must not reopen elsewhere")
+        XCTAssertEqual(reloadCount, 0)
+    }
+
+    func testDisconnectDoesNotCloseAnExperienceHostedOutsideTheScene() throws {
+        receiveScreen(MockContentFactory.makeFlowContentPayload())
+        try presentScheduled()
+        let renderer = try XCTUnwrap(publisher.activeRendererID)
+        publisher.presentationHostDisconnected(UIWindow())
+        settleHostRecovery()
+        XCTAssertEqual(publisher.activeRendererID, renderer)
+    }
+
     func testPreviewWithoutHostWaitsAndPresentsOnceAfterLifecycleRecovery() throws {
         try waitForPreviewHost()
         XCTAssertFalse(publisher.canRequestScreenEvent())

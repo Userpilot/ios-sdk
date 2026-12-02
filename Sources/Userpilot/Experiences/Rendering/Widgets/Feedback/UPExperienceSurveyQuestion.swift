@@ -41,7 +41,7 @@ internal struct UPExperienceSurveyQuestion: View {
         case .likert:
             VStack(spacing: UPExperienceLayout.scaleLabelSpacing) {
                 UPExperienceRating(
-                    count: step.metadata?.range ?? Constants.Theme.surveyDefaultLikertViewCount,
+                    count: step.ratingCount,
                     selected: answerModel.value.rating, type: step.metadata?.type ?? .numbers, width: width
                 ) { rating in
                     state.updateAnswer(for: step) { $0.rating = rating }
