@@ -127,53 +127,24 @@ extension InteractionPayload {
     }
 
     // Encodes captured target fields; nil fields are omitted while captured empty strings remain.
-    // swiftlint:disable:next function_body_length cyclomatic_complexity superfluous_disable_command
     func toDictionary() -> [String: Any] {
-        var dict: [String: Any] = [
-            Constants.AutoCapture.targetClass: targetClass
+        let optionalFields: [String: Any?] = [
+            Constants.AutoCapture.targetText: elementText,
+            Constants.AutoCapture.accessibilityLabel: accessibilityLabel,
+            Constants.AutoCapture.accessibilityIdentifier: accessibilityIdentifier,
+            Constants.AutoCapture.hierarchy: hierarchy,
+            Constants.AutoCapture.targetAction: targetAction,
+            Constants.AutoCapture.ownerTargetClass: ownerTargetClass,
+            Constants.AutoCapture.targetViewName: targetViewName,
+            Constants.AutoCapture.placeholder: placeholder,
+            Constants.AutoCapture.dialogTitle: dialogTitle,
+            Constants.AutoCapture.dialogMessage: dialogMessage,
+            Constants.AutoCapture.section: section,
+            Constants.AutoCapture.selectedIndex: row
         ]
-
-        // Element properties
-        if let elementText = elementText {
-            dict[Constants.AutoCapture.targetText] = elementText
-        }
-        if let accessibilityLabel = accessibilityLabel {
-            dict[Constants.AutoCapture.accessibilityLabel] = accessibilityLabel
-        }
-        if let accessibilityIdentifier = accessibilityIdentifier {
-            dict[Constants.AutoCapture.accessibilityIdentifier] = accessibilityIdentifier
-        }
-        if let hierarchy = hierarchy {
-            dict[Constants.AutoCapture.hierarchy] = hierarchy
-        }
-        if let targetAction = targetAction {
-            dict[Constants.AutoCapture.targetAction] = targetAction
-        }
-        if let targetClass = ownerTargetClass {
-            dict[Constants.AutoCapture.ownerTargetClass] = targetClass
-        }
-        if let targetViewName = targetViewName {
-            dict[Constants.AutoCapture.targetViewName] = targetViewName
-        }
-        if let placeholder = placeholder {
-            dict[Constants.AutoCapture.placeholder] = placeholder
-        }
-        if let dialogTitle = dialogTitle {
-            dict[Constants.AutoCapture.dialogTitle] = dialogTitle
-        }
-        if let dialogMessage = dialogMessage {
-            dict[Constants.AutoCapture.dialogMessage] = dialogMessage
-        }
-
-        // Index path properties
-        if let section = section {
-            dict[Constants.AutoCapture.section] = section
-        }
-        if let row = row {
-            dict[Constants.AutoCapture.selectedIndex] = row
-        }
-
-        return dict
+        return optionalFields
+            .compactMapValues { $0 }
+            .merging([Constants.AutoCapture.targetClass: targetClass]) { _, required in required }
     }
 
     /// Values merged into the autocapture event (same keys as before: `is_checked`, `value`, `selected_index`, …).

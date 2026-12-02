@@ -6,7 +6,6 @@
 //
 
 import ImageIO
-import MobileCoreServices
 import XCTest
 @testable import Userpilot
 
@@ -157,7 +156,8 @@ private extension ImageLoaderTests {
 
     func gif(frames: Int) throws -> Data {
         let data = NSMutableData()
-        let destination = try XCTUnwrap(CGImageDestinationCreateWithData(data, kUTTypeGIF, frames, nil))
+        let destination = try XCTUnwrap(
+            CGImageDestinationCreateWithData(data, "com.compuserve.gif" as CFString, frames, nil))
         for index in 0..<frames {
             let format = UIGraphicsImageRendererFormat.default()
             format.scale = 1

@@ -6,7 +6,6 @@
 //
 
 import ImageIO
-import MobileCoreServices
 import XCTest
 @testable import Userpilot
 
@@ -89,7 +88,7 @@ private extension UIImageDecodingTests {
     func gif(width: Int, height: Int, colors: [UIColor], delay: Double) throws -> Data {
         let data = NSMutableData()
         let destination = try XCTUnwrap(
-            CGImageDestinationCreateWithData(data, kUTTypeGIF, colors.count, nil))
+            CGImageDestinationCreateWithData(data, "com.compuserve.gif" as CFString, colors.count, nil))
         let frameProperties = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: delay]] as CFDictionary
         for color in colors {
             let frame = try cgImage(width: width, height: height) { context in
@@ -110,7 +109,7 @@ private extension UIImageDecodingTests {
             context.fill(CGRect(x: width / 2, y: 0, width: width - width / 2, height: height))
         }
         let data = NSMutableData()
-        let destination = try XCTUnwrap(CGImageDestinationCreateWithData(data, kUTTypeJPEG, 1, nil))
+        let destination = try XCTUnwrap(CGImageDestinationCreateWithData(data, "public.jpeg" as CFString, 1, nil))
         CGImageDestinationAddImage(destination, image, [kCGImagePropertyOrientation: orientation] as CFDictionary)
         XCTAssertTrue(CGImageDestinationFinalize(destination))
         return data as Data

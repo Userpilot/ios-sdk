@@ -133,7 +133,7 @@ class OfflineEventsHandlerTests: XCTestCase {
     /// Runs a restore and returns the items of the `batch_events` payload it publishes.
     ///
     /// `MockSocketManager` records nothing of its own — it only forwards to its `onPublish`
-    /// closure — so the batch is captured through that closure, which doubles as the fulfilment
+    /// closure — so the batch is captured through that closure, which doubles as the fulfillment
     /// signal and lets the test proceed the instant the work is done. The timeout is only a
     /// failure bound. The handler's own completion is unusable here: once a batch is published
     /// the completion is parked in `offlineRestoreCompletion` until the socket ACKs, and the

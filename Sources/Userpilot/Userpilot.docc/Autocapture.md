@@ -189,9 +189,9 @@ You can hide or redact sensitive data in three ways: disable capture globally, r
 
 Use ``Userpilot/Config`` to disable text or accessibility label capture for all autocaptured events:
 
-- ``enableInteractionTextCapture(false)`` — no user-visible text stored or uploaded  
-- ``enableInteractionAccessibilityLabelCapture(false)`` — no accessibility labels stored or uploaded  
-- ``enableScreenTitleCapture(false)`` — no screen titles (navigation/tab titles) stored or uploaded  
+- `enableInteractionTextCapture(false)` — no user-visible text stored or uploaded  
+- `enableInteractionAccessibilityLabelCapture(false)` — no accessibility labels stored or uploaded  
+- `enableScreenTitleCapture(false)` — no screen titles (navigation/tab titles) stored or uploaded  
 
 Because accessibility labels can mirror on-screen text when accessibility features are on, it’s good practice to set `enableInteractionAccessibilityLabelCapture(false)` when using `enableInteractionTextCapture(false)`.
 
@@ -344,7 +344,7 @@ During DEBUG builds with SDK logging enabled, the SDK logger emits `[UP-SUI]` lo
 
 #### Automatic Screen Capture
 
-With ``enableScreenAutoCapture(true)``, the SDK records a screen event whenever a SwiftUI view becomes visible inside its `UIHostingController`. By default the screen name is derived from the SwiftUI type.
+With `enableScreenAutoCapture(true)`, the SDK records a screen event whenever a SwiftUI view becomes visible inside its `UIHostingController`. By default the screen name is derived from the SwiftUI type.
 
 #### Custom Screen Names — ``userpilotScreenName(_:)``
 
@@ -523,7 +523,7 @@ This applies to the underlying SwiftUI subtree only. Interactions in pushed/pres
 | Goal | Approach |
 |------|----------|
 | Turn on screen + interaction capture | ``enableScreenAutoCapture(_:)``, ``enableInteractionAutoCapture(_:)`` |
-| No text/labels in an instance's events | ``enableInteractionTextCapture(false)``, ``enableInteractionAccessibilityLabelCapture(false)`` |
+| No text/labels in an instance's events | `enableInteractionTextCapture(false)`, `enableInteractionAccessibilityLabelCapture(false)` |
 | Pause capture for an instance temporarily | `userpilot.stopAutoCapture()` / `userpilot.resumeAutoCapture()` |
 
 ### UIKit
