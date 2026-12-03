@@ -86,8 +86,14 @@ internal final class UPTooltipCardView: UIView {
         return button
     }()
 
-    /// Whether the close button shows; a step a target tap advances has no other control on the card.
+    /// Whether the close button shows.
     var hasCloseButton: Bool { !closeButton.isHidden }
+
+    /// Whether the bound step's content has an action button. Set by `bindContent`.
+    var hasActionButton = false
+
+    /// Whether the card has a control of its own, so it keeps touches where it overlaps the target.
+    var hasControls: Bool { hasCloseButton || hasActionButton }
 
     /// Step dots for a multi-step tooltip.
     ///

@@ -14,6 +14,7 @@ internal extension UPTooltipCardView {
     /// Keeps title/body/action in a stable order and never creates media or extra CTA rows.
     func bindContent(_ content: TooltipContent, theme: ExperienceTheme) {
         var rows: [UIView] = []
+        hasActionButton = content.button != nil
         if let title = content.title {
             let view = UPTextView()
             view.setupView(line: title, theme: theme)

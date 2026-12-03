@@ -52,14 +52,14 @@ internal final class TooltipMaskedView: UIView {
 // MARK: - Target Passthrough
 
 /// A touch on the target belongs to the app, which runs the target's own action. The card sits above the target
-/// and keeps every touch on it, so its close button and text never act as the target where the two overlap.
-/// A card without a close button on a step a target tap advances yields the target instead: it has no control of
-/// its own, and when no side has room it can cover the whole target, the step's only exit.
+/// and keeps every touch on it, so its buttons and text never act as the target where the two overlap.
+/// A card with neither a close nor an action button yields the target instead: it has no control of its own,
+/// and when no side has room it can cover the whole target, the step's only exit.
 extension TooltipWrapperView: OverlayTouchPassthrough {
 
     func passesTouch(at point: CGPoint) -> Bool {
         guard !isHidden else { return false }
-        let yieldsTarget = backdropView.onTargetTapped != nil && !cardView.hasCloseButton
+        let yieldsTarget = backdropView.onTargetTapped != nil && !cardView.hasControls
         if !yieldsTarget, shadowWrappingView.hitTest(convert(point, to: shadowWrappingView), with: nil) != nil {
             return false
         }

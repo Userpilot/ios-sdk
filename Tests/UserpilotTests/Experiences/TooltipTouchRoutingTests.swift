@@ -41,9 +41,19 @@ final class TooltipTouchRoutingTests: XCTestCase {
         XCTAssertFalse(makeWrapper(targetTapAction: nil, hasCloseButton: false).passesTouch(at: point))
     }
 
+    func testACardWithAnActionButton_keepsTheTargetItCovers() {
+        let wrapper = makeWrapper(targetTapAction: {}, hasCloseButton: false, hasActionButton: true)
+
+        XCTAssertFalse(wrapper.passesTouch(at: CGPoint(x: card.maxX - 10, y: card.minY + 10)))
+    }
+
     // MARK: - Helpers
 
-    private func makeWrapper(targetTapAction: (() -> Void)?, hasCloseButton: Bool = true) -> TooltipWrapperView {
+    private func makeWrapper(
+        targetTapAction: (() -> Void)?,
+        hasCloseButton: Bool = true,
+        hasActionButton: Bool = false
+    ) -> TooltipWrapperView {
         let wrapper = TooltipWrapperView()
         wrapper.frame = CGRect(x: 0, y: 0, width: 400, height: 800)
         wrapper.backdropView.frame = wrapper.bounds
@@ -53,6 +63,7 @@ final class TooltipTouchRoutingTests: XCTestCase {
         wrapper.contentWrapperView.frame = wrapper.shadowWrappingView.bounds
         wrapper.cardView.frame = wrapper.contentWrapperView.bounds
         wrapper.cardView.subviews.first { $0 is UPDismissButton }?.isHidden = !hasCloseButton
+        wrapper.cardView.hasActionButton = hasActionButton
         return wrapper
     }
 }
