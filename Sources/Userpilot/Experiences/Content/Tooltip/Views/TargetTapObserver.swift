@@ -24,7 +24,8 @@ internal final class TargetTapObserver: UIGestureRecognizer {
     private let onTap: (CGPoint) -> Void
     private var start: CGPoint?
 
-    /// - Parameter onTap: runs on the next main-queue turn, after the app handled the touch.
+    /// - Parameter onTap: runs as the touch ends, before the app's controls act on it: a control that
+    ///   navigates can close the tooltip, which would drop the step's completion.
     init(onTap: @escaping (CGPoint) -> Void) {
         self.onTap = onTap
         super.init(target: nil, action: nil)
@@ -46,10 +47,9 @@ internal final class TargetTapObserver: UIGestureRecognizer {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
-        if let start, isTap(touches) {
-            DispatchQueue.main.async { [onTap] in onTap(start) }
-        }
+        let tapStart = isTap(touches) ? start : nil
         state = .failed
+        if let tapStart { onTap(tapStart) }
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
