@@ -22,31 +22,11 @@ let userpilot = Userpilot(config: Userpilot.Config(token: "<APP_TOKEN>")
 | Config option | Description | Default |
 |---------------|-------------|--------|
 | ``enableScreenAutoCapture`` | Automatically capture screen events when view controllers appear. | `false` |
-| ``Userpilot/Config/enableScreenClassIdentity(_:)`` | Opt in to separate native SwiftUI screen visits by captured controller class and resolved name. | `false` |
 | ``enableInteractionAutoCapture`` | Automatically capture user interactions (button taps, table/collection selections, text input, etc.). | `false` |
 
 ---
 
 ## What Gets Captured
-
-### Class-aware SwiftUI screen identity
-
-Configure `.enableScreenClassIdentity(true)` before creating Userpilot, together with
-`.enableScreenAutoCapture(true)` and `.appFramework(.SwiftUI)` (or `.Hybrid` for mixed apps).
-The default remains disabled. Existing integrations keep their current name-based behavior.
-
-When enabled, native SwiftUI screens with the same resolved name but different captured
-`screen_class` values are separate visits. Throttling, seen-content state, navigation dismissal
-and delayed screen responses use that distinction. This can increase screen counts and allow
-experiences on visits previously treated as one screen. Repeated appearances of the same class
-and name remain the same visit.
-
-The event name, `title`, `screen_name`, `screen_class` and metadata schema do not change.
-The existing captured class already includes generic content types when the runtime exposes
-them, for example `UIHostingController<CartView>`. Local visit IDs are never sent or persisted.
-UIKit, manual and wrapper screens keep their existing identity. Missing class information falls
-back to the existing name. Identical type-erased classes and names remain indistinguishable;
-this option does not capture parent hierarchies or add dashboard rule conditions.
 
 ### Screen events
 

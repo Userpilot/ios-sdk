@@ -301,28 +301,6 @@ A Flow is `mobile_contents` with `type: "flow"`: one object with `steps_count` (
 
 Regression pointers (unit tests): `FlowContentDecodingTests`, `FlowContentStepsCountDecodingTests`, `FlowContentTooltipStepsTests`, `FlowWalkTests`, `FlowRunTests`, `FlowStepEventsTests`, `FlowStepsProgressTests`, `FlowThemeTests`, `FlowRendererEventOrderTests`, `ExperiencesPublisherFlowWalkTests`, `ExperiencesPublisherTooltipFlowTests`, `ExperiencesPublisherSilentCloseTests`, `ExperiencesPublisherEndExperienceTests`, `ExperiencesPublisherHeldPushTests`, `ExperiencesPublisherCaptureModeTests`, `TooltipFlowStepEventsTests`, `TooltipFlowPagingTests`, `TooltipManualCloseTests` and `FlowCheckpointFixtureTests`. Device and backend QA are separate.
 
-## Native SwiftUI class identity (iOS opt-in)
-
-This iOS-first implementation leaves Android unchanged. `enableScreenClassIdentity` defaults to
-false. When enabled before initialization, only native SwiftUI screen events with captured class
-metadata use class plus resolved name as their identity. Existing payload field names and values
-are preserved; no hierarchy or local visit identifier is added to the wire schema.
-
-| Case | Trigger | Required behavior |
-| --- | --- | --- |
-| SCR-CLASS-001 | Default-disabled SDK sees different classes with one title | Preserve existing throttling, visit state and wire payloads. |
-| SCR-CLASS-002 | Enabled SDK sees different classes with one title | Admit the transition immediately, reset screen seen-content state and treat it as navigation. |
-| SCR-CLASS-003 | Same class and name reappear | Preserve the current visit and seen state; retain repeat throttling. |
-| SCR-CLASS-004 | Reply arrives after same-name navigation, including A → B → A | Reject the previous visit's content; preserve FIFO acknowledgment handling. |
-| SCR-CLASS-005 | Class changes during content preparation or UI handoff | Cancel normal content and reject stale presentation; keep preview behavior. |
-| SCR-CLASS-006 | Identify or content dismissal generates a screen | Retain captured class metadata and the current visit; preserve session/fake-reload policy. |
-| SCR-CLASS-007 | Event is serialized for offline storage | Retain existing class metadata and omit local visit IDs. |
-| SCR-CLASS-008 | Manual, wrapper, UIKit, or missing-class screen | Preserve the existing identity behavior; identical type-erased classes and names remain indistinguishable. |
-
-`ScreenClassIdentityTests` covers these ownership boundaries with controlled replies. The SwiftUI
-sample's DEBUG-only `--screen-class-probe` scenario captures real outgoing WebSocket payloads with
-a loopback receiver; it does not establish production backend rule support.
-
 ## Offline replay and live-screen flag checks
 
 Offline screens are replayed as entries inside `batch_events`. Session-start and fake-reload flags are not relevant to offline batch validation. Check storage, replay order and identity cleanup; apply the flag rules above only to live `screen` requests after reconnect.
