@@ -51,6 +51,19 @@ internal struct Event {
     }
 }
 
+// MARK: - Named screen events
+
+extension Event {
+    /// Metadata stays on the existing screen event and is retained by its ordinary offline encoding.
+    init(screenTitle: String, source: String, screenComponent: String?) {
+        var metadata = [Constants.AutoCapture.source: source]
+        if let component = screenComponent?.trim(), !component.isEmpty, component.utf8.count <= 256 {
+            metadata[Constants.AutoCapture.screenComponent] = component
+        }
+        self.init(type: .screen(screenTitle), properties: metadata)
+    }
+}
+
 // MARK: - EventType helpers
 
 extension Event {
@@ -76,6 +89,15 @@ extension Event {
 
     var screenTitle: String? {
         return type.screenTitle
+    }
+
+    var screenComponent: String? { properties?[Constants.AutoCapture.screenComponent] as? String }
+
+    /// A registered component tells apart screens sharing a title. Length-prefixing keeps the key unambiguous.
+    var screenIdentityKey: String? {
+        guard let title = screenTitle else { return nil }
+        guard let component = screenComponent else { return title }
+        return "component:\(title.utf8.count):\(title)\(component.utf8.count):\(component)"
     }
 
     var userId: String? {

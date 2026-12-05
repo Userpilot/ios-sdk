@@ -214,6 +214,18 @@ class UserpilotTests: XCTestCase {
         XCTAssertEqual(title, "Profile")
     }
 
+    func testManualScreenIncludesOnlyBoundedRegisteredComponent() throws {
+        var tracked: Event?
+        userpilot.analyticsPublisher.onPublish = { tracked = $0 }
+        userpilot.screen("/", screenComponent: " Home ")
+        let event = try XCTUnwrap(tracked)
+        XCTAssertEqual(event.screenTitle, "/")
+        XCTAssertEqual(event.properties as? [String: String],
+                       ["screen_source": "manual", "screen_component": "Home"])
+        userpilot.screen("/", screenComponent: String(repeating: "é", count: 129))
+        XCTAssertEqual(tracked?.properties as? [String: String], ["screen_source": "manual"])
+    }
+
     // MARK: - Event
 
     /// Verifies that an empty event name does not trigger tracking

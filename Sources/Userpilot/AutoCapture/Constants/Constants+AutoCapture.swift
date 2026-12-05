@@ -27,6 +27,7 @@ extension Constants {
         static let screen = "screen"
         static let screenName = "screen_name"
         static let screenClass = "screen_class"
+        static let screenComponent = "screen_component"
         static let screenTitle = "title"
         static let screenType = "screen_type"
         static let navigationTitle = "navigation_title"

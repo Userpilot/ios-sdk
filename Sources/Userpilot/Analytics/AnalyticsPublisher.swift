@@ -360,11 +360,11 @@ extension AnalyticsPublisher {
             // Admit once, before retaining. A host resume rejected by the experience cooldown must
             // neither consume the throttle nor stand in for the required dismissal refresh.
             let precedingScreen = pending.last(where: { $0.event.isScreenEvent })?.event ?? screen?.event
-            let changed = precedingScreen?.screenTitle != event.screenTitle
+            let changed = precedingScreen?.screenIdentityKey != event.screenIdentityKey
             guard event.isFakeReload != nil || changed || experiencesPublisher?.canRequestScreenEvent() == true else {
                 return
             }
-            guard !throttle.shouldThrottleScreenEvent(screenTitle: event.screenTitle ?? "") else { return }
+            guard !throttle.shouldThrottleScreenEvent(screenTitle: event.screenIdentityKey ?? "") else { return }
         }
         pending.append(Entry(event: event))
     }
@@ -565,7 +565,7 @@ extension AnalyticsPublisher {
     /// replacement of the ScreenSessionStateMachine reference, not just its internal sets.
     @discardableResult
     private func setUpScreen(_ event: Event) -> Bool {
-        let changed = screen?.event.screenTitle != event.screenTitle
+        let changed = screen?.event.screenIdentityKey != event.screenIdentityKey
         if screen != nil, canRequestEvent, changed { userSessionStateMachine.markScreenChanged() }
         screen = ScreenSessionStateMachine(
             event: event,
@@ -608,7 +608,9 @@ extension AnalyticsPublisher {
     private func ensureScreen() {
         guard screen == nil, storage.userId.isNotEmpty,
               let title = experiencesPublisher?.getCurrentScreen, !title.isEmpty else { return }
-        screen = ScreenSessionStateMachine(event: Event(type: .screen(title)))
+        // A wrapper route first visited before identify keeps its registered component.
+        let captured = experiencesPublisher?.currentScreenEvent.flatMap { $0.screenComponent == nil ? nil : $0 }
+        screen = ScreenSessionStateMachine(event: captured ?? Event(type: .screen(title)))
         publishReadState()
     }
 
@@ -635,7 +637,7 @@ extension AnalyticsPublisher {
     /// An existing throttle window cannot reject it; ordinary reloads retain their queue/throttle checks.
     private func admitReload(isFakeReload: Bool) -> Bool {
         guard closing == nil, canRequestEvent, let screen else { return false }
-        let title = screen.event.screenTitle ?? ""
+        let title = screen.event.screenIdentityKey ?? ""
         if isFakeReload {
             // A queued screen already asks for content. Other events retain FIFO ahead of this refresh.
             guard !pending.contains(where: { $0.event.isScreenEvent }) else { return false }

@@ -374,6 +374,12 @@ extension Userpilot {
      */
     @objc
     public func screen(_ title: String) {
+        screen(title, screenComponent: nil)
+    }
+
+    /// Tracks one manual screen, including its registered component when known.
+    @objc(screen:screenComponent:)
+    public func screen(_ title: String, screenComponent: String?) {
         guard !config.enableScreenAutoCapture else {
             config.logger.error(
                 "Manual screen tracking is disabled when enableScreenAutocapture is enabled")
@@ -385,8 +391,8 @@ extension Userpilot {
         }
         flushPendingInteractionCaptures()
         let event = Event(
-            type: .screen(title),
-            properties: [Constants.AutoCapture.source: Constants.AutoCapture.manualCaptureSourceValue]
+            screenTitle: title, source: Constants.AutoCapture.manualCaptureSourceValue,
+            screenComponent: screenComponent
         )
         analyticsPublisher.publish(event)
     }
@@ -657,7 +663,13 @@ extension Userpilot {
     /// Auto capture screen events from wrappers
     @objc
     public func trackExternalAutoCaptureScreen(_ title: String) {
-        autoCaptureCoordinator.trackExternalAutoCaptureScreen(title)
+        trackExternalAutoCaptureScreen(title, screenComponent: nil)
+    }
+
+    /// Tracks one wrapper navigation with its registered component when known.
+    @objc(trackExternalAutoCaptureScreen:screenComponent:)
+    public func trackExternalAutoCaptureScreen(_ title: String, screenComponent: String?) {
+        autoCaptureCoordinator.trackExternalAutoCaptureScreen(title, screenComponent: screenComponent)
     }
 
     /// Auto capture interactions events from wrappers

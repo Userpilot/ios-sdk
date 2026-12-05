@@ -1356,6 +1356,18 @@ final class AnalyticsPublisherTests: XCTestCase {
         XCTAssertTrue(analyticsPublisher.screenSessionStateMachine?.seenExperiences.contains(123) ?? false)
     }
 
+    func testSetupScreenEvent_sameTitleWithAnotherComponent_shouldStartANewScreen() {
+        userpilot.socketManager.isSocketOpened = true
+        analyticsPublisher.testPublish(Event(screenTitle: "/", source: "auto", screenComponent: "LoginPage"))
+        analyticsPublisher.experiencePublished(.flow, 123)
+        acknowledge(Constants.Event.screenEvent, nil, Message(), true)
+
+        analyticsPublisher.testPublish(Event(screenTitle: "/", source: "auto", screenComponent: "HomePage"))
+
+        XCTAssertEqual(analyticsPublisher.screenSessionStateMachine?.event.screenComponent, "HomePage")
+        XCTAssertFalse(analyticsPublisher.screenSessionStateMachine?.seenExperiences.contains(123) ?? true)
+    }
+
     // MARK: - Session State Tests
 
     func testUpdateSessionState_shouldSetStartSessionTrueWhenSessionExpired() {

@@ -93,9 +93,13 @@ final class AutoCapturerTests: XCTestCase {
         var trackedEvent: Event?
         userpilot.analyticsPublisher.onPublish = { trackedEvent = $0 }
 
-        autoCapturer.trackExternalAutoCaptureScreen("Wrapper Home")
+        autoCapturer.trackExternalAutoCaptureScreen(
+            "Wrapper Home", screenComponent: "HomePage"
+        )
 
         XCTAssertEqual(trackedEvent?.screenTitle, "Wrapper Home")
+        XCTAssertEqual(trackedEvent?.properties as? [String: String],
+                       ["screen_source": "auto", "screen_component": "HomePage"])
     }
 
     func testExternalAutoCaptureEvent_isIgnoredForNonWrapperConfig() {

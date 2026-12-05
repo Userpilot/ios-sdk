@@ -460,10 +460,11 @@ extension ExperiencesPublisher {
     }
 
     /// Admits a screen reply unless a newer screen event waits in the analytics queue, meaning the user has
-    /// moved on; the reply is then not even decoded. This is the only screen check, for every content type.
+    /// moved on; the reply is then not even decoded. A reply for a registered component must also match the
+    /// current screen's title and component, because routes sharing a title differ only by component.
     private func receiveScreen(_ payload: Payload, _ message: Message, success: Bool) {
         assertOnQueue()
-        guard success else { return }
+        guard success, answersCurrentComponent(payload) else { return }
         if analytics.hasQueuedScreenEvent(payload) {
             logger.info("Screen response ignored - a newer screen event is queued")
             return
@@ -471,6 +472,14 @@ extension ExperiencesPublisher {
         guard let response = message.payload.toJSONString(),
               let experience = response.experienceCandidates(logger: logger).first else { return }
         accept(experience)
+    }
+
+    private func answersCurrentComponent(_ payload: Payload) -> Bool {
+        let metadata = payload?[Constants.Analytics.metaDataProperty] as? [String: Any]
+        guard let component = metadata?[Constants.AutoCapture.screenComponent] as? String else { return true }
+        let current = reads.value.screenEvent
+        return payload?[Constants.Analytics.screenTitleProperty] as? String == current?.screenTitle
+            && component == current?.screenComponent
     }
 
     /// Continues the current manual fetch. A failed or empty reply releases the gate.
@@ -1089,7 +1098,7 @@ extension ExperiencesPublisher {
         var changed = false
         reads.update {
             var state = $0
-            changed = state.screen != screenName
+            changed = state.screen != screenName || state.screenEvent?.screenIdentityKey != event.screenIdentityKey
             state.screenEvent = event
             state.screen = screenName
             return state

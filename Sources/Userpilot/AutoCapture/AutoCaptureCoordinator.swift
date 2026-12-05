@@ -30,7 +30,7 @@ internal protocol AutoCaptureCoordinating: AnyObject {
     func handleClickTracked(_ properties: [String: Any], resolvedSwiftUIControl: Bool)
 
     /// Auto capture screen events from wrappers
-    func trackExternalAutoCaptureScreen(_ screen: String)
+    func trackExternalAutoCaptureScreen(_ screen: String, screenComponent: String?)
 
     /// Auto capture interactions events from wrappers
     func trackExternalAutoCaptureEvent(_ eventName: String, _ properties: Payload)
@@ -375,15 +375,15 @@ private extension AutoCaptureCoordinator {
 // MARK: Auto capture wrappers APIs
 extension AutoCaptureCoordinator {
     /// Auto capture screen events from wrappers
-    func trackExternalAutoCaptureScreen(_ title: String) {
+    func trackExternalAutoCaptureScreen(
+        _ title: String, screenComponent: String? = nil
+    ) {
         guard config.isWrapperSDK else { return }
-        let screenPayload = ScreenTrackingPayload(screenTitle: title)
-        screenNameTracker.updateScreen(with: screenPayload)
-        let event = Event(
-            type: .screen(title),
-            properties: [Constants.AutoCapture.source: Constants.AutoCapture.autoCaptureSourceValue]
-        )
-        analyticsPublisher.publish(event)
+        screenNameTracker.updateScreen(with: ScreenTrackingPayload(screenTitle: title))
+        analyticsPublisher.publish(Event(
+            screenTitle: title, source: Constants.AutoCapture.autoCaptureSourceValue,
+            screenComponent: screenComponent
+        ))
     }
 
     /// Auto capture interactions events from wrappers

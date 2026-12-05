@@ -89,6 +89,16 @@ final class EventTests: XCTestCase {
         XCTAssertEqual(event.properties?["target"] as? String, "button")
     }
 
+    func testScreenIdentityKey_distinguishesComponentsSharingATitle() {
+        let login = Event(screenTitle: "/", source: "auto", screenComponent: "LoginPage")
+        let home = Event(screenTitle: "/", source: "auto", screenComponent: " HomePage ")
+
+        XCTAssertEqual(home.screenComponent, "HomePage")
+        XCTAssertNotEqual(login.screenIdentityKey, home.screenIdentityKey)
+        XCTAssertEqual(Event(type: .screen("/")).screenIdentityKey, "/")
+        XCTAssertNil(Event(screenTitle: "/", source: "auto", screenComponent: " ").screenComponent)
+    }
+
     func testEventDerivedAnalyticsTypeForScreenAndIdentify() {
         let screen = Event(type: .screen("Home"))
         let identify = Event(type: .identify("user-1"))
