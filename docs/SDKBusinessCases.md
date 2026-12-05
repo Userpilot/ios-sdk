@@ -452,6 +452,21 @@ Existing iOS tags that matched `UIHostingController<…>` titles, or SwiftUI nav
 
 Regression pointers (unit tests): iOS `HostedScreenNameTests`, `ScreenHierarchyTests`, `ScreenNameResolverTests` and `AutoCaptureCoordinatorPayloadTests`; Android `ScreenHierarchyTest`, `ScreenNameTrackerTest`, `AutoCaptureCoordinatorTest` and `ComposeNavigationTrackerTest`. Device QA is still needed for iOS sheets, deep `NavigationStack` flows and iOS versions below 27, and for Android pager, nested `NavHost` and dialog flows.
 
+## Wrapper and manual screen component
+
+Wrapper routes often share a title, such as `/`. A wrapper navigation, or a manual screen whose code component the app knows, can name that component: `trackExternalAutoCaptureScreen(title, screenComponent)` and `screen(title, screenComponent)`. These cases cover `feature/autocapture-screen` on both platforms.
+
+| Case | Scenario | Expected result |
+| --- | --- | --- |
+| SCC-001 | A wrapper tracks a route with a component, such as `/` with `HomePage` | The screen event keeps the route title and adds `metadata.screen_component`, trimmed. `screen_source` stays `auto`. |
+| SCC-002 | A manual screen passes a component | The same, with `screen_source` set to `manual`. Manual tracking stays disabled while screen autocapture is on. |
+| SCC-003 | The component is missing, blank or over 256 UTF-8 bytes | The key is omitted and the screen behaves as a title-only screen. |
+| SCC-004 | Two wrapper screens share a title but not a component | They are different screens: the second is not throttled as a repeat, starts with empty seen content and closes the current content. The same title and component again is a repeat. |
+| SCC-005 | A screen reply names a component, but the current screen has another component or title | The reply is dropped, so content meant for one component never shows on another that shares its route. |
+| SCC-006 | The app identifies after a wrapper screen was tracked | The identify-generated screen keeps the route's component. |
+
+Regression pointers (unit tests): iOS `EventTests`, `AutoCapturerTests`, `UserpilotTests`, `AnalyticsPublisherTests` and `ExperiencesPublisherTests+ScreenComponent`; Android `EventTest`, `AutoCaptureCoordinatorTest` and `ExperiencesPublisherTest`.
+
 ## In-app debugger
 
 | Case | Expected behavior on both platforms |

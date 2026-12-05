@@ -258,6 +258,14 @@ class SensitiveContainerView: UIView {
 
 A per-instance value always takes precedence over the class default.
 
+### Wrapper screen component
+
+A wrapper with a registered destination can call
+``Userpilot/trackExternalAutoCaptureScreen(_:screenComponent:)`` on navigation.
+Apps using manual tracking can call ``Userpilot/screen(_:screenComponent:)``.
+For example, a route titled `/` can carry `screen_component=HomePage`. The component
+distinguishes destinations that share a title. The SDK omits blank values and values over 256 UTF-8 bytes.
+
 ---
 
 ## Custom clickable views (UIKit)
