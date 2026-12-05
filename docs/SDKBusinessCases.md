@@ -429,6 +429,24 @@ A hybrid app uses one retained SDK instance per account token. iOS selects `.app
 
 Android still requires both View and Compose Gradle instrumentation and the existing Compose screen tracker/modifier. Ignore redundant native host screens. iOS SwiftUI button titles/tap-end capture still require the opt-in and iOS 26+; UIKit outside hosted SwiftUI retains its existing touch timing. Below iOS 26, existing capture paths remain in use.
 
+## Autocaptured screen naming and hierarchy
+
+SwiftUI screens shown through SwiftUI's own `UIHostingController<Content>` share one generic class name, so their screens could not be told apart under the UIKit setting. Autocaptured screens are named by code: a developer-supplied name first, then the app view type. Titles and labels stay attributes. The visible controller hierarchy is sent in its own `screen_hierarchy` key; `pathname` keeps its existing meaning and is not sent by iOS. The backend must allow-list `screen_hierarchy` before it is stored. These cases cover iOS on `feature/autocapture-screen`. Android naming and hierarchy are unchanged until their own branch adds the matching cases here.
+
+| Case | Scenario | Expected result on iOS |
+| --- | --- | --- |
+| SCN-001 | A SwiftUI-owned hosting controller shows an app view, such as `CartView`: directly, behind modifiers, `AnyView` or an `if`/`else`, in a sheet, or as a `navigationDestination` screen | The screen event title, `screen_name` and interaction `screen.title` are `CartView` under the UIKit, SwiftUI and Hybrid settings. `screen_class` keeps the raw controller class. |
+| SCN-002 | The same screen sets `.userpilotScreenName("Checkout")`, a `userpilotScreenName` override or a view's screen-name tag | The developer name wins on all three fields. Hosting controllers are captured one run loop after appearing under every setting, so the SwiftUI name reaches the controller first. |
+| SCN-003 | No readable app type: a `NavigationStack` root screen, a `TabView` tab, a `navigationDestination` that switches between views, or a root such as `Text` or `AnyView(Text(…))` | Keep the previous identity: the class name under UIKit, the resolved name under SwiftUI. Never guess between branches. Log a debug-level reminder to add `.userpilotScreenName(_:)`. |
+| SCN-004 | A plain UIKit controller or an app-defined `UIHostingController` subclass | Unchanged: the class name under UIKit; titles still feed `screen_name` and `navigation_title`. |
+| SCN-005 | The navigation title of a named hosted screen changes | The screen identity stays the view type; only `navigation_title` changes. |
+| SCN-006 | An autocaptured screen is in the window's visible controller hierarchy | `screen_hierarchy` lists each level from the window root, separated by `/`. Each level uses a code type: a SwiftUI-owned host's app view type, else the class without generic arguments, kept to ASCII letters, digits, `_` and `.`. Controllers SwiftUI defines use their public UIKit name (`UINavigationController`, `UITabBarController`, `UIHostingController`), because their own class names are private. A level showing several children (navigation top, selected tab, displayed pages, or visible children) lists them sorted and joined by `\|`. A presented controller adds a level below its presenter's content; alerts do not. |
+| SCN-007 | The controller is not in the visible hierarchy, or the window shows more than 64 controllers | Omit `screen_hierarchy`; the screen event is otherwise unchanged. |
+
+Existing tags that matched `UIHostingController<…>` titles, or SwiftUI navigation titles used as screen titles, need re-tagging with the new names. Manual and wrapper screens keep their caller-supplied titles and send no `screen_hierarchy`.
+
+Regression pointers: `HostedScreenNameTests`, `ScreenHierarchyTests`, `ScreenNameResolverTests` and `AutoCaptureCoordinatorPayloadTests`. Device QA is still needed for sheets, deep `NavigationStack` flows and iOS versions below 27.
+
 ## In-app debugger
 
 | Case | Expected behavior on both platforms |

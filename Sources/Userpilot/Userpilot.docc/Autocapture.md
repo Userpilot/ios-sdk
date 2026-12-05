@@ -34,7 +34,7 @@ When **screen autocapture** is enabled, the SDK publishes a screen event the fir
 
 | Property | Type | Always sent? | Notes |
 |---|---|---|---|
-| `screen_name` | string | yes | Resolved screen name (`userpilotScreenName` override, SwiftUI `userpilotScreenName(_:)` modifier, or the VC class name). |
+| `screen_name` | string | yes | Resolved screen name (`userpilotScreenName` override, SwiftUI `userpilotScreenName(_:)` modifier, the SwiftUI view type for a hosted SwiftUI screen, or the VC class name). |
 | `screen_class` | string | yes | The view controller's class name. |
 | `screen_type` | string | yes | E.g. `"UIViewController"` or `"NavigationController"`. |
 | `is_userpilot_container_class` | bool | yes | `true` for built-in container VCs and any custom container that overrides `isUserpilotContainerClass`. |
@@ -44,6 +44,9 @@ When **screen autocapture** is enabled, the SDK publishes a screen event the fir
 | `vc_accessibility_label` | string | optional | Only included when set on the VC's view. |
 | `screen_name_matches_previous_screen` | bool | optional | SwiftUI only — emitted when the resolved name matches the previous screen (used by the SDK to coalesce duplicate hosting-controller appearances). |
 | `ui_framework` | string | optional | `"UIKit"` or `"SwiftUI"`. Hybrid resolves the captured native surface; `Hybrid` is not an event value. |
+| `screen_hierarchy` | string | optional | Root-down hierarchy of the visible view controllers, such as `"UITabBarController/UINavigationController/ProfileView"`. Levels are separated by `/`; controllers shown side by side are sorted and joined by `\|`; a presented controller follows its presenter's content. SwiftUI screens appear by view type and SwiftUI's own containers by their UIKit names. Omitted when the screen is not in the visible hierarchy. |
+
+A SwiftUI screen shown in SwiftUI's own `UIHostingController` is named after the SwiftUI view it displays (for example `ProfileView`) under every `appFramework` setting, unless you give it a custom name. Other view controllers are named by their class under the UIKit setting and by their resolved screen name under the SwiftUI setting. The raw controller class is always sent as `screen_class`.
 
 `UIAlertController` is **not** tracked as a screen. Its presentation is rerouted to the dialog autocapture path and emitted as a `mobile_autocapture` interaction with `interaction_type = "view_presented"` carrying the alert's title and message.
 
@@ -324,7 +327,7 @@ During DEBUG builds with SDK logging enabled, the SDK logger emits `[UP-SUI]` lo
 
 #### Automatic Screen Capture
 
-With ``enableScreenAutoCapture(true)``, the SDK records a screen event whenever a SwiftUI view becomes visible inside its `UIHostingController`. By default the screen name is derived from the SwiftUI type.
+With ``enableScreenAutoCapture(true)``, the SDK records a screen event whenever a SwiftUI view becomes visible inside its `UIHostingController`. By default the screen is named after the SwiftUI view type the controller displays, such as `ProfileView`, including when that view is wrapped in modifiers, `AnyView`, or an `if`/`else`, and for sheets and `navigationDestination` screens. SwiftUI keeps no readable view type for a `NavigationStack`'s root screen, `TabView` tabs, a `navigationDestination` that switches between several views, or a root with no type of your own (for example a bare `Text`). Add ``userpilotScreenName(_:)`` to those screens; with logging enabled, the SDK logs a debug-level reminder.
 
 #### Custom Screen Names — ``userpilotScreenName(_:)``
 
