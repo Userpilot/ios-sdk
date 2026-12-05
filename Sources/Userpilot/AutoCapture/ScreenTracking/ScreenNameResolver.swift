@@ -20,14 +20,13 @@ internal final class ScreenNameResolver {
     /// Single entry point: resolved screen name for the given view controller.
     /// Respects Config (`enableScreenTitleCapture`) for navigation/title fallbacks.
     /**
-     viewController.userpilotSwiftUIScreenName (if non-empty)
-     viewController.userpilotScreenName (if non-empty)
-     findScreenName(in: viewController.view) (if non-empty)
+     developerScreenName(viewController): userpilotSwiftUIScreenName, userpilotScreenName,
+       then a view's userpilotScreenNameTag (each if non-empty)
+     hostedViewTypeName(for: viewController) — a SwiftUI-owned host's app view type
      tabBarControllerPreferredTitle(viewController) — when embedded in a tab bar, the tab bar
        controller’s title / navigation title (e.g. “Tabs Test”) before the selected tab’s label
      viewController.navigationItem.title (if non-empty, and enableScreenTitleCapture == true)
      extractTabBarTitle(viewController) (tab item title, e.g. “Home”)
-     swiftUIRootViewType(viewController)
      viewController.title (if non-empty, and enableScreenTitleCapture == true)
      navigationStackTitlesString(viewController) (if non-empty)
      Fallback: displayName(viewController)
@@ -39,9 +38,8 @@ internal final class ScreenNameResolver {
         let config = UserpilotRuntime.shared.instanceResolver.resolveOwner(from: viewController)?.config
         let titleCaptureEnabled = config?.enableScreenTitleCapture ?? true
 
-        if let name = viewController.userpilotSwiftUIScreenName, !name.isEmpty { return name }
-        if let name = viewController.userpilotScreenName, !name.isEmpty { return name }
-        if let name = findScreenName(in: viewController.view), !name.isEmpty { return name }
+        if let name = developerScreenName(viewController) { return name }
+        if let name = hostedViewTypeName(for: viewController) { return name }
 
         if let containerTitle = tabBarControllerPreferredTitle(
             viewController, titleCaptureEnabled: titleCaptureEnabled
@@ -53,13 +51,26 @@ internal final class ScreenNameResolver {
             return title
         }
         if let tabBarTitle = extractTabBarTitle(viewController) { return tabBarTitle }
-        if let rootViewType = swiftUIRootViewType(viewController) { return rootViewType }
         if titleCaptureEnabled, let title = viewController.title, !title.isEmpty { return title }
         if let stackTitles = navigationStackTitlesString(viewController), !stackTitles.isEmpty {
             return stackTitles
         }
 
         return displayName(viewController)
+    }
+
+    /// The name a SwiftUI-owned hosting controller carries on every screen field: a developer
+    /// name, else its app view type. Nil for UIKit controllers and app-defined hosting
+    /// subclasses, which keep their class identity, and for hosts whose view has no app type.
+    static func hostedScreenName(for viewController: UIViewController) -> String? {
+        guard SwiftUIDetection.isFrameworkHostingController(viewController) else { return nil }
+        return developerScreenName(viewController) ?? SwiftUIReflection.hostedScreenViewName(of: viewController)
+    }
+
+    /// The app view type a SwiftUI-owned hosting controller displays; nil for other controllers.
+    static func hostedViewTypeName(for viewController: UIViewController) -> String? {
+        guard SwiftUIDetection.isFrameworkHostingController(viewController) else { return nil }
+        return SwiftUIReflection.hostedScreenViewName(of: viewController)
     }
 
     /// Builds the screen path representing the navigation hierarchy.
@@ -84,6 +95,13 @@ internal final class ScreenNameResolver {
     }
 
     // MARK: Private helpers
+
+    private static func developerScreenName(_ viewController: UIViewController) -> String? {
+        if let name = viewController.userpilotSwiftUIScreenName, !name.isEmpty { return name }
+        if let name = viewController.userpilotScreenName, !name.isEmpty { return name }
+        if let name = findScreenName(in: viewController.view), !name.isEmpty { return name }
+        return nil
+    }
 
     /// When `viewController` is inside a `UITabBarController` (but is not the tab bar itself),
     /// prefer the tab bar controller’s explicit titles so screen name and navigation title reflect
@@ -137,31 +155,6 @@ internal final class ScreenNameResolver {
         }
         for subview in view.subviews { if let name = findScreenName(in: subview) { return name } }
         return nil
-    }
-
-    private static func hostingRootView(from viewController: UIViewController) -> Any? {
-        var currentMirror: Mirror? = Mirror(reflecting: viewController)
-
-        while let mirror = currentMirror {
-            for child in mirror.children where child.label == "rootView" {
-                return child.value
-            }
-            currentMirror = mirror.superclassMirror
-        }
-
-        return nil
-    }
-
-    private static func swiftUIRootViewType(_ viewController: UIViewController) -> String? {
-        let vcType = String(describing: type(of: viewController))
-        guard vcType.contains("HostingController"),
-            let rootView = hostingRootView(from: viewController)
-        else { return nil }
-
-        let childType = String(describing: type(of: rootView))
-        return childType.components(separatedBy: ".").last?
-            .components(separatedBy: "<").first?
-            .components(separatedBy: "(").first ?? childType
     }
 
     private static func navigationStackTitlesString(_ viewController: UIViewController) -> String? {

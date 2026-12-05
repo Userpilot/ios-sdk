@@ -50,6 +50,10 @@ internal struct ScreenTrackingPayload: Equatable {
     /// Hybrid stores UIKit or SwiftUI here so deferred screens and reloads retain
     /// their origin without reading another instance or the current visible view.
     var appFramework: Userpilot.AppFramework?
+
+    /// The developer name or app view type of a SwiftUI-owned hosting controller. When set,
+    /// it is the screen identity and interaction title under every framework setting.
+    var hostedScreenName: String?
 }
 
 // MARK: - Event dictionaries
@@ -90,7 +94,7 @@ extension ScreenTrackingPayload {
     /// Native interaction context omits an empty navigation title and excludes screen-only metadata.
     func toEventDictionary() -> [String: String] {
         var screen = [
-            Constants.AutoCapture.screenTitle: screenClass,
+            Constants.AutoCapture.screenTitle: hostedScreenName ?? screenClass,
             Constants.AutoCapture.screenName: currentScreen
         ]
         if let navigationTitle, !navigationTitle.isEmpty {
@@ -108,8 +112,10 @@ extension ScreenTrackingPayload {
 // MARK: - Capture identity and hierarchy
 
 extension ScreenTrackingPayload {
-    /// UIKit keeps controller identity; SwiftUI uses its resolved logical name when present.
+    /// A named SwiftUI-owned host uses its hosted name under every setting. Otherwise UIKit
+    /// keeps controller identity and SwiftUI uses its resolved logical name when present.
     func screenEventIdentity(framework: Userpilot.AppFramework?) -> String {
+        if let hostedScreenName { return hostedScreenName }
         guard framework == .SwiftUI else { return screenClass }
         let logicalName = currentScreen.trimmingCharacters(in: .whitespacesAndNewlines)
         return logicalName.isEmpty ? screenClass : logicalName

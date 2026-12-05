@@ -439,3 +439,131 @@ internal enum SwiftUIReflection {
 
     private static let isModifierType = TypeNameMemo { $0.contains("Modifier") }
 }
+
+// MARK: - Hosted screen type
+
+extension SwiftUIReflection {
+
+    /// Stored fields that wrap a screen's root view, tried in this order: a modifier's
+    /// `content`, `AnyView`'s `storage` and its `view`, a navigation container's `root`, the
+    /// shown branch of an `if`/`else`, and an optional view's value.
+    private static let screenWrapperLabels = [
+        "content", "storage", "view", "root", "trueContent", "falseContent", "some"
+    ]
+
+    /// Destinations SwiftUI builds on demand keep the view in a closure; the view type is the
+    /// wrapper's last generic argument.
+    private static let lazyDestinationPrefixes = [
+        "SwiftUI.ParameterizedLazyView<", "SwiftUICore.ParameterizedLazyView<"
+    ]
+
+    /// Real roots resolve within a few wrappers; deeper chains are not screen wrappers.
+    private static let maxScreenWrapperHops = 12
+
+    /// Beside Apple frameworks, standard-library and SDK views never name an app screen.
+    private static let nonAppModules: Set<String> = ["Swift", "Userpilot"]
+
+    /// The app-defined view a hosting controller displays: `CartView` for a root of
+    /// `CartView`, `CartView().padding()`, `AnyView(CartView())`, `NavigationStack { CartView() }`,
+    /// the shown branch of an `if`/`else`, or a `navigationDestination(for:)` destination.
+    /// Follows only wrapper fields of the public `rootView` and never evaluates `body`, then
+    /// falls back to the controller's generic class name. Nil when neither names an app view.
+    static func hostedScreenViewName(of controller: UIViewController) -> String? {
+        hostedRootViewName(of: controller)
+            ?? hostedViewName(inClassName: String(reflecting: type(of: controller)))
+    }
+
+    private static func hostedRootViewName(of controller: UIViewController) -> String? {
+        guard var current = rootView(of: controller) else { return nil }
+        for _ in 0..<maxScreenWrapperHops {
+            let currentType = type(of: current)
+            if current is any View, let name = appViewTypeName(currentType) { return name }
+            if isLazyDestinationType(currentType) { return lazyDestinationName(currentType) }
+            guard let wrapped = screenWrapperLabels.lazy
+                .compactMap({ anyStoredChild(of: current, named: [$0]) })
+                .first
+            else { return nil }
+            current = wrapped
+        }
+        return nil
+    }
+
+    private static let isLazyDestinationType = TypeNameMemo(.qualified) { qualifiedName in
+        lazyDestinationPrefixes.contains { qualifiedName.hasPrefix($0) }
+    }
+
+    private static let lazyDestinationName = TypeNameMemo<String?>(.qualified) {
+        lazyDestinationViewName(inTypeName: $0)
+    }
+
+    /// `SwiftUI.UIHostingController<SwiftUI.ModifiedContent<MyApp.CartView, …>>` → `CartView`.
+    /// Unwraps modifiers to their content; erased (`AnyView`) and framework roots yield nil.
+    static func hostedViewName(inClassName qualifiedName: String) -> String? {
+        guard let root = genericArguments(of: qualifiedName).first else { return nil }
+        return appTypeName(qualifiedName: unwrappingModifiers(root))
+    }
+
+    /// `SwiftUI.ParameterizedLazyView<MyApp.Route, MyApp.DetailView>` → `DetailView`. A
+    /// destination that switches between views lists every branch in its type, so it stays
+    /// unnamed rather than guessing which one is shown.
+    static func lazyDestinationViewName(inTypeName qualifiedName: String) -> String? {
+        guard lazyDestinationPrefixes.contains(where: { qualifiedName.hasPrefix($0) }),
+              let content = genericArguments(of: qualifiedName).last
+        else { return nil }
+        return appTypeName(qualifiedName: unwrappingModifiers(content))
+    }
+
+    private static func unwrappingModifiers(_ qualifiedName: String) -> String {
+        var root = qualifiedName
+        while isModifiedContent(root), let content = genericArguments(of: root).first {
+            root = content
+        }
+        return root
+    }
+
+    /// Module-free name of an app-defined type without generic arguments, such as
+    /// `Checkout.ReceiptView` for `MyApp.Checkout.ReceiptView<MyApp.Item>`. A file-private
+    /// type's `(unknown context at $…)` segment is dropped and `(Name in _…)` keeps `Name`.
+    /// Nil for Apple framework, standard-library and SDK types.
+    static func appTypeName(qualifiedName: String) -> String? {
+        let genericStart = qualifiedName.firstIndex(of: "<") ?? qualifiedName.endIndex
+        let segments = qualifiedName[..<genericStart]
+            .split(separator: ".")
+            .compactMap(declaredName)
+        guard segments.count > 1, let module = segments.first, !module.hasPrefix("_"),
+              !frameworkModules.contains(String(module)), !nonAppModules.contains(String(module))
+        else { return nil }
+        return segments.dropFirst().joined(separator: ".")
+    }
+
+    private static let appViewTypeName = TypeNameMemo<String?>(.qualified) { appTypeName(qualifiedName: $0) }
+
+    private static func declaredName(_ segment: Substring) -> Substring? {
+        guard segment.hasPrefix("(") else { return segment }
+        guard let separator = segment.range(of: " in ") else { return nil }
+        return segment[segment.index(after: segment.startIndex)..<separator.lowerBound]
+    }
+
+    private static func isModifiedContent(_ qualifiedName: String) -> Bool {
+        qualifiedName.hasPrefix("SwiftUI.ModifiedContent<") || qualifiedName.hasPrefix("SwiftUICore.ModifiedContent<")
+    }
+
+    /// Top-level arguments of `Outer<First, Second<…>>`, respecting nested brackets.
+    private static func genericArguments(of qualifiedName: String) -> [String] {
+        guard let open = qualifiedName.firstIndex(of: "<") else { return [] }
+        var arguments: [String] = []
+        var start = qualifiedName.index(after: open)
+        var depth = 0
+        for index in qualifiedName[start...].indices {
+            let character = qualifiedName[index]
+            if depth == 0, character == ">" || character == "," {
+                arguments.append(qualifiedName[start..<index].trimmingCharacters(in: .whitespaces))
+                if character == ">" { return arguments }
+                start = qualifiedName.index(after: index)
+            }
+            if character == "<" { depth += 1 }
+            if character == ">" { depth -= 1 }
+        }
+        return []
+    }
+}

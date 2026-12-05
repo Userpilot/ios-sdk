@@ -129,9 +129,9 @@ internal extension UIViewController {
         // ScreenNameBridge (UIViewRepresentable) has time to mount and propagate
         // the screen name set via .userpilotScreenName(). Without this,
         // viewWillAppear fires before the bridge UIView is created, causing the
-        // first screen event to miss the custom name.
-        if framework == .SwiftUI,
-           screenClassName.contains("HostingController") {
+        // first screen event to miss the custom name. Every framework setting
+        // defers, because a hosted screen's name is its identity under all of them.
+        if screenClassName.contains("HostingController") {
             performOn(.main) { [weak self, weak owningInstance] in
                 guard let self, let owningInstance,
                       UserpilotRuntime.shared.instanceRegistry.isRegistered(owningInstance),
@@ -150,8 +150,9 @@ internal extension UIViewController {
         // Read alert text first: its privacy checks precede the ordinary screen metadata reads.
         let alert = self as? UIAlertController
         let dialogText = alert?.userpilotDialogText()
+        let hostedScreenName = ScreenNameResolver.hostedScreenName(for: self)
         var payload = ScreenTrackingPayload(
-            currentScreen: resolvedScreenNameForCapture(),
+            currentScreen: hostedScreenName ?? resolvedScreenNameForCapture(),
             screenClass: screenClassName,
             screenType: screenType,
             navigationTitle: config.enableScreenTitleCapture ? resolveNavigationTitle() : nil,
@@ -165,6 +166,12 @@ internal extension UIViewController {
         payload.appFramework = config.resolvedFramework(
             SwiftUIDetection.isHostingController(self) ? .SwiftUI : .UIKit
         )
+        payload.hostedScreenName = hostedScreenName
+        if hostedScreenName == nil, SwiftUIDetection.isFrameworkHostingController(self) {
+            config.logger.debug(
+                "Screen autocapture could not name a SwiftUI screen; add .userpilotScreenName(_:) to its root view"
+            )
+        }
         return payload
     }
 }

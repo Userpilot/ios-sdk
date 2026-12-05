@@ -32,8 +32,8 @@ final class ScreenNameResolverTests: XCTestCase {
 
     func testResolvedName_fallsBackToHostingControllerBeforePropagation() {
         // Before the bridge propagates (controller never rendered), there is no
-        // SwiftUI screen name to read, so resolution falls back to the hosting
-        // controller's display name — the correct, defined behavior.
+        // SwiftUI screen name to read, and a framework root has no app view type,
+        // so resolution falls back to the hosting controller's display name.
         let rootView = AnyView(Text("Home").userpilotScreenName("HomeScreen"))
         let hostingController = UIHostingController(rootView: rootView)
 
