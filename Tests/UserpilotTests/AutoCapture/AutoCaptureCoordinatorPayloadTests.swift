@@ -186,6 +186,21 @@ final class AutoCaptureCoordinatorPayloadTests: XCTestCase {
         XCTAssertTrue(events.isEmpty)
         XCTAssertEqual(tracker.payload?.screenClass, "HomeVC", "A disabled owner must not replace screen context")
     }
+
+    func testHostedScreen_publishesHostedNameAndHierarchyUnderUIKitSetting() throws {
+        userpilot.config.enableScreenAutoCapture = true
+        var screen = ScreenTrackingPayload(screenTitle: "UIHostingController<CartScreen>")
+        screen.hostedScreenName = "CartScreen"
+        screen.screenHierarchy = "UINavigationController/CartScreen"
+
+        coordinator.trackScreen(screen)
+
+        let event = try XCTUnwrap(events.first)
+        XCTAssertEqual(event.screenTitle, "CartScreen")
+        XCTAssertEqual(event.screen?["title"] as? String, "CartScreen")
+        XCTAssertEqual(event.properties?["screen_hierarchy"] as? String, "UINavigationController/CartScreen")
+        XCTAssertEqual(event.properties?["screen_class"] as? String, "UIHostingController<CartScreen>")
+    }
 }
 
 private final class MockPayloadScreenTracker: ScreenNameTracking {

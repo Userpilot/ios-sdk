@@ -34,6 +34,7 @@ extension Constants {
         static let isUserpilotContainerClass = "is_userpilot_container_class"
         static let vcAccessibilityIdentifier = "vc_accessibility_identifier"
         static let vcAccessibilityLabel = "vc_accessibility_label"
+        static let screenHierarchy = "screen_hierarchy"
 
         static let source = "screen_source"
         static let autoCaptureSourceValue = "auto"

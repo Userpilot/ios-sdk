@@ -54,6 +54,9 @@ internal struct ScreenTrackingPayload: Equatable {
     /// The developer name or app view type of a SwiftUI-owned hosting controller. When set,
     /// it is the screen identity and interaction title under every framework setting.
     var hostedScreenName: String?
+
+    /// Root-down hierarchy of the visible controllers, sent as `screen_hierarchy`.
+    var screenHierarchy: String?
 }
 
 // MARK: - Event dictionaries
@@ -87,6 +90,10 @@ extension ScreenTrackingPayload {
 
         if let appFramework = appFramework {
             dict[Constants.AutoCapture.uiFramework] = appFramework.rawValue
+        }
+
+        if let screenHierarchy {
+            dict[Constants.AutoCapture.screenHierarchy] = screenHierarchy
         }
         return dict
     }

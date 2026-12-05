@@ -73,25 +73,33 @@ internal final class ScreenNameResolver {
         return SwiftUIReflection.hostedScreenViewName(of: viewController)
     }
 
-    /// Builds the screen path representing the navigation hierarchy.
-    static func buildScreenPath(for viewController: UIViewController) -> String {
-        var pathComponents: [String] = []
-        var current: UIViewController? = viewController
-        while let currentVC = current {
-            pathComponents.insert(resolvedName(for: currentVC), at: 0)
-            if let presenting = currentVC.presentingViewController {
-                current = presenting
-            } else if let nav = currentVC.navigationController, currentVC !== nav {
-                current = nav
-            } else if let tab = currentVC.tabBarController, currentVC !== tab {
-                current = tab
-            } else if let parent = currentVC.parent, currentVC !== parent {
-                current = parent
-            } else {
-                break
+    /// Bounds the hierarchy walk; real windows show far fewer controllers.
+    private static let maxScreenHierarchyControllers = 64
+
+    /// Root-down hierarchy of the controllers visible in the window, one level per `/`, such
+    /// as `UITabBarController/UINavigationController/CartView`. A level showing several
+    /// controllers lists them sorted and joined by `|`. A presented controller starts a level
+    /// below its presenter's visible content. Nil when `viewController` is not visible in the
+    /// hierarchy or the window shows more controllers than the walk allows.
+    static func buildScreenHierarchy(for viewController: UIViewController) -> String? {
+        guard let root = viewController.viewIfLoaded?.window?.rootViewController else { return nil }
+        var levels: [String] = []
+        var visited = Set<ObjectIdentifier>()
+        var level = [root]
+        var presented: [UIViewController] = []
+        while !level.isEmpty || !presented.isEmpty {
+            if level.isEmpty { (level, presented) = (presented, []) }
+            var nextLevel: [UIViewController] = []
+            for controller in level {
+                guard visited.insert(ObjectIdentifier(controller)).inserted else { continue }
+                guard visited.count <= maxScreenHierarchyControllers else { return nil }
+                nextLevel += controller.visibleScreenHierarchyChildren
+                if let modal = controller.presentedScreenHierarchyController { presented.append(modal) }
             }
+            levels.append(Set(level.map(\.screenHierarchyComponent)).sorted().joined(separator: "|"))
+            level = nextLevel
         }
-        return pathComponents.joined(separator: "/")
+        return visited.contains(ObjectIdentifier(viewController)) ? levels.joined(separator: "/") : nil
     }
 
     // MARK: Private helpers
