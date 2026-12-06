@@ -102,6 +102,23 @@ internal final class ScreenNameResolver {
         return visited.contains(ObjectIdentifier(viewController)) ? levels.joined(separator: "/") : nil
     }
 
+    /// Bounds the back stack; a deeper stack is omitted rather than cut.
+    private static let maxScreenStackControllers = 64
+
+    /// Bottom-up stack of the navigation controller showing `viewController`, one entry per
+    /// `/`, such as `HomeViewController/DetailViewController`. Entries use the hierarchy's code
+    /// names. Nil outside a navigation controller, when `viewController` is not in its top item,
+    /// when the stack is deeper than the bound, or when an entry has no usable name.
+    static func buildScreenStack(for viewController: UIViewController) -> String? {
+        guard let navigation = viewController.navigationController else { return nil }
+        var item = viewController
+        while let parent = item.parent, parent !== navigation { item = parent }
+        let stack = navigation.viewControllers
+        guard item === stack.last, stack.count <= maxScreenStackControllers else { return nil }
+        let entries = stack.map(\.screenHierarchyComponent)
+        return entries.contains(where: \.isEmpty) ? nil : entries.joined(separator: "/")
+    }
+
     // MARK: Private helpers
 
     private static func developerScreenName(_ viewController: UIViewController) -> String? {

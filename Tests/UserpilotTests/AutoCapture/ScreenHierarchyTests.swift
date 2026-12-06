@@ -5,7 +5,8 @@
 //  Created by Userpilot on 05/12/2026.
 //  Copyright © 2026 Userpilot. All rights reserved.
 //
-//  Pins the root-down hierarchy of visible controllers sent as a screen's `screen_hierarchy`.
+//  Pins the root-down hierarchy of visible controllers sent as a screen's `screen_hierarchy`,
+//  and the navigation back stack sent as its `screen_stack`.
 //
 
 import SwiftUI
@@ -126,7 +127,80 @@ final class ScreenHierarchyTests: XCTestCase {
         XCTAssertEqual(tab.buildScreenHierarchy(), "RootScreen/UITabBarController/UIHostingController")
     }
 
+    // MARK: - Stack
+
+    func testStack_listsTheNavigationStackUpToTheShownScreen() {
+        let home = HomeViewController()
+        let detail = DetailViewController()
+        let navigation = UINavigationController(rootViewController: home)
+        navigation.setViewControllers([home, detail], animated: false)
+        show(navigation)
+
+        XCTAssertEqual(detail.buildScreenStack(), "HomeViewController/DetailViewController")
+        XCTAssertEqual(detail.buildScreenHierarchy(), "UINavigationController/DetailViewController")
+    }
+
+    func testStack_isNilBelowTheTopItemAndOutsideNavigation() {
+        let home = HomeViewController()
+        let navigation = UINavigationController(rootViewController: home)
+        navigation.setViewControllers([home, DetailViewController()], animated: false)
+        show(navigation)
+
+        XCTAssertNil(home.buildScreenStack(), "A screen below the top item is not the one shown")
+        XCTAssertNil(SettingsViewController().buildScreenStack(), "A screen outside navigation has no stack")
+    }
+
+    func testStack_endsWithTheItemContainingAnEmbeddedScreen() {
+        let home = HomeViewController()
+        let container = ContainerViewController()
+        let orders = UIHostingController(rootView: OrdersScreen())
+        embed([orders], in: container)
+        let navigation = UINavigationController(rootViewController: home)
+        navigation.setViewControllers([home, container], animated: false)
+        show(navigation)
+
+        XCTAssertEqual(orders.buildScreenStack(), "HomeViewController/ContainerViewController")
+    }
+
+    func testStack_namesHostedScreensPushedInUIKitByViewType() {
+        let home = HomeViewController()
+        let orders = UIHostingController(rootView: OrdersScreen())
+        let detail = DetailViewController()
+        let navigation = UINavigationController(rootViewController: home)
+        navigation.setViewControllers([home, orders, detail], animated: false)
+        show(navigation)
+
+        XCTAssertEqual(detail.buildScreenStack(), "HomeViewController/OrdersScreen/DetailViewController")
+    }
+
+    func testStack_namesNavigationStackDestinationsByViewType() throws {
+        guard #available(iOS 16.0, *) else { throw XCTSkip("NavigationStack requires iOS 16") }
+        show(UIHostingController(rootView: RootScreen(content: NavigationStack(path: .constant([1])) {
+            OrdersScreen().navigationDestination(for: Int.self) { _ in DetailScreen().padding() }
+        })))
+
+        let destination = try XCTUnwrap(visibleSwiftUIHost {
+            ScreenNameResolver.hostedScreenName(for: $0) == "DetailScreen"
+        })
+
+        XCTAssertEqual(
+            destination.buildScreenStack(),
+            "UIHostingController/DetailScreen",
+            "SwiftUI keeps no readable view type for a stack's root"
+        )
+    }
+
     // MARK: - Payload
+
+    func testPayload_sendsScreenStackOnlyWhenPresent() {
+        var payload = ScreenTrackingPayload(screenTitle: "DetailViewController")
+        XCTAssertNil(payload.toDictionary()["screen_stack"])
+
+        payload.screenStack = "HomeViewController/DetailViewController"
+
+        XCTAssertEqual(payload.toDictionary()["screen_stack"] as? String, "HomeViewController/DetailViewController")
+        XCTAssertNil(payload.toEventDictionary()["screen_stack"], "Interaction context carries no stack")
+    }
 
     func testPayload_sendsScreenHierarchyOnlyWhenPresent() {
         var payload = ScreenTrackingPayload(screenTitle: "HomeViewController")

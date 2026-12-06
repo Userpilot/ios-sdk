@@ -168,6 +168,7 @@ internal extension UIViewController {
         )
         payload.hostedScreenName = hostedScreenName
         payload.screenHierarchy = buildScreenHierarchy()
+        payload.screenStack = buildScreenStack()
         if hostedScreenName == nil, SwiftUIDetection.isFrameworkHostingController(self) {
             config.logger.debug(
                 "Screen autocapture could not name a SwiftUI screen; add .userpilotScreenName(_:) to its root view"

@@ -57,6 +57,9 @@ internal struct ScreenTrackingPayload: Equatable {
 
     /// Root-down hierarchy of the visible controllers, sent as `screen_hierarchy`.
     var screenHierarchy: String?
+
+    /// Back stack of the navigation controller showing the screen, sent as `screen_stack`.
+    var screenStack: String?
 }
 
 // MARK: - Event dictionaries
@@ -94,6 +97,10 @@ extension ScreenTrackingPayload {
 
         if let screenHierarchy {
             dict[Constants.AutoCapture.screenHierarchy] = screenHierarchy
+        }
+
+        if let screenStack {
+            dict[Constants.AutoCapture.screenStack] = screenStack
         }
         return dict
     }

@@ -36,6 +36,7 @@ extension Constants {
         static let vcAccessibilityIdentifier = "vc_accessibility_identifier"
         static let vcAccessibilityLabel = "vc_accessibility_label"
         static let screenHierarchy = "screen_hierarchy"
+        static let screenStack = "screen_stack"
 
         static let source = "screen_source"
         static let autoCaptureSourceValue = "auto"

@@ -32,6 +32,10 @@ internal extension UIViewController {
         ScreenNameResolver.buildScreenHierarchy(for: self)
     }
 
+    func buildScreenStack() -> String? {
+        ScreenNameResolver.buildScreenStack(for: self)
+    }
+
     /// Children this container shows: a navigation stack's top, the selected tab, the
     /// displayed pages, else the children whose views are in a window and not hidden.
     var visibleScreenHierarchyChildren: [UIViewController] {
