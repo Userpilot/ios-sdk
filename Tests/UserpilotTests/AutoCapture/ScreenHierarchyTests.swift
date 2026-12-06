@@ -199,7 +199,9 @@ final class ScreenHierarchyTests: XCTestCase {
         payload.screenStack = "HomeViewController/DetailViewController"
 
         XCTAssertEqual(payload.toDictionary()["screen_stack"] as? String, "HomeViewController/DetailViewController")
-        XCTAssertNil(payload.toEventDictionary()["screen_stack"], "Interaction context carries no stack")
+        XCTAssertEqual(payload.toEventDictionary()["screen_stack"], "HomeViewController/DetailViewController")
+        XCTAssertNil(ScreenTrackingPayload(screenTitle: "Manual").toEventDictionary()["screen_stack"])
+        XCTAssertNil(payload.toWrapperEventDictionary()["screen_stack"], "Wrappers send their own screen context")
     }
 
     func testPayload_sendsScreenHierarchyOnlyWhenPresent() {
@@ -213,7 +215,9 @@ final class ScreenHierarchyTests: XCTestCase {
             "UINavigationController/HomeViewController"
         )
         XCTAssertNil(payload.toDictionary()["pathname"], "pathname keeps its existing meaning and stays unsent on iOS")
-        XCTAssertNil(payload.toEventDictionary()["screen_hierarchy"], "Interaction context carries no hierarchy")
+        XCTAssertEqual(payload.toEventDictionary()["screen_hierarchy"], "UINavigationController/HomeViewController")
+        XCTAssertNil(ScreenTrackingPayload(screenTitle: "Manual").toEventDictionary()["screen_hierarchy"])
+        XCTAssertNil(payload.toWrapperEventDictionary()["screen_hierarchy"], "Wrappers send their own screen context")
     }
 
     // MARK: - Helpers
