@@ -67,11 +67,12 @@ When **interaction autocapture** is enabled, the SDK captures:
 
 All interaction events include a nested **screen** object resolved from the current `ScreenNameTracker` payload. It contains:
 
-- `screen_title` — the current screen class
+- `title` — the current screen class, or the hosted SwiftUI view's name
 - `screen_name` — the current resolved screen name
 - `navigation_title` — only when set and non-empty
+- `screen_hierarchy` and `screen_stack` — the values the current screen event sent, each omitted when that event omitted it
 
-There is no "previous screen", path, or tab field on the nested screen object. Tab context lives on the dedicated `tab_selected` interaction event described above.
+The SDK does not read the hierarchy or stack again for each interaction. Apart from `screen_stack`, there is no previous-screen or tab field on the nested screen object. Tab context lives on the dedicated `tab_selected` interaction event described above.
 
 ---
 
