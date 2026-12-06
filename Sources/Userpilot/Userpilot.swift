@@ -390,11 +390,8 @@ extension Userpilot {
             return
         }
         flushPendingInteractionCaptures()
-        let event = Event(
-            screenTitle: title, source: Constants.AutoCapture.manualCaptureSourceValue,
-            screenComponent: screenComponent
-        )
-        analyticsPublisher.publish(event)
+        let screen = ScreenTrackingPayload(screenTitle: title, screenComponent: screenComponent)
+        analyticsPublisher.publish(screen.toLightScreenEvent(source: Constants.AutoCapture.manualCaptureSourceValue))
     }
 
     /// Flushes debounced interactions before the manual screen event changes their screen context.

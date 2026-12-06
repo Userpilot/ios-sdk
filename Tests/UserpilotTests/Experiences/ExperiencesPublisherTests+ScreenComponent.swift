@@ -14,21 +14,21 @@ import XCTest
 extension ExperiencesPublisherTests {
 
     func testAnotherComponentWithTheSameTitleCancelsCurrentContent() {
-        publisher.updateScreen(Event(screenTitle: "Home", source: "auto", screenComponent: "HomePage"))
+        publisher.updateScreen(wrapperScreen("Home", "HomePage"))
         receiveScreen(MockContentFactory.makeFlowContentPayload())
         XCTAssertTrue(displayDelay.hasAction)
 
-        publisher.updateScreen(Event(screenTitle: "Home", source: "auto", screenComponent: "HomePage"))
+        publisher.updateScreen(wrapperScreen("Home", "HomePage"))
         publisher.mockWaitForQueue()
         XCTAssertTrue(displayDelay.hasAction)
 
-        publisher.updateScreen(Event(screenTitle: "Home", source: "auto", screenComponent: "SettingsPage"))
+        publisher.updateScreen(wrapperScreen("Home", "SettingsPage"))
         publisher.mockWaitForQueue()
         XCTAssertFalse(displayDelay.hasAction)
     }
 
     func testAComponentReplyIsAcceptedOnlyForTheCurrentComponent() {
-        publisher.updateScreen(Event(screenTitle: "/", source: "auto", screenComponent: "HomePage"))
+        publisher.updateScreen(wrapperScreen("/", "HomePage"))
         publisher.mockWaitForQueue()
         let reply = Message(payload: MockContentFactory.makeFlowContentPayload())
         func screenPayload(component: String) -> [String: Any] {
@@ -43,5 +43,9 @@ extension ExperiencesPublisherTests {
         publisher.onSocketEventSent(Constants.Event.screenEvent, screenPayload(component: "HomePage"), reply, true)
         publisher.mockWaitForQueue()
         XCTAssertTrue(displayDelay.hasAction)
+    }
+
+    private func wrapperScreen(_ title: String, _ component: String) -> Event {
+        ScreenTrackingPayload(screenTitle: title, screenComponent: component).toLightScreenEvent(source: "auto")
     }
 }

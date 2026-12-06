@@ -322,14 +322,7 @@ private extension AutoCaptureCoordinator {
         }
 
         screenNameTracker.updateScreen(with: screen)
-
-        let event = Event(
-            type: EventType.screen(screen.screenEventIdentity(framework: framework)),
-            properties: screen.toDictionary(),
-            screen: screen.toEventDictionary()
-        )
-
-        publishWithForwarding(event)
+        publishWithForwarding(screen.toScreenEvent(framework: framework))
     }
 
     /// Keeps target → internal → source overwrite order, then enriches hierarchy from one screen.
@@ -379,11 +372,9 @@ extension AutoCaptureCoordinator {
         _ title: String, screenComponent: String? = nil
     ) {
         guard config.isWrapperSDK else { return }
-        screenNameTracker.updateScreen(with: ScreenTrackingPayload(screenTitle: title))
-        analyticsPublisher.publish(Event(
-            screenTitle: title, source: Constants.AutoCapture.autoCaptureSourceValue,
-            screenComponent: screenComponent
-        ))
+        let screen = ScreenTrackingPayload(screenTitle: title, screenComponent: screenComponent)
+        screenNameTracker.updateScreen(with: screen)
+        analyticsPublisher.publish(screen.toLightScreenEvent(source: Constants.AutoCapture.autoCaptureSourceValue))
     }
 
     /// Auto capture interactions events from wrappers

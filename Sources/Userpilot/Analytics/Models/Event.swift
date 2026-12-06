@@ -51,19 +51,6 @@ internal struct Event {
     }
 }
 
-// MARK: - Named screen events
-
-extension Event {
-    /// Metadata stays on the existing screen event and is retained by its ordinary offline encoding.
-    init(screenTitle: String, source: String, screenComponent: String?) {
-        var metadata = [Constants.AutoCapture.source: source]
-        if let component = screenComponent?.trim(), !component.isEmpty, component.utf8.count <= 256 {
-            metadata[Constants.AutoCapture.screenComponent] = component
-        }
-        self.init(type: .screen(screenTitle), properties: metadata)
-    }
-}
-
 // MARK: - EventType helpers
 
 extension Event {

@@ -1357,12 +1357,15 @@ final class AnalyticsPublisherTests: XCTestCase {
     }
 
     func testSetupScreenEvent_sameTitleWithAnotherComponent_shouldStartANewScreen() {
+        func screen(_ component: String) -> Event {
+            ScreenTrackingPayload(screenTitle: "/", screenComponent: component).toLightScreenEvent(source: "auto")
+        }
         userpilot.socketManager.isSocketOpened = true
-        analyticsPublisher.testPublish(Event(screenTitle: "/", source: "auto", screenComponent: "LoginPage"))
+        analyticsPublisher.testPublish(screen("LoginPage"))
         analyticsPublisher.experiencePublished(.flow, 123)
         acknowledge(Constants.Event.screenEvent, nil, Message(), true)
 
-        analyticsPublisher.testPublish(Event(screenTitle: "/", source: "auto", screenComponent: "HomePage"))
+        analyticsPublisher.testPublish(screen("HomePage"))
 
         XCTAssertEqual(analyticsPublisher.screenSessionStateMachine?.event.screenComponent, "HomePage")
         XCTAssertFalse(analyticsPublisher.screenSessionStateMachine?.seenExperiences.contains(123) ?? true)

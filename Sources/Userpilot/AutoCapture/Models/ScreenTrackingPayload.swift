@@ -60,6 +60,35 @@ internal struct ScreenTrackingPayload: Equatable {
 
     /// Back stack of the navigation controller showing the screen, sent as `screen_stack`.
     var screenStack: String?
+
+    /// Wrapper or manual screen's registered component, sent as `screen_component`.
+    var screenComponent: String?
+}
+
+// MARK: - Screen events
+
+extension ScreenTrackingPayload {
+    /// Native screen identity follows the resolved framework; hierarchy and stack never change it.
+    func toScreenEvent(framework: Userpilot.AppFramework?) -> Event {
+        Event(
+            type: .screen(screenEventIdentity(framework: framework)),
+            properties: toDictionary(),
+            screen: toEventDictionary()
+        )
+    }
+
+    /// Manual and wrapper screens keep the caller's title and send only their source and a usable
+    /// registered component, which additionally identifies the destination.
+    func toLightScreenEvent(source: String) -> Event {
+        var metadata = [Constants.AutoCapture.source: source]
+        if let component = screenComponent?.trim(), !component.isEmpty,
+           component.utf8.count <= Self.maxScreenLabelBytes {
+            metadata[Constants.AutoCapture.screenComponent] = component
+        }
+        return Event(type: .screen(currentScreen), properties: metadata)
+    }
+
+    private static let maxScreenLabelBytes = 256
 }
 
 // MARK: - Event dictionaries
@@ -178,7 +207,7 @@ extension ScreenTrackingPayload {
 // MARK: - Manual screen tracking
 
 extension ScreenTrackingPayload {
-    init(screenTitle: String, appFramework: Userpilot.AppFramework? = nil) {
+    init(screenTitle: String, appFramework: Userpilot.AppFramework? = nil, screenComponent: String? = nil) {
         self.init(
             currentScreen: screenTitle,
             screenClass: screenTitle,
@@ -189,5 +218,6 @@ extension ScreenTrackingPayload {
             vcAccessibilityLabel: nil
         )
         self.appFramework = appFramework
+        self.screenComponent = screenComponent
     }
 }

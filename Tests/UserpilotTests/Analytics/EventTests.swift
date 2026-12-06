@@ -90,13 +90,17 @@ final class EventTests: XCTestCase {
     }
 
     func testScreenIdentityKey_distinguishesComponentsSharingATitle() {
-        let login = Event(screenTitle: "/", source: "auto", screenComponent: "LoginPage")
-        let home = Event(screenTitle: "/", source: "auto", screenComponent: " HomePage ")
+        func screen(_ component: String) -> Event {
+            ScreenTrackingPayload(screenTitle: "/", screenComponent: component).toLightScreenEvent(source: "auto")
+        }
+        let login = screen("LoginPage")
+        let home = screen(" HomePage ")
 
         XCTAssertEqual(home.screenComponent, "HomePage")
         XCTAssertNotEqual(login.screenIdentityKey, home.screenIdentityKey)
         XCTAssertEqual(Event(type: .screen("/")).screenIdentityKey, "/")
-        XCTAssertNil(Event(screenTitle: "/", source: "auto", screenComponent: " ").screenComponent)
+        XCTAssertNil(screen(" ").screenComponent)
+        XCTAssertNil(screen(String(repeating: "a", count: 257)).screenComponent)
     }
 
     func testEventDerivedAnalyticsTypeForScreenAndIdentify() {
