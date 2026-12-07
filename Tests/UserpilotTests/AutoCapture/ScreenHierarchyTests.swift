@@ -140,6 +140,20 @@ final class ScreenHierarchyTests: XCTestCase {
         XCTAssertEqual(detail.buildScreenHierarchy(), "UINavigationController/DetailViewController")
     }
 
+    func testStack_sendsADeepStackWhole() {
+        let stack: [UIViewController] = (0..<500).map {
+            $0.isMultiple(of: 2) ? HomeViewController() : DetailViewController()
+        }
+        let navigation = UINavigationController()
+        navigation.setViewControllers(stack, animated: false)
+        show(navigation)
+
+        let entries = stack.last?.buildScreenStack()?.split(separator: "/")
+        XCTAssertEqual(entries?.count, 500)
+        XCTAssertEqual(entries?.first, "HomeViewController")
+        XCTAssertEqual(entries?.last, "DetailViewController")
+    }
+
     func testStack_isNilBelowTheTopItemAndOutsideNavigation() {
         let home = HomeViewController()
         let navigation = UINavigationController(rootViewController: home)
