@@ -471,8 +471,9 @@ Wrapper routes often share a title, such as `/`. A wrapper navigation, or a manu
 | SCC-004 | Two wrapper screens share a title but not a component | They are different screens: the second is not throttled as a repeat, starts with empty seen content and closes the current content. The same title and component again is a repeat. |
 | SCC-005 | A screen reply names a component, but the current screen has another component or title | The reply is dropped, so content meant for one component never shows on another that shares its route. |
 | SCC-006 | The app identifies after a wrapper screen was tracked | The identify-generated screen keeps the route's component. |
+| SCC-007 | An interaction happens on a wrapper or manual screen | Its `screen` object adds the `screen_component` the screen event sent, beside `title`, and omits it when that event omitted it. The SDK does not read it again. |
 
-Regression pointers (unit tests): iOS `EventTests`, `AutoCapturerTests`, `UserpilotTests`, `AnalyticsPublisherTests` and `ExperiencesPublisherTests+ScreenComponent`; Android `EventTest`, `AutoCaptureCoordinatorTest` and `ExperiencesPublisherTest`.
+Regression pointers (unit tests): iOS `EventTests`, `AutoCapturerTests`, `UserpilotTests`, `AnalyticsPublisherTests` and `ExperiencesPublisherTests+ScreenComponent`; Android `EventTest`, `ScreenNameTrackerTest`, `AnalyticsPublisherTest`, `AutoCaptureCoordinatorTest` and `ExperiencesPublisherTest`.
 
 ## In-app debugger
 

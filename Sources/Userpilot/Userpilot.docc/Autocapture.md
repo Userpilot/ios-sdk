@@ -71,8 +71,9 @@ All interaction events include a nested **screen** object resolved from the curr
 - `screen_name` — the current resolved screen name
 - `navigation_title` — only when set and non-empty
 - `screen_hierarchy` and `screen_stack` — the values the current screen event sent, each omitted when that event omitted it
+- `screen_component` — the component a manual screen sent, omitted when it sent none
 
-The SDK does not read the hierarchy or stack again for each interaction. Apart from `screen_stack`, there is no previous-screen or tab field on the nested screen object. Tab context lives on the dedicated `tab_selected` interaction event described above.
+The SDK does not read the hierarchy, stack or component again for each interaction. Apart from `screen_stack`, there is no previous-screen or tab field on the nested screen object. Tab context lives on the dedicated `tab_selected` interaction event described above.
 
 ---
 
@@ -267,6 +268,7 @@ A wrapper with a registered destination can call
 Apps using manual tracking can call ``Userpilot/screen(_:screenComponent:)``.
 For example, a route titled `/` can carry `screen_component=HomePage`. The component
 distinguishes destinations that share a title. The SDK omits blank values and values over 256 UTF-8 bytes.
+Interaction events on that screen repeat the same value in their `screen` object, beside `title`.
 
 ---
 
