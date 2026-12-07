@@ -80,6 +80,10 @@ internal final class TooltipTargetCoordinator {
     /// Consecutive failures since the card was revealed.
     private var consecutivePostRevealFailures = 0
 
+    /// A visible card was rotated and no re-match has answered since. Whichever re-match answers
+    /// first, the rotation's own or a geometry change racing it, applies the rotation rule.
+    private var isAwaitingRotatedMatch = false
+
     /// When resolution first started, for the not-found signal's elapsed time.
     private var startedAt: Date?
 
@@ -164,11 +168,16 @@ internal final class TooltipTargetCoordinator {
         start(retryIntervals: retryIntervals)
     }
 
-    /// Retries after rotation while hidden. Once visible, bounds tracking owns
-    /// re-resolution so rotation does not also consume recovery ladder entries.
+    /// Retries after rotation while hidden. Once visible, the next re-match decides: the new layout may
+    /// have moved the target out of view without removing it, so a miss returns the card to recovery,
+    /// which parks it until the target is back, instead of spending the target-loss budget.
     func handleRotation() {
-        guard !isRevealed else { return }
-        recovery?.attemptNow()
+        guard isRevealed else {
+            recovery?.attemptNow()
+            return
+        }
+        isAwaitingRotatedMatch = true
+        handlePostRevealChange()
     }
 
     /// Records that the card is now visible, and starts watching its geometry and its host window.
@@ -203,6 +212,7 @@ internal final class TooltipTargetCoordinator {
         postRevealObserver?.stop()
         postRevealObserver = nil
         isTrackingGeometry = false
+        isAwaitingRotatedMatch = false
     }
 
     // MARK: Resolution
@@ -275,8 +285,14 @@ internal final class TooltipTargetCoordinator {
     private func handlePostRevealChange() {
         resolve { [weak self] error in
             guard let self else { return }
+            let followsRotation = self.isAwaitingRotatedMatch
+            self.isAwaitingRotatedMatch = false
             guard error != nil else {
                 self.consecutivePostRevealFailures = 0
+                return
+            }
+            guard !followsRotation else {
+                self.resumeRecovery()
                 return
             }
             self.consecutivePostRevealFailures += 1
@@ -287,6 +303,16 @@ internal final class TooltipTargetCoordinator {
             self.stop()
             self.onTargetLost?()
         }
+    }
+
+    /// Hands a visible card back to the pre-reveal rules: misses park it, the ladder and the host's
+    /// scrolls retry it, and the next match reveals it again and resumes tracking.
+    private func resumeRecovery() {
+        stop()
+        isRevealed = false
+        consecutivePostRevealFailures = 0
+        recovery = makeRecovery()
+        recovery?.attemptNow()
     }
 
     /// A newer re-match, a stop or a retarget makes the recheck stale.

@@ -146,6 +146,44 @@ final class TooltipStillnessTests: XCTestCase {
         XCTAssertEqual(lost, 1)
     }
 
+    func testAVisibleTargetThatARotationMovesOutOfView_parksInsteadOfBeingLost_andRevealsOnceBack() {
+        var isFound = true
+        var reveals = 0
+        var parks = 0
+        var lost = 0
+        let clock = StillnessClock()
+        let coordinator = TooltipTargetCoordinator(
+            resolveTarget: { $0(isFound ? Self.found(top: 0) : .failure(.notFound)) },
+            isScreenAtEnd: { $0(false) }
+        )
+        coordinator.scheduleStillnessCheck = clock.schedule
+        coordinator.onResolved = { _ in reveals += 1 }
+        coordinator.onAttemptFailed = { parks += 1 }
+        coordinator.onTargetLost = { lost += 1 }
+        addTeardownBlock { coordinator.stop() }
+        let container = UIView(frame: CGRect(x: 0, y: 0, width: 100, height: 200))
+        let rotate = { (size: CGSize) in
+            container.frame.size = size
+            container.layoutIfNeeded()
+            coordinator.handleRotation()
+        }
+        coordinator.start(retryIntervals: [])
+        clock.tick()
+        coordinator.beginTracking(in: container)
+
+        isFound = false
+        rotate(CGSize(width: 200, height: 100))
+        clock.tick()
+        let parksInLandscape = parks
+        isFound = true
+        rotate(CGSize(width: 100, height: 200))
+        clock.tick()
+
+        XCTAssertEqual(lost, 0)
+        XCTAssertGreaterThan(parksInLandscape, 0)
+        XCTAssertEqual(reveals, 2)
+    }
+
     // MARK: Scrolling pauses the ladder
 
     func testAScroll_cancelsThePendingRetry_andTheLadderResumesAfterTheSettle() {
