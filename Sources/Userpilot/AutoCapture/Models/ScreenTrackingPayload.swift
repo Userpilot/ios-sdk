@@ -81,11 +81,17 @@ extension ScreenTrackingPayload {
     /// registered component, which additionally identifies the destination.
     func toLightScreenEvent(source: String) -> Event {
         var metadata = [Constants.AutoCapture.source: source]
-        if let component = screenComponent?.trim(), !component.isEmpty,
-           component.utf8.count <= Self.maxScreenLabelBytes {
+        if let component = boundedScreenComponent {
             metadata[Constants.AutoCapture.screenComponent] = component
         }
         return Event(type: .screen(currentScreen), properties: metadata)
+    }
+
+    /// The trimmed component, or nil when it is blank or longer than 256 UTF-8 bytes.
+    private var boundedScreenComponent: String? {
+        guard let component = screenComponent?.trim(), !component.isEmpty,
+              component.utf8.count <= Self.maxScreenLabelBytes else { return nil }
+        return component
     }
 
     private static let maxScreenLabelBytes = 256
@@ -134,8 +140,8 @@ extension ScreenTrackingPayload {
         return dict
     }
 
-    /// Native interaction context omits an empty navigation title and carries the hierarchy and stack
-    /// captured with the screen event; other screen-only metadata stays off.
+    /// Native interaction context omits an empty navigation title and carries the hierarchy, stack and
+    /// manual component sent with the screen event; other screen-only metadata stays off.
     func toEventDictionary() -> [String: String] {
         var screen = [
             Constants.AutoCapture.screenTitle: hostedScreenName ?? screenClass,
@@ -150,12 +156,20 @@ extension ScreenTrackingPayload {
         if let screenStack {
             screen[Constants.AutoCapture.screenStack] = screenStack
         }
+        if let boundedScreenComponent {
+            screen[Constants.AutoCapture.screenComponent] = boundedScreenComponent
+        }
         return screen
     }
 
-    /// Wrapper interactions provide their own hierarchy and use only the tracked class as title.
+    /// Wrapper interactions provide their own hierarchy; they repeat the tracked class as title and the
+    /// component the screen event sent.
     func toWrapperEventDictionary() -> [String: String] {
-        [Constants.AutoCapture.screenTitle: screenClass]
+        var screen = [Constants.AutoCapture.screenTitle: screenClass]
+        if let boundedScreenComponent {
+            screen[Constants.AutoCapture.screenComponent] = boundedScreenComponent
+        }
+        return screen
     }
 }
 

@@ -586,7 +586,11 @@ extension AnalyticsPublisher {
         if let title = event.screenTitle {
             if config.shouldSyncManualScreenForInteractionPayload() {
                 screenNameTracker.updateScreen(
-                    with: ScreenTrackingPayload(screenTitle: title, appFramework: config.resolvedFramework(nil))
+                    with: ScreenTrackingPayload(
+                        screenTitle: title,
+                        appFramework: config.resolvedFramework(nil),
+                        screenComponent: event.screenComponent
+                    )
                 )
             }
         }

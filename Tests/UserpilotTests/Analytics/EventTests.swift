@@ -103,6 +103,22 @@ final class EventTests: XCTestCase {
         XCTAssertNil(screen(String(repeating: "a", count: 257)).screenComponent)
     }
 
+    func testInteractionScreen_repeatsTheComponentTheScreenEventSent() {
+        let key = Constants.AutoCapture.screenComponent
+        let components = [" CheckoutPage ", " ", String(repeating: "a", count: 257), String(repeating: "é", count: 129)]
+        for component in components {
+            let payload = ScreenTrackingPayload(screenTitle: "/", screenComponent: component)
+            let sent = payload.toLightScreenEvent(source: "auto").screenComponent
+
+            XCTAssertEqual(payload.toWrapperEventDictionary()[key], sent)
+            XCTAssertEqual(payload.toEventDictionary()[key], sent)
+        }
+        XCTAssertEqual(
+            ScreenTrackingPayload(screenTitle: "/", screenComponent: "CheckoutPage").toWrapperEventDictionary(),
+            [Constants.AutoCapture.screenTitle: "/", key: "CheckoutPage"]
+        )
+    }
+
     func testEventDerivedAnalyticsTypeForScreenAndIdentify() {
         let screen = Event(type: .screen("Home"))
         let identify = Event(type: .identify("user-1"))
