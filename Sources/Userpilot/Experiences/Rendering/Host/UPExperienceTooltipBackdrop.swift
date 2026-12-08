@@ -21,7 +21,7 @@ internal final class UPExperienceTooltipBackdrop: UIView {
 
     // MARK: Properties
 
-    /// Runs the authored action for a tap inside the keyhole, after the target ran its own.
+    /// Runs the authored action for a tap inside the keyhole, before the target runs its own.
     /// `nil` leaves the target only its own action; a tap on the dim does nothing either way.
     var onTargetTapped: (() -> Void)? {
         didSet { refreshAccessibility() }

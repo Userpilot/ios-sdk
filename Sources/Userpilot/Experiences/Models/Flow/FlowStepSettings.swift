@@ -18,7 +18,7 @@ internal struct FlowStepSettings: Codable, Equatable {
     /// Tooltip `auto`/`above`/`below`, modal `top`/`middle`, slideout `bottom`/`center`.
     let position: FlowStepPosition?
 
-    /// Tooltip only: `target_tap` advances on a tap on the target; anything else advances on the button.
+    /// Tooltip only, and not read: a tooltip step advances on a tap on its target and on its button alike.
     let advanceOn: FlowAdvanceOn?
 
     /// Read only when a tooltip's target can't be used.

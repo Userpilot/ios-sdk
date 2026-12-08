@@ -29,16 +29,12 @@ internal protocol ExperiencesPublishing: AnyObject {
     func updateScreen(_ screenName: String)
 
     /// Reports an app screen immediately, independently of analytics delivery.
-    @discardableResult
-    func updateScreen(_ event: Event) -> UUID?
+    func updateScreen(_ event: Event)
 
-    /// Original latest native event, including local visit correlation for generated requests.
+    /// Original latest native event.
     var currentScreenEvent: Event? { get }
 
-    /// Opt-in responses arrive through the originating analytics send, retaining its visit identity.
-    func receiveScreenResponse(_ payload: Payload, _ message: Message, success: Bool, visitID: UUID?)
-
-    /// Screen name used for targeting. The full event retains visit identity in `currentScreenEvent`.
+    /// Screen name used for experience targeting.
     var getCurrentScreen: String { get }
 
     /// The host app's close (`manualClose: true`): a seen experience is dismissed with its state, then the
@@ -109,13 +105,9 @@ extension ExperiencesPublishing {
 
     var currentScreenEvent: Event? { nil }
 
-    func receiveScreenResponse(_ payload: Payload, _ message: Message, success: Bool, visitID: UUID?) {}
-
-    @discardableResult
-    func updateScreen(_ event: Event) -> UUID? {
-        guard event.isFakeReload == nil, let screenName = event.screenTitle else { return nil }
+    func updateScreen(_ event: Event) {
+        guard event.isFakeReload == nil, let screenName = event.screenTitle else { return }
         updateScreen(screenName)
-        return nil
     }
 
     var activeRendererID: UUID? { nil }
@@ -142,7 +134,6 @@ internal final class ExperiencesPublisher: ExperiencesPublishing, SocketSubscrip
     private final class Operation {
         let trigger: Trigger
         let generation: UUID
-        let screenVisitID: UUID?
         var presentation: Presentation?
         let isCancelled = AtomicReference(false)
         var experience: ExperienceContent?
@@ -171,11 +162,10 @@ internal final class ExperiencesPublisher: ExperiencesPublishing, SocketSubscrip
         /// True once a Flow walk presented a segment, paused or not, so its end follows the walk's reload rule.
         var isFlowWalk: Bool { experience?.flowSegment() != nil }
 
-        init(trigger: Trigger, generation: UUID, experience: ExperienceContent? = nil, screenVisitID: UUID? = nil) {
+        init(trigger: Trigger, generation: UUID, experience: ExperienceContent? = nil) {
             self.trigger = trigger
             self.generation = generation
             self.experience = experience
-            self.screenVisitID = screenVisitID
         }
     }
 
@@ -210,12 +200,9 @@ internal final class ExperiencesPublisher: ExperiencesPublishing, SocketSubscrip
     /// so a late event from a removed renderer cannot affect its replacement. Only main touches the controller.
     private final class Presentation {
         let id = UUID()
-        let screenVisitID: UUID?
         weak var controller: UIViewController?
         /// Captured on admission so a later scene detach or overlay move cannot change which host owns this renderer.
         weak var lifecycleHost: UIResponder?
-
-        init(screenVisitID: UUID? = nil) { self.screenVisitID = screenVisitID }
     }
 
     private weak var container: DIContainer?
@@ -370,7 +357,6 @@ internal final class ExperiencesPublisher: ExperiencesPublishing, SocketSubscrip
     /// Recheck after asynchronous work: reference identity rejects replacement, generation rejects logout.
     private func owns(_ operation: Operation) -> Bool {
         current === operation && operation.generation == generation.value
-            && (operation.screenVisitID == nil || operation.screenVisitID == currentScreenEvent?.screenVisitID)
     }
 
     /// Resolve UI callbacks once on the owning queue, then pass the validated operation onward.
@@ -414,8 +400,7 @@ extension ExperiencesPublisher {
                 publisher.logger.info("Manual experience dropped - another experience is in progress")
                 return
             }
-            let operation = Operation(trigger: .manual, generation: publisher.generation.value,
-                                      screenVisitID: publisher.currentScreenEvent?.screenVisitID)
+            let operation = Operation(trigger: .manual, generation: publisher.generation.value)
             publisher.current = operation
             publisher.publishReadState()
             publisher.request(FetchExperienceEvent(experienceId: experienceId), for: operation)
@@ -425,11 +410,7 @@ extension ExperiencesPublisher {
     /// Admits backend-selected screen or track experience. Idle starts preparation; busy or capturing drops it.
     /// Returns true when the experience took ownership, carrying `owedReload` before preparation can end it.
     @discardableResult
-    private func accept(
-        _ experience: ExperienceContent,
-        screenVisitID: UUID? = nil,
-        owedReload: Bool = false
-    ) -> Bool {
+    private func accept(_ experience: ExperienceContent, owedReload: Bool = false) -> Bool {
         assertOnQueue()
         guard !isBlockedByCaptureMode() else { return false }
         guard !isPreviewing else { return false }
@@ -441,8 +422,7 @@ extension ExperiencesPublisher {
             logger.info("Experience dropped - another experience is in progress")
             return false
         }
-        let operation = Operation(trigger: .automatic, generation: generation.value, experience: experience,
-                                  screenVisitID: screenVisitID ?? currentScreenEvent?.screenVisitID)
+        let operation = Operation(trigger: .automatic, generation: generation.value, experience: experience)
         operation.owedReload = owedReload
         current = operation
         publishReadState()
@@ -469,8 +449,6 @@ extension ExperiencesPublisher {
 
     /// Screen replies remain shared notifications; experience/theme requests own their completions.
     func onSocketEventSent(_ eventName: String, _ payload: Payload, _ message: Message, _ eventSent: Bool) {
-        // Class-aware mode consumes per-send completions, never the same response twice.
-        guard !config.enableScreenClassIdentity else { return }
         guard eventName == Constants.Event.screenEvent, !reads.value.busy else { return }
         onQueue { publisher in
             guard !publisher.isPreviewing else { return }
@@ -478,18 +456,9 @@ extension ExperiencesPublisher {
         }
     }
 
-    func receiveScreenResponse(_ payload: Payload, _ message: Message, success: Bool, visitID: UUID?) {
-        guard !reads.value.busy else { return }
-        onQueue { publisher in
-            guard !publisher.isPreviewing,
-                  visitID == nil || visitID == publisher.currentScreenEvent?.screenVisitID else { return }
-            publisher.receiveScreen(payload, message, success: success, visitID: visitID)
-        }
-    }
-
     /// Admits a screen reply unless a newer screen event waits in the analytics queue, meaning the user has
     /// moved on; the reply is then not even decoded. This is the only screen check, for every content type.
-    private func receiveScreen(_ payload: Payload, _ message: Message, success: Bool, visitID: UUID? = nil) {
+    private func receiveScreen(_ payload: Payload, _ message: Message, success: Bool) {
         assertOnQueue()
         guard success else { return }
         if analytics.hasQueuedScreenEvent(payload) {
@@ -498,7 +467,7 @@ extension ExperiencesPublisher {
         }
         guard let response = message.payload.toJSONString(),
               let experience = response.experienceCandidates(logger: logger).first else { return }
-        accept(experience, screenVisitID: visitID)
+        accept(experience)
     }
 
     /// Continues the current manual fetch. A failed or empty reply releases the gate.
@@ -799,7 +768,7 @@ extension ExperiencesPublisher {
     ) {
         assertOnQueue()
         guard owns(operation), move(operation, on: .presentationStarted) else { return }
-        let shown = Presentation(screenVisitID: operation.screenVisitID)
+        let shown = Presentation()
         operation.presentation = shown
         publishReadState()
         let screen = getCurrentScreen
@@ -819,8 +788,7 @@ extension ExperiencesPublisher {
         assertOnMain()
         let state = reads.value
         guard state.isVisible, state.presentation === shown,
-              state.generation == generation.value,
-              shown.screenVisitID == nil || shown.screenVisitID == state.screenEvent?.screenVisitID else { return }
+              state.generation == generation.value else { return }
         // Work that was preparing or delayed when capture mode started never shows or sends a seen event.
         guard !isBlockedByCaptureMode() else {
             didDismissOnMain(shown)
@@ -1153,48 +1121,32 @@ extension ExperiencesPublisher {
     }
 
     /// Publishes an app screen immediately; on a screen change the queue then resets NPS, drops the held push
-    /// and closes the current experience silently. Repeated identities and generated reloads retain the visit;
+    /// and closes the current experience silently. Repeated names and generated reloads keep the screen;
     /// preview survives navigation.
-    @discardableResult
-    func updateScreen(_ event: Event) -> UUID? {
-        guard event.isFakeReload == nil, let screenName = event.screenTitle else { return nil }
+    func updateScreen(_ event: Event) {
+        guard event.isFakeReload == nil, let screenName = event.screenTitle else { return }
         var changed = false
-        var visitID: UUID?
         reads.update {
             var state = $0
-            changed = config.enableScreenClassIdentity
-                ? state.screenEvent?.screenIdentityKey(classAware: true) != event.screenIdentityKey(classAware: true)
-                : state.screen != screenName
-            var captured = event
-            if config.enableScreenClassIdentity, event.nativeSwiftUIScreenClass != nil {
-                visitID = changed ? UUID() : (state.screenEvent?.screenVisitID ?? UUID())
-            }
-            captured.screenVisitID = visitID
-            state.screenEvent = captured
+            changed = state.screen != screenName
+            state.screenEvent = event
             state.screen = screenName
             return state
         }
-        guard changed else { return visitID }
+        guard changed else { return }
         onQueue { publisher in
             // A newer background screen update can overtake this queued transition.
-            guard publisher.getCurrentScreen == screenName,
-                  visitID == publisher.currentScreenEvent?.screenVisitID else { return }
+            guard publisher.getCurrentScreen == screenName else { return }
             publisher.npsShownOnCurrentScreen = false
             publisher.heldPush.clear()
             guard !publisher.isPreviewing else { return }
             publisher.closeSilently()
         }
-        return visitID
     }
 
     /// Drops any preview or held push, resets the NPS limit, and closes silently.
     func logout() {
         generation.value = UUID() // Stop old renderer/service callbacks before asynchronous teardown.
-        reads.update {
-            var state = $0
-            if state.screenEvent?.screenVisitID != nil { state.screenEvent?.screenVisitID = UUID() }
-            return state
-        }
         onQueue(checkGeneration: false) { publisher in
             publisher.replacementPreview = nil
             publisher.npsShownOnCurrentScreen = false

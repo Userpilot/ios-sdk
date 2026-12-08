@@ -34,9 +34,6 @@ internal struct Event {
     /// non-fake screen, and true for a fake reload. Excluded from offline encoding.
     var isFakeReload: Bool?
 
-    /// In-memory visit correlation for opt-in native screens. Never encoded or sent to the backend.
-    var screenVisitID: UUID?
-
     init(
         type: EventType,
         properties: Payload = nil,
@@ -57,23 +54,6 @@ internal struct Event {
 // MARK: - EventType helpers
 
 extension Event {
-    /// Uses only captured native SwiftUI metadata; manual, wrapper and missing-class events fall back.
-    var nativeSwiftUIScreenClass: String? {
-        guard isScreenEvent,
-              properties?[Constants.AutoCapture.source] as? String == Constants.AutoCapture.autoCaptureSourceValue,
-              properties?[Constants.AutoCapture.uiFramework] as? String == Userpilot.AppFramework.SwiftUI.rawValue,
-              let screenClass = properties?[Constants.AutoCapture.screenClass] as? String,
-              !screenClass.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-        return screenClass
-    }
-
-    /// Internal identity only. Length-prefixing keeps names and generic class strings unambiguous.
-    func screenIdentityKey(classAware: Bool) -> String? {
-        guard let title = screenTitle else { return nil }
-        guard classAware, let screenClass = nativeSwiftUIScreenClass else { return title }
-        return "native-swiftui:\(title.utf8.count):\(title)\(screenClass.utf8.count):\(screenClass)"
-    }
-
     var isIdentifyEvent: Bool {
         return type.isIdentifyEvent
     }

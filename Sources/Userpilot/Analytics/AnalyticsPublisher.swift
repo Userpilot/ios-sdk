@@ -271,7 +271,7 @@ extension AnalyticsPublisher {
         debugEventStore.record(event)
         // Navigation reaches experiences now; analytics screen state advances in FIFO order.
         if event.isScreenEvent, event.isFakeReload == nil {
-            event.screenVisitID = experiencesPublisher?.updateScreen(event)
+            experiencesPublisher?.updateScreen(event)
         }
         guard sessionMonitor?.isAppActive == true else { return }
         if event.isIdentifyEvent {
@@ -357,12 +357,11 @@ extension AnalyticsPublisher {
             // Admit once, before retaining. A host resume rejected by the experience cooldown must
             // neither consume the throttle nor stand in for the required dismissal refresh.
             let precedingScreen = pending.last(where: { $0.event.isScreenEvent })?.event ?? screen?.event
-            let identity = event.screenIdentityKey(classAware: config.enableScreenClassIdentity)
-            let changed = precedingScreen?.screenIdentityKey(classAware: config.enableScreenClassIdentity) != identity
+            let changed = precedingScreen?.screenTitle != event.screenTitle
             guard event.isFakeReload != nil || changed || experiencesPublisher?.canRequestScreenEvent() == true else {
                 return
             }
-            guard !throttle.shouldThrottleScreenEvent(screenTitle: identity ?? "") else { return }
+            guard !throttle.shouldThrottleScreenEvent(screenTitle: event.screenTitle ?? "") else { return }
         }
         pending.append(Entry(event: event))
     }
@@ -419,12 +418,7 @@ extension AnalyticsPublisher {
         if awaitReply { inFlight = .analytics(sent) }
 
         socketManager.publish(event.eventName, payload: payload, shouldSend: { !sent.isCancelled.value },
-                       completion: { [weak self] message, success in
-            if let self, self.config.enableScreenClassIdentity, event.isScreenEvent, !sent.isCancelled.value {
-                self.experiencesPublisher?.receiveScreenResponse(
-                    payload, message, success: success, visitID: event.screenVisitID
-                )
-            }
+                       completion: { [weak self] _, success in
             if awaitReply { self?.didSend(sent, success: success) }
         })
         if event.isScreenEvent {
@@ -568,8 +562,7 @@ extension AnalyticsPublisher {
     /// replacement of the ScreenSessionStateMachine reference, not just its internal sets.
     @discardableResult
     private func setUpScreen(_ event: Event) -> Bool {
-        let changed = screen?.event.screenIdentityKey(classAware: config.enableScreenClassIdentity)
-            != event.screenIdentityKey(classAware: config.enableScreenClassIdentity)
+        let changed = screen?.event.screenTitle != event.screenTitle
         if screen != nil, canRequestEvent, changed { userSessionStateMachine.markScreenChanged() }
         screen = ScreenSessionStateMachine(
             event: event,
@@ -612,9 +605,7 @@ extension AnalyticsPublisher {
     private func ensureScreen() {
         guard screen == nil, storage.userId.isNotEmpty,
               let title = experiencesPublisher?.getCurrentScreen, !title.isEmpty else { return }
-        // Opt-in screens tracked before identify retain their captured class and visit correlation.
-        let captured = config.enableScreenClassIdentity ? experiencesPublisher?.currentScreenEvent : nil
-        screen = ScreenSessionStateMachine(event: captured ?? Event(type: .screen(title)))
+        screen = ScreenSessionStateMachine(event: Event(type: .screen(title)))
         publishReadState()
     }
 
@@ -623,11 +614,6 @@ extension AnalyticsPublisher {
         ensureScreen()
         guard var event = screen?.event else { return }
         event.isFakeReload = isFakeReload
-        if config.enableScreenClassIdentity,
-           let current = experiencesPublisher?.currentScreenEvent,
-           current.screenIdentityKey(classAware: true) == event.screenIdentityKey(classAware: true) {
-          event.screenVisitID = current.screenVisitID
-        }
         pending.append(Entry(event: event))
     }
 
@@ -646,7 +632,7 @@ extension AnalyticsPublisher {
     /// An existing throttle window cannot reject it; ordinary reloads retain their queue/throttle checks.
     private func admitReload(isFakeReload: Bool) -> Bool {
         guard closing == nil, canRequestEvent, let screen else { return false }
-        let title = screen.event.screenIdentityKey(classAware: config.enableScreenClassIdentity) ?? ""
+        let title = screen.event.screenTitle ?? ""
         if isFakeReload {
             // A queued screen already asks for content. Other events retain FIFO ahead of this refresh.
             guard !pending.contains(where: { $0.event.isScreenEvent }) else { return false }

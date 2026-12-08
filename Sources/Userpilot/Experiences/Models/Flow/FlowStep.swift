@@ -130,20 +130,19 @@ internal extension Step {
 
     /// Gap, edge margin and highlight are the renderer's fixed `Constants.Theme` tooltip values, never backend
     /// values, and the pointer is always off. The step's `settings.backdrop` reaches the dim through its merged
-    /// theme only. A `target_tap` step advances on its target and renders no button line, even when the payload
-    /// sends one. A step with no button line advances on its target too, since a tap on it is the user's way on.
+    /// theme only. Every step advances on a tap on its target, like its button, whatever `advance_on` says.
+    /// The backend sends a button line even when the author turned the button off, which it marks with
+    /// `advance_on: target_tap` only, so such a step drops that line.
     func asTooltipStep() -> Step {
-        let hasButton = sections.contains { $0.lines.contains { $0.type == .button } }
-        let advancesOnTarget = settings?.advanceOn == .targetTap || !hasButton
         let presentation = StepPresentation(
             preferredPlacement: settings?.position?.tooltipPlacement,
             pointer: TooltipPointer(enabled: false),
-            targetTapAction: advancesOnTarget ? "next" : nil
+            targetTapAction: "next"
         )
         return Step(
             id: id,
             order: order,
-            sections: advancesOnTarget ? sections.withoutButtonLines() : sections,
+            sections: settings?.advanceOn == .targetTap ? sectionsWithoutButton : sections,
             buttonAction: buttonAction,
             mobileTheme: mobileTheme,
             targeting: target?.toStepTargeting(),
@@ -154,18 +153,16 @@ internal extension Step {
             target: target
         )
     }
+
+    private var sectionsWithoutButton: [Section] {
+        sections
+            .map { Section(lines: $0.lines.filter { $0.type != .button }) }
+            .filter { !$0.lines.isEmpty }
+    }
 }
 
 // MARK: - Section
 
 internal struct Section: Codable {
     let lines: [Line]
-}
-
-internal extension Array where Element == Section {
-    /// The sections without their button lines; a section left with no lines is dropped.
-    func withoutButtonLines() -> [Section] {
-        map { Section(lines: $0.lines.filter { $0.type != .button }) }
-            .filter { !$0.lines.isEmpty }
-    }
 }

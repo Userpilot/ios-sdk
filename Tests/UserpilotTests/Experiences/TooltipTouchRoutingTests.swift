@@ -17,6 +17,21 @@ final class TooltipTouchRoutingTests: XCTestCase {
     private let target = CGRect(x: 0, y: 100, width: 400, height: 300)
     private let card = CGRect(x: 50, y: 150, width: 300, height: 150)
 
+    func testTargetTapIsReportedBeforeTouchDeliveryReturnsToTheHost() {
+        final class TargetTouch: UITouch {
+            override func location(in view: UIView?) -> CGPoint { CGPoint(x: 75, y: 200) }
+        }
+        let touch = TargetTouch()
+        let event = UIEvent()
+        var reported: [CGPoint] = []
+        let observer = TargetTapObserver { reported.append($0) }
+
+        observer.touchesBegan([touch], with: event)
+        observer.touchesEnded([touch], with: event)
+
+        XCTAssertEqual(reported, [touch.location(in: nil)])
+    }
+
     func testATouchOnTheCardOverTheTarget_staysOnTheCard() {
         let wrapper = makeWrapper(targetTapAction: { XCTFail("the card's touch must not act as the target") })
 

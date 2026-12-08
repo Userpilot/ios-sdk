@@ -98,7 +98,7 @@ final class FlowWalkTests: XCTestCase {
         XCTAssertEqual(presentation.targetTapActionId, "next")
     }
 
-    func testTargetTapTooltip_advancesOnItsTarget_andDropsItsButtonLine() throws {
+    func testEveryTooltipStep_advancesOnItsTarget_andOneThatAdvancesOnATargetTapDropsItsButtonLine() throws {
         let heading = Line(type: .heading, attrs: nil, content: nil)
         let button = Line(type: .button, attrs: nil, content: nil)
         let tapStep = step(
@@ -113,7 +113,7 @@ final class FlowWalkTests: XCTestCase {
 
         XCTAssertEqual(steps[0].presentation.targetTapActionId, "next")
         XCTAssertEqual(steps[0].sections.map { $0.lines.map(\.type) }, [[.heading]])
-        XCTAssertNil(steps[1].presentation.targetTapActionId)
+        XCTAssertEqual(steps[1].presentation.targetTapActionId, "next")
         XCTAssertEqual(steps[1].sections.map { $0.lines.map(\.type) }, [[.heading, .button]])
     }
 
