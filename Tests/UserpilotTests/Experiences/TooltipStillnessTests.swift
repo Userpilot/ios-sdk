@@ -184,6 +184,31 @@ final class TooltipStillnessTests: XCTestCase {
         XCTAssertEqual(reveals, 2)
     }
 
+    func testAShownStepWhoseTargetARotationHides_sendsNoAlertOnAScreenAtItsEnd() {
+        var isFound = true
+        var alerts = 0
+        let clock = StillnessClock()
+        let coordinator = TooltipTargetCoordinator(
+            resolveTarget: { $0(isFound ? Self.found(top: 0) : .failure(.notFound)) },
+            isScreenAtEnd: { $0(true) }
+        )
+        coordinator.scheduleStillnessCheck = clock.schedule
+        coordinator.onTargetNotFound = { _, _, _ in alerts += 1 }
+        addTeardownBlock { coordinator.stop() }
+        let container = UIView(frame: CGRect(x: 0, y: 0, width: 100, height: 200))
+        coordinator.start(retryIntervals: [])
+        clock.tick()
+        coordinator.beginTracking(in: container)
+
+        isFound = false
+        container.frame.size = CGSize(width: 200, height: 100)
+        container.layoutIfNeeded()
+        coordinator.handleRotation()
+        clock.tick()
+
+        XCTAssertEqual(alerts, 0)
+    }
+
     // MARK: Scrolling pauses the ladder
 
     func testAScroll_cancelsThePendingRetry_andTheLadderResumesAfterTheSettle() {

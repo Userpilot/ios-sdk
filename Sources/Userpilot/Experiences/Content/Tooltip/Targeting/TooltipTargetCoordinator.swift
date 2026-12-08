@@ -75,6 +75,9 @@ internal final class TooltipTargetCoordinator {
     /// Whether the card is on screen. Switches the failure rules above.
     private var isRevealed = false
 
+    /// The current step was shown, so its target existed; a failed search after that is never reported.
+    private var hasShownStep = false
+
     private var isTrackingGeometry = false
 
     /// Consecutive failures since the card was revealed.
@@ -146,6 +149,7 @@ internal final class TooltipTargetCoordinator {
     /// screen is at its end, so the user has seen all of it; any other failure is reported now.
     /// A newer search, a stop or a retarget makes a pending screen-end answer stale.
     private func searchFailed(_ error: TargetResolutionError, attempts: Int) {
+        guard !hasShownStep else { return }
         let elapsed = startedAt.map { Int(Date().timeIntervalSince($0) * 1_000) } ?? 0
         guard case .notFound = error else {
             onTargetNotFound?(error, attempts, elapsed)
@@ -163,6 +167,7 @@ internal final class TooltipTargetCoordinator {
     func retarget(retryIntervals: [Int]) {
         stop()
         isRevealed = false
+        hasShownStep = false
         consecutivePostRevealFailures = 0
         attemptCount = 0
         start(retryIntervals: retryIntervals)
@@ -186,6 +191,7 @@ internal final class TooltipTargetCoordinator {
     ///   the signal that the card needs re-placing.
     func beginTracking(in container: UIView) {
         isRevealed = true
+        hasShownStep = true
         consecutivePostRevealFailures = 0
 
         guard !isTrackingGeometry else { return }
