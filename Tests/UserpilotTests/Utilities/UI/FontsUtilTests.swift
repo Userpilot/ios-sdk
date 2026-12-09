@@ -3,6 +3,7 @@
 //  Userpilot SDK
 //
 
+import CoreText
 import XCTest
 @testable import Userpilot
 
@@ -30,6 +31,27 @@ final class FontsUtilTests: XCTestCase {
         XCTAssertNotNil(UIFontDescriptor.SystemDesign(string: "Serif"))
         XCTAssertNil(UIFontDescriptor.SystemDesign(string: "Sans"))
         XCTAssertNil(UIFontDescriptor.SystemDesign(string: nil))
+    }
+
+    func testRoundedItalic_isSlantedBecauseTheDesignHasNoItalicFace() {
+        let font = UIFont.matching(fontName: "Rounded", fontWeight: [.traitItalic], fontSize: 16)
+
+        XCTAssertGreaterThan(CTFontGetMatrix(font as CTFont).c, 0)
+        XCTAssertTrue(font.fontName.localizedCaseInsensitiveContains("rounded"), font.fontName)
+    }
+
+    func testRoundedBoldItalic_staysBoldAndIsSlanted() {
+        let font = UIFont.matching(fontName: "Rounded", fontWeight: [.traitBold, .traitItalic], fontSize: 16)
+
+        XCTAssertTrue(font.fontDescriptor.symbolicTraits.contains(.traitBold))
+        XCTAssertGreaterThan(CTFontGetMatrix(font as CTFont).c, 0)
+    }
+
+    func testSerifItalic_usesItsRealItalicFaceWithoutSlanting() {
+        let font = UIFont.matching(fontName: "Serif", fontWeight: [.traitItalic], fontSize: 16)
+
+        XCTAssertTrue(font.fontDescriptor.symbolicTraits.contains(.traitItalic))
+        XCTAssertEqual(CTFontGetMatrix(font as CTFont).c, 0)
     }
 
     func testMatchingWithoutFontNameUsesSystemFontWithRequestedTraits() {

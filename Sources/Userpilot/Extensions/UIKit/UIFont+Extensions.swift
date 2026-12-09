@@ -112,9 +112,24 @@ internal extension UIFont {
 
 private extension UIFontDescriptor {
     /// UIKit may reject a trait combination; callers retain their existing fallback descriptor.
+    ///
+    /// A family without an italic face, such as the Rounded system design, answers an italic request with its
+    /// upright face while still reporting the italic trait, and UIKit does not synthesize one. Matching the
+    /// upright face's name is the reliable tell, and that face is slanted instead.
     func font(withTraits traits: [UIFontDescriptor.SymbolicTraits], size: CGFloat) -> UIFont? {
-        withSymbolicTraits(UIFontDescriptor.SymbolicTraits(traits)).map { UIFont(descriptor: $0, size: size) }
+        let requested = UIFontDescriptor.SymbolicTraits(traits)
+        guard let matched = withSymbolicTraits(requested) else { return nil }
+        let font = UIFont(descriptor: matched, size: size)
+        guard requested.contains(.traitItalic),
+              let upright = withSymbolicTraits(requested.subtracting(.traitItalic)),
+              UIFont(descriptor: upright, size: size).fontName == font.fontName else { return font }
+        return UIFont(descriptor: matched.withMatrix(.syntheticItalic), size: size)
     }
+}
+
+private extension CGAffineTransform {
+    /// The 12° slant of SF Pro's own italic.
+    static let syntheticItalic = CGAffineTransform(a: 1, b: 0, c: tan(12 * .pi / 180), d: 1, tx: 0, ty: 0)
 }
 
 private extension Array where Element == UIFontDescriptor.SymbolicTraits {
