@@ -35,15 +35,6 @@ internal final class CarouselExperienceViewController: UIViewController {
         return progressView
     }()
 
-    /// Bar-style progress indicator along the top edge. Shown instead of the dots (`viewStepsProgress`) only when
-    /// this carousel is one step of a Flow and the step's theme sets the progress style to `bar`; hidden otherwise.
-    internal lazy var viewStepsBarProgress: UPStepsBarProgressView = {
-        let progressView = UPStepsBarProgressView()
-        progressView.translatesAutoresizingMaskIntoConstraints = false
-        progressView.isHidden = true
-        return progressView
-    }()
-
     /// Collection view displaying the carousel steps.
     @IBOutlet internal weak var collectionView: UICollectionView! {
         didSet {

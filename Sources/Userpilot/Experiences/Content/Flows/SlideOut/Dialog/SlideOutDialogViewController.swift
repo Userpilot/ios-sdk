@@ -20,7 +20,6 @@ internal final class SlideOutDialogViewController: DialogViewController {
     internal lazy var slideOutContainerView: SlideOutContainerView = {
         let slideOutContainerView = SlideOutContainerView()
         slideOutContainerView.translatesAutoresizingMaskIntoConstraints = false
-        slideOutContainerView.cardTopInset = Constants.Theme.contentMargin
         return slideOutContainerView
     }()
 
