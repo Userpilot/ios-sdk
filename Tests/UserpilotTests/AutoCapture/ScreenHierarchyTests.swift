@@ -78,7 +78,25 @@ final class ScreenHierarchyTests: XCTestCase {
         // the transition, so the presenter's hierarchy stands in for the presented screen's.
         navigation.present(DetailViewController(), animated: false)
 
-        XCTAssertEqual(home.buildScreenHierarchy(), "UINavigationController/HomeViewController/DetailViewController")
+        XCTAssertEqual(
+            home.buildScreenHierarchy(),
+            "UINavigationController/HomeViewController/DetailViewController[bottom_sheet]"
+        )
+    }
+
+    func testHierarchy_marksAFullScreenPresentationAsModalAndOnlyItsRoot() {
+        let home = HomeViewController()
+        let navigation = UINavigationController(rootViewController: home)
+        show(navigation)
+
+        let presented = UINavigationController(rootViewController: DetailViewController())
+        presented.modalPresentationStyle = .fullScreen
+        navigation.present(presented, animated: false)
+
+        XCTAssertEqual(
+            home.buildScreenHierarchy(),
+            "UINavigationController/HomeViewController/UINavigationController[modal]/DetailViewController"
+        )
     }
 
     func testHierarchy_skipsPresentedAlerts() {
