@@ -15,7 +15,6 @@ internal struct UPExperienceTooltip: View {
         let index: Int
     }
 
-    @SwiftUI.Environment(\.experienceStyle) private var style
     let content: TooltipContent
     let width: CGFloat
     let page: Page
@@ -27,8 +26,6 @@ internal struct UPExperienceTooltip: View {
     let action: (ButtonAction?) -> Void
     let close: () -> Void
 
-    private var hasFooter: Bool { progress != nil && (style.dots || style.counter) }
-
     var body: some View {
         VStack(spacing: 0) {
             if showsClose {
@@ -38,7 +35,7 @@ internal struct UPExperienceTooltip: View {
             viewport
                 .padding(.horizontal, Constants.Theme.tooltipContentInset)
                 .padding(.top, showsClose ? 0 : Constants.Theme.tooltipContentInset)
-            if hasFooter, let progress {
+            if let progress {
                 UPExperienceProgress(count: progress.stepsCount, current: progress.index, isTooltip: true)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, Constants.Theme.tooltipContentInset)
@@ -46,7 +43,6 @@ internal struct UPExperienceTooltip: View {
             }
         }
         .padding(.bottom, Constants.Theme.tooltipContentInset)
-        .overlay(progressBar, alignment: .top)
     }
 
     /// A SwiftUI scroll view accepts any proposed height. During the host's synchronous fitting pass only,
@@ -69,13 +65,6 @@ internal struct UPExperienceTooltip: View {
             ScrollView(.vertical) { sections }.id(page)
         } else if !measuring {
             sections
-        }
-    }
-
-    @ViewBuilder private var progressBar: some View {
-        if let progress, !hasFooter {
-            UPExperienceProgress(count: progress.stepsCount, current: progress.index, isTooltip: true)
-                .frame(height: Constants.Theme.tooltipProgressBarHeight)
         }
     }
 

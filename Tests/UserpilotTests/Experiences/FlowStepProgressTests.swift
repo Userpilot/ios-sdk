@@ -5,8 +5,7 @@
 //  Created by Userpilot on 25/11/2026.
 //  Copyright © 2026 Userpilot. All rights reserved.
 //
-//  A modal or slideout Flow step draws the progress its theme picks — a bar over the top edge, a counter or
-//  dots — numbered across the whole Flow and hidden for a one-step Flow. Standalone content keeps its dots.
+//  Flow progress is numbered across the whole Flow and hidden for a one-step Flow.
 //
 
 import XCTest
@@ -28,13 +27,15 @@ final class FlowStepProgressTests: XCTestCase {
         super.tearDown()
     }
 
-    func testAFlowSlideOutStep_drawsItsThemesBar_numberedAcrossTheFlow() {
+    func testAFlowSlideOutStepWithABarTheme_showsFooterDotsNumberedAcrossTheFlow() throws {
         let state = startedState(style: .bar, isFlowStep: true, stepsCount: 3)
 
-        XCTAssertEqual(state.topProgress?.count, 3)
-        XCTAssertEqual(state.topProgress?.current, 1)
-        XCTAssertFalse(state.currentStyle.dots)
+        XCTAssertNil(state.topProgress)
+        XCTAssertTrue(state.currentStyle.dots)
         XCTAssertFalse(state.currentStyle.counter)
+        let footer = try XCTUnwrap(footerProgress(state))
+        XCTAssertEqual(footer.count, 3)
+        XCTAssertEqual(footer.current, 1)
     }
 
     func testAFlowStepWithACounterTheme_drawsTheCounter_notABar() {
@@ -45,10 +46,11 @@ final class FlowStepProgressTests: XCTestCase {
         XCTAssertFalse(state.currentStyle.dots)
     }
 
-    func testAOneStepFlow_drawsNoBar() {
+    func testAOneStepFlow_hidesProgress() {
         let state = startedState(style: .bar, isFlowStep: true, stepsCount: 1)
 
         XCTAssertNil(state.topProgress)
+        XCTAssertNil(footerProgress(state))
     }
 
     func testStandaloneContent_keepsItsDots() {
@@ -60,6 +62,11 @@ final class FlowStepProgressTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    private func footerProgress(_ state: ExperienceRenderState) -> (count: Int, current: Int)? {
+        guard case let .flow(model) = state.content else { return nil }
+        return UPExperienceFlow(state: state, model: model, width: 240, region: .footer).footerProgress
+    }
 
     /// A started slideout render state: step 301 at position 2 of a `stepsCount`-step Flow, or standalone, whose
     /// theme enables progress in `style`.

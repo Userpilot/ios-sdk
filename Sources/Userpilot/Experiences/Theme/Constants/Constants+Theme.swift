@@ -27,8 +27,6 @@ extension Constants {
         static let blurImageSize = CGSize(width: 64, height: 64)
         static let defaultTextMargin = "   "
         static let imageSize = CGFloat(300)
-        /// The height of the Flow progress bar.
-        static let stepsProgressBarHeight = CGFloat(5)
 
         /// NPS dismiss (close) button chip styling, as on Android.
         /// The chip is a translucent overlay on top of the NPS background: it darkens that background —
@@ -106,7 +104,6 @@ extension Constants {
         /// A numeric footer grows with its single line of text beyond this minimum.
         static let tooltipStepsCounterHeight: CGFloat = 20
         static let tooltipStepsDotsHeight: CGFloat = 6
-        static let tooltipProgressBarHeight: CGFloat = 4
         /// Delays between target lookups, in milliseconds, consumed in order rather than as a total deadline.
         static let tooltipRetryIntervals = [300, 600, 900, 1_200]
         /// Gap between the two lookups that must agree before a found target reveals.

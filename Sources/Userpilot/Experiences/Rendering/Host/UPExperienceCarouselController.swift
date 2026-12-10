@@ -135,10 +135,6 @@ private struct UPExperienceCarouselPage: View {
     var body: some View {
         GeometryReader { geometry in
             VStack(spacing: 0) {
-                // A Flow step's bar runs flush along the top, edge to edge.
-                if let bar = model.flowBarProgress(page: index, theme: theme) {
-                    UPExperienceProgress(count: bar.stepsCount, current: bar.index)
-                }
                 // The header only holds the close button; its symbol sits as far below the top as the
                 // last item sits above the bottom, as on sheets and dialogs.
                 if theme.isDismissButtonEnabled {

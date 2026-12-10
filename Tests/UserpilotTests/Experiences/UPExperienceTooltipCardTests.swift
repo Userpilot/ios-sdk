@@ -154,7 +154,7 @@ final class UPExperienceTooltipCardTests: XCTestCase {
         XCTAssertNil(bodyScrollView(in: card))
     }
 
-    func testProgressAddsAFooterOnlyForDotsAndCounterInAMultiStepFlow() {
+    func testMultiStepProgressUsesTheFooterAndLegacyBarMeasuresAsDots() {
         let card = UPExperienceTooltipCard()
         let step = TooltipFixture.step(id: 0, order: 0)
         func height(_ kind: ProgressStyleType, steps: Int) -> CGFloat {
@@ -165,7 +165,7 @@ final class UPExperienceTooltipCardTests: XCTestCase {
         }
         let single = height(.dots, steps: 1)
         let footerBase = single + Constants.Theme.tooltipActionSpacing
-        XCTAssertEqual(height(.bar, steps: 3), single)
+        XCTAssertEqual(height(.bar, steps: 3), height(.dots, steps: 3))
         XCTAssertEqual(height(.dots, steps: 3), footerBase + Constants.Theme.tooltipStepsDotsHeight)
         XCTAssertEqual(height(.counter, steps: 3), footerBase + Constants.Theme.tooltipStepsCounterHeight)
     }

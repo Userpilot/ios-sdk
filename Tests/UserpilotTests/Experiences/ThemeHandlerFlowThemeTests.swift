@@ -63,23 +63,15 @@ final class ThemeHandlerFlowThemeTests: XCTestCase {
         XCTAssertNil(data.flow)
     }
 
-    func testProgressStyle_decodesDotsCounterAndBar_andOnlyBarDrawsABar() throws {
+    /// A Flow theme still sending `bar` decodes, and draws dots like every non-counter style.
+    func testProgressStyle_decodesDotsCounterAndBar_andOnlyCounterDrawsACounter() throws {
         let themes = try ["dots", "counter", "bar"].map { style in
             let progress = "{\"enabled\":true,\"style\":\"\(style)\",\"color_type\":\"manual\",\"color\":\"#7F56D9\"}"
             return try XCTUnwrap(themeReply(section: "\"flow\":{\"progress\":\(progress)}").themeData?.flow)
         }
 
         XCTAssertEqual(themes.map { $0.progress?.style }, [.dots, .counter, .bar])
-        XCTAssertEqual(themes.map(\.isStepsProgressBar), [false, false, true])
-    }
-
-    func testIsStepsProgressBar_keepsDrawingDotsForASurveyType_unlessItIsBar() {
-        let ball = ExperienceTheme(progress: ProgressStyle(color: nil, colorType: nil, enabled: true, type: .ball))
-        let bar = ExperienceTheme(progress: ProgressStyle(color: nil, colorType: nil, enabled: true, type: .bar))
-
-        XCTAssertFalse(ball.isStepsProgressBar)
-        XCTAssertTrue(bar.isStepsProgressBar)
-        XCTAssertFalse(ExperienceTheme().isStepsProgressBar)
+        XCTAssertEqual(themes.map(\.isStepsProgressCounter), [false, true, false])
     }
 
     // MARK: - Merging
@@ -163,7 +155,7 @@ final class ThemeHandlerFlowThemeTests: XCTestCase {
     }
 
     func testSlideoutFlowStep_keepsProgress_whileStandaloneSlideoutDropsIt() throws {
-        let progress = ProgressStyle(color: "#7F56D9", colorType: .manual, enabled: true, type: nil, style: .bar)
+        let progress = ProgressStyle(color: "#7F56D9", colorType: .manual, enabled: true, type: nil, style: .counter)
         let base = baseTheme(flow: ExperienceTheme(progress: progress))
         themeHandler.saveTheme(ThemeContent(
             id: Self.baseThemeId,
@@ -182,8 +174,8 @@ final class ThemeHandlerFlowThemeTests: XCTestCase {
         let standalone = try XCTUnwrap(themeHandler.flowThemes(for: content).first)
 
         XCTAssertEqual(flowStep.slideOut?.isStepsProgressEnabled, true)
-        XCTAssertEqual(flowStep.slideOut?.isStepsProgressBar, true)
-        XCTAssertEqual(flowStep.carousel?.progress?.style, .bar)
+        XCTAssertEqual(flowStep.slideOut?.isStepsProgressCounter, true)
+        XCTAssertEqual(flowStep.carousel?.progress?.style, .counter)
         XCTAssertEqual(flowStep.carousel?.progress?.color, "#7F56D9")
         XCTAssertNil(standalone.slideOut?.progress)
         XCTAssertNil(standalone.flow)
@@ -192,14 +184,14 @@ final class ThemeHandlerFlowThemeTests: XCTestCase {
     /// A layer that only sets `type` still outranks a lower layer's `style`.
     func testFlowStep_resolvesProgressStylePerLayer_beforeMerging() throws {
         saveBaseTheme(flow: ExperienceTheme(
-            progress: ProgressStyle(color: nil, colorType: nil, enabled: true, type: nil, style: .bar)))
+            progress: ProgressStyle(color: nil, colorType: nil, enabled: true, type: nil, style: .counter)))
         let stepProgress = ProgressStyle(color: nil, colorType: nil, enabled: nil, type: .dots)
         let content = flow(steps: [step(1, .modal, stepTheme: ExperienceTheme(progress: stepProgress))])
 
         let merged = try XCTUnwrap(themeHandler.flowThemes(for: content, isFlowSegment: true).first)
 
         XCTAssertEqual(merged.carousel?.progress?.style, .dots)
-        XCTAssertEqual(merged.carousel?.isStepsProgressBar, false)
+        XCTAssertEqual(merged.carousel?.isStepsProgressCounter, false)
         XCTAssertEqual(merged.carousel?.isStepsProgressEnabled, true)
     }
 

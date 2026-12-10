@@ -40,18 +40,12 @@ internal struct UPExperienceProgress: View {
                 .frame(maxWidth: .infinity, minHeight: isTooltip ? Constants.Theme.tooltipStepsDotsHeight : 20)
             } else {
                 GeometryReader { geometry in
-                    Group {
-                        if isTooltip {
-                            Color(style.progressColor)
-                        } else {
-                            Capsule().fill(Color(style.progressColor))
-                        }
-                    }
-                    .frame(width: geometry.size.width * CGFloat(min(current + 1, count)) / CGFloat(max(1, count)))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Capsule()
+                        .fill(Color(style.progressColor))
+                        .frame(width: geometry.size.width * CGFloat(min(current + 1, count)) / CGFloat(max(1, count)))
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(height: isTooltip
-                    ? Constants.Theme.tooltipProgressBarHeight : UPExperienceLayout.progressBarHeight)
+                .frame(height: UPExperienceLayout.progressBarHeight)
             }
         }
         .contentShape(Rectangle())

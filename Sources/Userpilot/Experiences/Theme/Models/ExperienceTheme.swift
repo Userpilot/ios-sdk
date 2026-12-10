@@ -104,12 +104,7 @@ internal struct ExperienceTheme: Codable {
         progress?.color?.color ?? .black
     }
 
-    /// `bar` draws a bar along the step's top edge. Read by Flow steps only.
-    var isStepsProgressBar: Bool {
-        (progress?.style ?? progress?.type) == .bar
-    }
-
-    /// `counter` draws `2 of 3` where the dots go; `dots` and `ball` draw dots. Read by Flow steps only.
+    /// Flow steps display a counter for `counter` and dots for every other style.
     var isStepsProgressCounter: Bool {
         (progress?.style ?? progress?.type) == .counter
     }
@@ -205,7 +200,7 @@ internal struct ProgressStyle: Codable {
     let colorType: ColorType?
     let enabled: Bool?
     let type: ProgressStyleType?
-    /// The Flow theme names its progress style `style` (`dots`/`counter`/`bar`); survey themes send `type`.
+    /// The Flow theme names its progress style `style` (`dots`/`counter`); survey themes send `type`.
     /// A `var` so the memberwise initializer defaults it to nil for callers that only set `type`.
     var style: ProgressStyleType?
 
