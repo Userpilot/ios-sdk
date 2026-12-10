@@ -79,8 +79,7 @@ internal final class ScreenNameResolver {
     /// Root-down hierarchy of the controllers visible in the window, one level per `/`, such
     /// as `UITabBarController/UINavigationController/CartView`. A level showing several
     /// controllers lists them sorted and joined by `|`. A presented controller starts a level
-    /// below its presenter's visible content, followed by its kind, such as
-    /// `DetailViewController[modal]`. Nil when `viewController` is not visible in the
+    /// below its presenter's visible content. Nil when `viewController` is not visible in the
     /// hierarchy or the window shows more controllers than the walk allows.
     static func buildScreenHierarchy(for viewController: UIViewController) -> String? {
         guard let root = viewController.viewIfLoaded?.window?.rootViewController else { return nil }
@@ -97,7 +96,7 @@ internal final class ScreenNameResolver {
                 nextLevel += controller.visibleScreenHierarchyChildren
                 if let modal = controller.presentedScreenHierarchyController { presented.append(modal) }
             }
-            levels.append(Set(level.map(\.screenHierarchyLevelName)).sorted().joined(separator: "|"))
+            levels.append(Set(level.map(\.screenHierarchyComponent)).sorted().joined(separator: "|"))
             level = nextLevel
         }
         return visited.contains(ObjectIdentifier(viewController)) ? levels.joined(separator: "/") : nil

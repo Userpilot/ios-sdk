@@ -71,25 +71,6 @@ internal extension UIViewController {
         return String(name.filter { ($0.isASCII && ($0.isLetter || $0.isNumber)) || $0 == "_" || $0 == "." })
     }
 
-    /// A hierarchy level's name: the code identity, followed by the controller's kind when it
-    /// is presented itself, such as `SaveCardView[bottom_sheet]`.
-    var screenHierarchyLevelName: String {
-        screenHierarchyComponent + screenKindMark
-    }
-
-    /// `[bottom_sheet]` for a controller presented as a sheet, `[modal]` for one presented
-    /// another way, and empty for a controller that is not presented itself.
-    private var screenKindMark: String {
-        guard parent == nil, presentingViewController != nil else { return "" }
-        if #available(iOS 15.0, *) {
-            return sheetPresentationController == nil ? "[modal]" : "[bottom_sheet]"
-        }
-        switch modalPresentationStyle {
-        case .pageSheet, .formSheet, .automatic: return "[bottom_sheet]"
-        default: return "[modal]"
-        }
-    }
-
     private var screenHierarchyClassName: String {
         guard SwiftUIDetection.isFrameworkController(self) else { return String(screenClassName.prefix { $0 != "<" }) }
         return SwiftUIDetection.isHostingController(self) ? "UIHostingController" : screenType
