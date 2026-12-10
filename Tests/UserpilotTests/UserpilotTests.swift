@@ -214,16 +214,13 @@ class UserpilotTests: XCTestCase {
         XCTAssertEqual(title, "Profile")
     }
 
-    func testManualScreenIncludesOnlyBoundedRegisteredComponent() throws {
+    func testManualScreenSendsOnlyItsSource() throws {
         var tracked: Event?
         userpilot.analyticsPublisher.onPublish = { tracked = $0 }
-        userpilot.screen("/", screenComponent: " Home ")
+        userpilot.screen("/")
         let event = try XCTUnwrap(tracked)
         XCTAssertEqual(event.screenTitle, "/")
-        XCTAssertEqual(event.properties as? [String: String],
-                       ["screen_source": "manual", "screen_component": "Home"])
-        userpilot.screen("/", screenComponent: String(repeating: "é", count: 129))
-        XCTAssertEqual(tracked?.properties as? [String: String], ["screen_source": "manual"])
+        XCTAssertEqual(event.properties as? [String: String], ["screen_source": "manual"])
     }
 
     // MARK: - Event

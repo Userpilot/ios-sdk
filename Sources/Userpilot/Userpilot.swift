@@ -374,12 +374,6 @@ extension Userpilot {
      */
     @objc
     public func screen(_ title: String) {
-        screen(title, screenComponent: nil)
-    }
-
-    /// Tracks one manual screen, including its registered component when known.
-    @objc(screen:screenComponent:)
-    public func screen(_ title: String, screenComponent: String?) {
         guard !config.enableScreenAutoCapture else {
             config.logger.error(
                 "Manual screen tracking is disabled when enableScreenAutocapture is enabled")
@@ -390,8 +384,11 @@ extension Userpilot {
             return
         }
         flushPendingInteractionCaptures()
-        let screen = ScreenTrackingPayload(screenTitle: title, screenComponent: screenComponent)
-        analyticsPublisher.publish(screen.toLightScreenEvent(source: Constants.AutoCapture.manualCaptureSourceValue))
+        let event = Event(
+            type: .screen(title),
+            properties: [Constants.AutoCapture.source: Constants.AutoCapture.manualCaptureSourceValue]
+        )
+        analyticsPublisher.publish(event)
     }
 
     /// Flushes debounced interactions before the manual screen event changes their screen context.

@@ -329,7 +329,7 @@ final class AnalyticsPublisherTests: XCTestCase {
         analyticsPublisher = AnalyticsPublisher(container: userpilot.container)
         userpilot.socketManager.isSocketOpened = true
         userpilot.experiencesPublisher.onCanRequestScreenEvent = { return true }
-        let screenEvent = ScreenTrackingPayload(screenTitle: "Wrapper Manual Screen", screenComponent: "CheckoutPage")
+        let screenEvent = ScreenTrackingPayload(screenTitle: "Wrapper Manual Screen")
             .toLightScreenEvent(source: Constants.AutoCapture.manualCaptureSourceValue)
 
         // Act
@@ -338,7 +338,7 @@ final class AnalyticsPublisherTests: XCTestCase {
         // Assert
         let tracker = userpilot.container.resolve(ScreenNameTracking.self)
         XCTAssertEqual(tracker.getCurrentPayload()?.currentScreen, "Wrapper Manual Screen")
-        XCTAssertEqual(tracker.getCurrentPayload()?.screenComponent, "CheckoutPage")
+        XCTAssertNil(tracker.getCurrentPayload()?.screenComponent)
     }
 
     func testPublish_screenEvent_shouldNotSyncScreenTrackerForWrapperScreenAutocaptureConfig() {
