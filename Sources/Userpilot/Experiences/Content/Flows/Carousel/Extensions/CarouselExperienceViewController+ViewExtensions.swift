@@ -20,19 +20,13 @@ extension CarouselExperienceViewController {
     func setupViews() {
         isModalInPresentation = true
 
-        // The counter shares the dots' row; the bar lies along the top of the safe area.
+        // The counter shares the dots' row.
         view.addSubview(viewStepsCounter)
-        view.addSubview(viewStepsBarProgress)
         NSLayoutConstraint.activate([
             viewStepsCounter.leadingAnchor.constraint(equalTo: viewStepsProgress.leadingAnchor),
             viewStepsCounter.trailingAnchor.constraint(equalTo: viewStepsProgress.trailingAnchor),
             viewStepsCounter.centerYAnchor.constraint(equalTo: viewStepsProgress.centerYAnchor),
-            viewStepsCounter.heightAnchor.constraint(equalToConstant: Constants.Theme.stepsProgressDotsHeight),
-
-            viewStepsBarProgress.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            viewStepsBarProgress.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            viewStepsBarProgress.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            viewStepsBarProgress.heightAnchor.constraint(equalToConstant: Constants.Theme.stepsProgressBarHeight)
+            viewStepsCounter.heightAnchor.constraint(equalToConstant: Constants.Theme.stepsProgressDotsHeight)
         ])
     }
 
@@ -78,26 +72,15 @@ extension CarouselExperienceViewController {
             guard experienceViewModel.flowStepsProgress(page)?.isShown != false else {
                 viewStepsProgress.isHidden = true
                 viewStepsCounter.isHidden = true
-                viewStepsBarProgress.isHidden = true
                 return
             }
             let stepIndex = experienceViewModel.progressStepIndex(page)
             let stepsCount = experienceViewModel.progressStepsCount
-            // A Flow step whose theme draws a bar or a counter shows it instead of the dots; each step's theme
-            // decides again.
-            let showsBar = experienceViewModel.isFlowSegment && theme.isStepsProgressBar
+            // A Flow step whose theme draws a counter shows it instead of the dots; each step's theme decides again.
             let showsCounter = experienceViewModel.isFlowSegment && theme.isStepsProgressCounter
-            viewStepsProgress.isHidden = showsBar || showsCounter
+            viewStepsProgress.isHidden = showsCounter
             viewStepsCounter.isHidden = !showsCounter
-            viewStepsBarProgress.isHidden = !showsBar
-            if showsBar {
-                viewStepsBarProgress.setupView(
-                    stepsCount: stepsCount,
-                    theme: theme,
-                    isRTL: experienceViewModel.isRTL
-                )
-                viewStepsBarProgress.setCurrentStep(stepIndex)
-            } else if showsCounter {
+            if showsCounter {
                 viewStepsCounter.setupView(
                     stepsCount: stepsCount,
                     theme: theme,

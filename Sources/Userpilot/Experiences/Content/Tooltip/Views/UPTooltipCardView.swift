@@ -118,22 +118,13 @@ internal final class UPTooltipCardView: UIView {
         return progress
     }()
 
-    /// The bar drawn instead of the dots when the theme's progress style is `bar`. It lies over the card's
-    /// top edge like the NPS bar, taking no row of its own; the card's mask cuts it to the rounded corners.
-    private lazy var barStepsProgressView: UPStepsBarProgressView = {
-        let progress = UPStepsBarProgressView()
-        progress.translatesAutoresizingMaskIntoConstraints = false
-        progress.isHidden = true
-        return progress
-    }()
-
     /// Whether the progress is currently hidden. The card owns this decision;
     /// nothing outside sets it, and tests verify single-step visibility through it.
     var isStepsProgressHidden: Bool {
-        stepsProgressView.isHidden && counterStepsProgressView.isHidden && barStepsProgressView.isHidden
+        stepsProgressView.isHidden && counterStepsProgressView.isHidden
     }
 
-    /// The row under the content when the dots or the counter show; the bar has none.
+    /// The row under the content when the dots or the counter show.
     private var stepsProgressRowView: UIView? {
         if !stepsProgressView.isHidden { return stepsProgressView }
         if !counterStepsProgressView.isHidden { return counterStepsProgressView }
@@ -190,8 +181,7 @@ internal final class UPTooltipCardView: UIView {
         setNeedsLayout()
     }
 
-    /// Shows the step's place in its Flow: a bar when the theme's progress style is `bar`, `2 of 3` for
-    /// `counter`, else dots.
+    /// Shows the step's place in its Flow: `2 of 3` when the theme's progress style is `counter`, else dots.
     ///
     /// A one-step Flow has no sequence to display, even if the theme enables progress, so enabling
     /// progress on an account cannot silently change the size — and therefore the placement — of
@@ -206,22 +196,16 @@ internal final class UPTooltipCardView: UIView {
         guard theme.isStepsProgressEnabled, progress.isShown else {
             stepsProgressView.isHidden = true
             counterStepsProgressView.isHidden = true
-            barStepsProgressView.isHidden = true
             return
         }
         let currentStep = progress.index
 
-        let showsBar = theme.isStepsProgressBar
         let showsCounter = theme.isStepsProgressCounter
-        stepsProgressView.isHidden = showsBar || showsCounter
+        stepsProgressView.isHidden = showsCounter
         counterStepsProgressView.isHidden = !showsCounter
-        barStepsProgressView.isHidden = !showsBar
         // `setCurrentStep` no-ops outside the configured range, so the count
         // has to be set first.
-        if showsBar {
-            barStepsProgressView.setupView(stepsCount: stepCount, theme: theme, isRTL: isRTL)
-            barStepsProgressView.setCurrentStep(currentStep)
-        } else if showsCounter {
+        if showsCounter {
             counterStepsProgressView.setupView(stepsCount: stepCount, theme: theme, isRTL: isRTL)
             counterStepsProgressView.setCurrentStep(currentStep)
         } else {
@@ -238,7 +222,6 @@ internal final class UPTooltipCardView: UIView {
         addSubview(closeButton)
         addSubview(stepsProgressView)
         addSubview(counterStepsProgressView)
-        addSubview(barStepsProgressView)
 
         NSLayoutConstraint.activate([
             closeButton.widthAnchor.constraint(equalToConstant: Constants.Theme.tooltipCloseButtonSize),
@@ -298,7 +281,7 @@ internal final class UPTooltipCardView: UIView {
                 equalTo: trailingAnchor,
                 constant: -(Constants.Theme.tooltipContentInset + trailingPointerInset))
         ]
-        contentInsetConstraints += closeButtonRowConstraints() + bottomConstraints() + barConstraints()
+        contentInsetConstraints += closeButtonRowConstraints() + bottomConstraints()
 
         NSLayoutConstraint.activate(contentInsetConstraints)
     }
@@ -333,20 +316,6 @@ internal final class UPTooltipCardView: UIView {
         // underneath it. Its own pin stays required.
         return progressPins + [scrollView.bottomAnchor.constraint(
             equalTo: progressView.topAnchor, constant: -Constants.Theme.tooltipActionSpacing)]
-    }
-
-    /// The bar's pins along the card's top edge, below a top pointer, when it shows. At 999 for the same
-    /// `width == 0` measuring pass as the progress row's pins.
-    private func barConstraints() -> [NSLayoutConstraint] {
-        guard !barStepsProgressView.isHidden else { return [] }
-        let barPins = [
-            barStepsProgressView.heightAnchor.constraint(equalToConstant: Constants.Theme.stepsProgressBarHeight),
-            barStepsProgressView.topAnchor.constraint(equalTo: topAnchor, constant: pointerInset.top),
-            barStepsProgressView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: leadingPointerInset),
-            barStepsProgressView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -trailingPointerInset)
-        ]
-        barPins.forEach { $0.priority = UILayoutPriority(999) }
-        return barPins
     }
 
     /// With the close button, the content starts below it, so no row sits beside it or scrolls under it.

@@ -130,8 +130,9 @@ internal extension Step {
 
     /// Gap, edge margin and highlight are the renderer's fixed `Constants.Theme` tooltip values, never backend
     /// values, and the pointer is always off. The step's `settings.backdrop` reaches the dim through its merged
-    /// theme only. Every step advances on a tap on its target, like its button, whatever `advance_on` says;
-    /// a button line stays.
+    /// theme only. Every step advances on a tap on its target, like its button, whatever `advance_on` says.
+    /// The backend sends a button line even when the author turned the button off, which it marks with
+    /// `advance_on: target_tap` only, so such a step drops that line.
     func asTooltipStep() -> Step {
         let presentation = StepPresentation(
             preferredPlacement: settings?.position?.tooltipPlacement,
@@ -141,7 +142,7 @@ internal extension Step {
         return Step(
             id: id,
             order: order,
-            sections: sections,
+            sections: settings?.advanceOn == .targetTap ? sectionsWithoutButton : sections,
             buttonAction: buttonAction,
             mobileTheme: mobileTheme,
             targeting: target?.toStepTargeting(),
@@ -151,6 +152,12 @@ internal extension Step {
             settings: settings,
             target: target
         )
+    }
+
+    private var sectionsWithoutButton: [Section] {
+        sections
+            .map { Section(lines: $0.lines.filter { $0.type != .button }) }
+            .filter { !$0.lines.isEmpty }
     }
 }
 

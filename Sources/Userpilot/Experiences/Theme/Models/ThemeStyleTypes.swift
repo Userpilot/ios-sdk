@@ -12,6 +12,7 @@ import Foundation
 import UIKit
 
 internal enum ProgressStyleType: String, Codable {
+    /// A survey or NPS bar. A Flow theme carrying it draws dots.
     case bar
     case ball
     /// A Flow theme's dots, drawn like `ball`.

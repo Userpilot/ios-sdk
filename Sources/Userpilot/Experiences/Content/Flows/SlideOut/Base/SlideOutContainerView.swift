@@ -59,20 +59,6 @@ internal final class SlideOutContainerView: UIView {
         return progressView
     }()
 
-    /// A Flow step's bar for a `bar` style, over the card's top edge like the NPS bar; the card clips its corners.
-    private lazy var barStepsProgressView: UPStepsBarProgressView = {
-        let progressView = UPStepsBarProgressView()
-        progressView.translatesAutoresizingMaskIntoConstraints = false
-        progressView.isHidden = true
-        progressView.heightAnchor.constraint(equalToConstant: Constants.Theme.stepsProgressBarHeight).isActive = true
-        return progressView
-    }()
-
-    /// How far below the card's top edge the host lays this view out (the dialog's content margin), for the bar.
-    var cardTopInset: CGFloat = 0 {
-        didSet { barStepsProgressTopConstraint?.constant = -cardTopInset }
-    }
-
     /// A vertical stack view to manage the arrangement of UI elements (dismiss button, content, action button,
     /// a Flow step's dots or counter).
     private lazy var contentStackView: UIStackView = {
@@ -112,7 +98,6 @@ internal final class SlideOutContainerView: UIView {
     private weak var slideOutContainerViewDelegate: SlideOutContainerViewDelegate?
 
     private var scrollViewHeightConstraint: NSLayoutConstraint?
-    private var barStepsProgressTopConstraint: NSLayoutConstraint?
     private var storedConstraints: [NSLayoutConstraint] = []
 
     // MARK: - Initial Setup
@@ -169,7 +154,6 @@ internal final class SlideOutContainerView: UIView {
 
             // Add subviews
             addSubview(contentStackView)
-            addSubview(barStepsProgressView)
             scrollView.addSubview(contentContainerView)
             contentContainerView.addSubview(stepSectionsStackView)
 
@@ -182,7 +166,7 @@ internal final class SlideOutContainerView: UIView {
             contentViewHeightConstraint.priority = .defaultLow
 
             // Define constraints
-            storedConstraints.append(contentsOf: stepsProgressBarConstraints() + [
+            storedConstraints.append(contentsOf: [
                 // Constraints for the content stack view (full-screen with padding)
                 contentStackView.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor),
                 contentStackView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor),
@@ -354,8 +338,8 @@ internal final class SlideOutContainerView: UIView {
 extension SlideOutContainerView {
 
     /**
-     Shows a Flow step's progress after `bindStep`: a bar along the top edge when its theme's style is `bar`,
-     `2 of 3` under the action button for `counter`, else dots there, at the step `FlowStepsProgress` lights.
+     Shows a Flow step's progress under the action button after `bindStep`: `2 of 3` when its theme's style is
+     `counter`, else dots, at the step `FlowStepsProgress` lights.
      Standalone slideouts never call this, so they show none.
 
      - Parameters:
@@ -373,11 +357,7 @@ extension SlideOutContainerView {
         let progress = FlowStepsProgress(stepsCount: stepsCount, stepIndex: stepIndex)
         guard theme.isStepsProgressEnabled, progress.isShown else { return }
         let shownIndex = progress.index
-        if theme.isStepsProgressBar {
-            barStepsProgressView.isHidden = false
-            barStepsProgressView.setupView(stepsCount: stepsCount, theme: theme, isRTL: isRTL)
-            barStepsProgressView.setCurrentStep(shownIndex)
-        } else if theme.isStepsProgressCounter {
+        if theme.isStepsProgressCounter {
             counterStepsProgressView.isHidden = false
             counterStepsProgressView.setupView(stepsCount: stepsCount, theme: theme, isRTL: isRTL)
             counterStepsProgressView.setCurrentStep(shownIndex)
@@ -386,15 +366,5 @@ extension SlideOutContainerView {
             stepsProgressView.setupView(stepsCount: stepsCount, theme: theme, isRTL: isRTL)
             stepsProgressView.setCurrentStep(shownIndex)
         }
-    }
-
-    /// Pins the bar over the card's top edge, past the host's content margins.
-    private func stepsProgressBarConstraints() -> [NSLayoutConstraint] {
-        let margin = Constants.Theme.contentMargin
-        let topConstraint = barStepsProgressView.topAnchor.constraint(equalTo: topAnchor, constant: -cardTopInset)
-        barStepsProgressTopConstraint = topConstraint
-        return [topConstraint,
-                barStepsProgressView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: -margin),
-                barStepsProgressView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: margin)]
     }
 }

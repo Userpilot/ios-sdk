@@ -171,12 +171,9 @@ internal final class TooltipViewController: UIViewController, AnchoredPresentabl
         super.viewWillTransition(to: size, with: coordinator)
         coordinator.animate(alongsideTransition: { [weak self] _ in
             guard let self else { return }
-            // Once visible, the geometry tracker already fires on rotation (the
-            // backdrop's bounds change), so re-attempting here would resolve
-            // twice per rotation — and worse, a transient mid-rotation miss
-            // would consume ladder rungs and eventually park a tooltip that is
-            // on screen, waiting on a scroll that a blocking backdrop guarantees
-            // will never arrive.
+            // Runs with the new layout in place. A visible card whose target the new
+            // orientation moved out of view parks instead of ending, so rotating back
+            // or scrolling to the target shows it again.
             self.targetCoordinator.handleRotation()
         }, completion: nil)
     }
