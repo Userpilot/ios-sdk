@@ -35,8 +35,8 @@ internal enum BuilderCaptureStrings {
     static let uploadingMessage = "Keep the app open and in the foreground until the upload finishes."
 
     // MARK: Alerts
-    static let savedTitle = "Saved"
-    static let savedMessage = "Capture the next screen, or tap Close and continue in the web app."
+    static let savedTitle = "Screen captured successfully"
+    static let savedMessage = "Capture more screens or tap Close in the capture toolbar to continue in the web app."
     static let invalidQRTitle = "Invalid QR code"
     static let invalidQRMessage = "This QR code isn't valid. Scan a new one."
     static let sessionEndedTitle = "Session ended"
