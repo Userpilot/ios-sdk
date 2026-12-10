@@ -62,7 +62,7 @@ final class AutoCaptureCoordinatorPayloadTests: XCTestCase {
             "raw_interaction_type": "source-kind", "ui_framework": "source-framework",
             "hierarchy": "Source;HomeVC;HomeVC", "custom": true
         ] as NSDictionary)
-        XCTAssertEqual(event.screen as NSDictionary?, ["title": "HomeVC", "screen_name": "HomeVC"] as NSDictionary)
+        XCTAssertEqual(event.screen as NSDictionary?, ["title": "HomeVC"] as NSDictionary)
         XCTAssertEqual(event.interactionEventName, "value_change")
         XCTAssertEqual(tracker.reads, 1)
     }
@@ -122,7 +122,7 @@ final class AutoCaptureCoordinatorPayloadTests: XCTestCase {
         ] as NSDictionary)
         XCTAssertEqual(event.interactionEventName, "selection_change")
         XCTAssertEqual(
-            event.screen as NSDictionary?, ["title": " Home\"VC ", "screen_name": " Home\"VC "] as NSDictionary
+            event.screen as NSDictionary?, ["title": " Home\"VC "] as NSDictionary
         )
         XCTAssertEqual(tracker.reads, 1)
     }
@@ -156,7 +156,7 @@ final class AutoCaptureCoordinatorPayloadTests: XCTestCase {
             "hierarchy": "UIAlertController:attr__index=\"0\";HomeVC",
             "raw_interaction_type": "view_presented", "ui_framework": "UIKit"
         ] as NSDictionary)
-        XCTAssertEqual(event.screen as NSDictionary?, ["title": "HomeVC", "screen_name": "HomeVC"] as NSDictionary)
+        XCTAssertEqual(event.screen as NSDictionary?, ["title": "HomeVC"] as NSDictionary)
         XCTAssertEqual(tracker.payload?.screenClass, "HomeVC")
     }
 

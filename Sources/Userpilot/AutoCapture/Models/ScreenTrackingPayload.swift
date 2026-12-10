@@ -140,21 +140,20 @@ extension ScreenTrackingPayload {
         return dict
     }
 
-    /// Native interaction context omits an empty navigation title and carries the hierarchy, stack and
-    /// manual component sent with the screen event; other screen-only metadata stays off.
+    /// Native interaction context omits an empty navigation title and carries the screen name, class,
+    /// hierarchy and component sent with the screen event; the stack and other screen-only metadata stay off.
     func toEventDictionary() -> [String: String] {
-        var screen = [
-            Constants.AutoCapture.screenTitle: hostedScreenName ?? screenClass,
-            Constants.AutoCapture.screenName: currentScreen
-        ]
+        var screen = [Constants.AutoCapture.screenTitle: hostedScreenName ?? screenClass]
+        // Title-only payloads (manual screens) have no controller, so their name and class just repeat the title.
+        if !screenType.isEmpty {
+            screen[Constants.AutoCapture.screenName] = currentScreen
+            screen[Constants.AutoCapture.screenClass] = screenClass
+        }
         if let navigationTitle, !navigationTitle.isEmpty {
             screen[Constants.AutoCapture.navigationTitle] = navigationTitle
         }
         if let screenHierarchy {
             screen[Constants.AutoCapture.screenHierarchy] = screenHierarchy
-        }
-        if let screenStack {
-            screen[Constants.AutoCapture.screenStack] = screenStack
         }
         if let boundedScreenComponent {
             screen[Constants.AutoCapture.screenComponent] = boundedScreenComponent

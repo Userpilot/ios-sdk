@@ -175,9 +175,10 @@ extension Event {
     private var throttleScreenName: String {
         guard let screen, !screen.isEmpty else { return "" }
 
+        // The title leads: screens sharing a class, such as `UIHostingController<AnyView>`, must not share a key.
         let keys = [
-            Constants.AutoCapture.screenClass,
             Constants.AutoCapture.screenTitle,
+            Constants.AutoCapture.screenClass,
             Constants.AutoCapture.screenName
         ]
         for key in keys {

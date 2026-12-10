@@ -231,9 +231,44 @@ final class ScreenHierarchyTests: XCTestCase {
         payload.screenStack = "HomeViewController/DetailViewController"
 
         XCTAssertEqual(payload.toDictionary()["screen_stack"] as? String, "HomeViewController/DetailViewController")
-        XCTAssertEqual(payload.toEventDictionary()["screen_stack"], "HomeViewController/DetailViewController")
+        XCTAssertNil(payload.toEventDictionary()["screen_stack"], "Interactions don't repeat the stack")
         XCTAssertNil(ScreenTrackingPayload(screenTitle: "Manual").toEventDictionary()["screen_stack"])
         XCTAssertNil(payload.toWrapperEventDictionary()["screen_stack"], "Wrappers send their own screen context")
+    }
+
+    func testPayload_interactionsRepeatTheControllerClass() {
+        let hosted = ScreenTrackingPayload(
+            currentScreen: "SaveCustomerCardView",
+            screenClass: "UIHostingController<SaveCustomerCardView>",
+            screenType: "UIHostingController",
+            navigationTitle: nil,
+            isUserpilotContainerClass: false,
+            vcAccessibilityIdentifier: nil,
+            vcAccessibilityLabel: nil
+        )
+
+        XCTAssertEqual(hosted.toEventDictionary()["screen_class"], "UIHostingController<SaveCustomerCardView>")
+        XCTAssertNil(ScreenTrackingPayload(screenTitle: "Checkout").toEventDictionary()["screen_class"],
+                     "A manual screen has no controller class")
+    }
+
+    func testPayload_interactionsSendTheScreenNameExceptAfterAManualScreen() {
+        func captured(_ name: String) -> ScreenTrackingPayload {
+            ScreenTrackingPayload(
+                currentScreen: name,
+                screenClass: "CartViewController",
+                screenType: "UIViewController",
+                navigationTitle: nil,
+                isUserpilotContainerClass: false,
+                vcAccessibilityIdentifier: nil,
+                vcAccessibilityLabel: nil
+            )
+        }
+
+        XCTAssertEqual(captured("Cart").toEventDictionary()["screen_name"], "Cart")
+        XCTAssertEqual(captured("CartViewController").toEventDictionary()["screen_name"], "CartViewController",
+                       "Autocaptured screens keep the name even when it equals the title")
+        XCTAssertNil(ScreenTrackingPayload(screenTitle: "Checkout").toEventDictionary()["screen_name"])
     }
 
     func testPayload_sendsScreenHierarchyOnlyWhenPresent() {
@@ -306,4 +341,20 @@ private struct OrdersScreen: View {
 
 private struct DetailScreen: View {
     var body: some View { Text("Detail") }
+}
+
+// MARK: - Interaction throttling
+
+extension ScreenHierarchyTests {
+    func testThrottleKey_screensSharingAClassStayApart() {
+        func tap(on title: String) -> Event {
+            Event(
+                type: .autoCaptureEvent,
+                screen: ["title": title, "screen_class": "UIHostingController<AnyView>"],
+                interactionEventName: "tap"
+            )
+        }
+
+        XCTAssertNotEqual(tap(on: "CartView").trackEventThrottleKey(), tap(on: "ProfileView").trackEventThrottleKey())
+    }
 }
