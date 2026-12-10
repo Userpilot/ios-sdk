@@ -44,7 +44,7 @@ When **screen autocapture** is enabled, the SDK publishes a screen event the fir
 | `vc_accessibility_label` | string | optional | Only included when set on the VC's view. |
 | `screen_name_matches_previous_screen` | bool | optional | SwiftUI only — emitted when the resolved name matches the previous screen (used by the SDK to coalesce duplicate hosting-controller appearances). |
 | `ui_framework` | string | optional | `"UIKit"` or `"SwiftUI"`. Hybrid resolves the captured native surface; `Hybrid` is not an event value. |
-| `screen_hierarchy` | string | optional | Root-down hierarchy of the visible view controllers, such as `"UITabBarController/UINavigationController/ProfileView"`. Levels are separated by `/`; controllers shown side by side are sorted and joined by `\|`; a presented controller follows its presenter's content. SwiftUI screens appear by view type and SwiftUI's own containers by their UIKit names. Omitted when the screen is not in the visible hierarchy. |
+| `screen_hierarchy` | string | optional | Root-down hierarchy of the visible view controllers, such as `"UITabBarController/UINavigationController/ProfileView"`. Levels are separated by `/`; controllers shown side by side are sorted and joined by `\|`; a presented controller follows its presenter's content, with `[bottom_sheet]` after its name for a sheet and `[modal]` otherwise, such as `"UINavigationController/HomeView/SaveCardView[bottom_sheet]"`. SwiftUI screens appear by view type and SwiftUI's own containers by their UIKit names. Omitted when the screen is not in the visible hierarchy. |
 | `screen_stack` | string | optional | Back stack of the navigation controller showing the screen, from its first screen up to the one shown, such as `"HomeView/DetailView"`. Entries use the same names as `screen_hierarchy`; a SwiftUI `NavigationStack` root appears as `UIHostingController`. Omitted outside a navigation controller. |
 
 A SwiftUI screen shown in SwiftUI's own `UIHostingController` is named after the SwiftUI view it displays (for example `ProfileView`) under every `appFramework` setting, unless you give it a custom name. Other view controllers are named by their class under the UIKit setting and by their resolved screen name under the SwiftUI setting. The raw controller class is always sent as `screen_class`.
@@ -68,12 +68,13 @@ When **interaction autocapture** is enabled, the SDK captures:
 All interaction events include a nested **screen** object resolved from the current `ScreenNameTracker` payload. It contains:
 
 - `title` — the current screen class, or the hosted SwiftUI view's name
-- `screen_name` — the current resolved screen name
+- `screen_name` — the current resolved screen name; omitted after a manual screen, where it would repeat `title`
+- `screen_class` — the screen controller's class, such as `UIHostingController<ProfileView>`; omitted after a manual screen
 - `navigation_title` — only when set and non-empty
-- `screen_hierarchy` and `screen_stack` — the values the current screen event sent, each omitted when that event omitted it
-- `screen_component` — the component a manual screen sent, omitted when it sent none
+- `screen_hierarchy` — the value the current screen event sent, omitted when that event omitted it
+- `screen_component` — the component a wrapper screen sent, omitted when it sent none
 
-The SDK does not read the hierarchy, stack or component again for each interaction. Apart from `screen_stack`, there is no previous-screen or tab field on the nested screen object. Tab context lives on the dedicated `tab_selected` interaction event described above.
+`screen_stack` is sent on screen events only, never in an interaction's `screen` object. The SDK does not read the class, hierarchy or component again for each interaction. There is no previous-screen or tab field on the nested screen object. Tab context lives on the dedicated `tab_selected` interaction event described above.
 
 ---
 
@@ -265,7 +266,7 @@ A per-instance value always takes precedence over the class default.
 
 A wrapper with a registered destination can call
 ``Userpilot/trackExternalAutoCaptureScreen(_:screenComponent:)`` on navigation.
-Apps using manual tracking can call ``Userpilot/screen(_:screenComponent:)``.
+`screen_component` is an autocapture property: manual ``Userpilot/screen(_:)`` takes no component.
 For example, a route titled `/` can carry `screen_component=HomePage`. The component
 distinguishes destinations that share a title. The SDK omits blank values and values over 256 UTF-8 bytes.
 Interaction events on that screen repeat the same value in their `screen` object, beside `title`.
