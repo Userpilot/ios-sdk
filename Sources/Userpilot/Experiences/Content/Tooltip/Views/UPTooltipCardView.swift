@@ -92,6 +92,9 @@ internal final class UPTooltipCardView: UIView {
     /// Whether the bound step's content has an action button. Set by `bindContent`.
     var hasActionButton = false
 
+    /// The title, or else the first paragraph, whose first line the close button centers on. Set by `bindContent`.
+    var firstTextRow: UPTextView?
+
     /// Whether the card has a control of its own, so it keeps touches where it overlaps the target.
     var hasControls: Bool { hasCloseButton || hasActionButton }
 
@@ -162,10 +165,10 @@ internal final class UPTooltipCardView: UIView {
             $0.removeFromSuperview()
         }
 
-        bindContent(TooltipContent(step: step), theme: theme)
-
         closeButton.isHidden = !theme.isDismissButtonEnabled
         closeButton.setupView(theme: theme)
+
+        bindContent(TooltipContent(step: step), theme: theme, sharesCloseButtonLine: hasCloseButton)
 
         // Must precede `applyContentInsets()`, which reads the progress row's
         // final hidden state to decide where the scroll view ends.
@@ -267,9 +270,7 @@ internal final class UPTooltipCardView: UIView {
             // pointer on the top or trailing edge, a button pinned to the raw
             // bounds sits inside the pointer strip — outside the mask path, so
             // clipped and dead to hit testing.
-            closeButton.topAnchor.constraint(
-                equalTo: topAnchor,
-                constant: Constants.Theme.tooltipCloseButtonInset + pointerInset.top),
+            closeButton.topAnchor.constraint(equalTo: topAnchor, constant: closeButtonTop + pointerInset.top),
             closeButton.trailingAnchor.constraint(
                 equalTo: trailingAnchor,
                 constant: -(Constants.Theme.tooltipCloseButtonInset + trailingPointerInset)),
@@ -318,11 +319,24 @@ internal final class UPTooltipCardView: UIView {
             equalTo: progressView.topAnchor, constant: -Constants.Theme.tooltipActionSpacing)]
     }
 
-    /// With the close button, the content starts below it, so no row sits beside it or scrolls under it.
+    /// The first text row shares the close button's line. Without one, the content starts below the button.
     private func closeButtonRowConstraints() -> [NSLayoutConstraint] {
-        let top = closeButton.isHidden
+        let top = closeButton.isHidden || firstTextRow != nil
             ? Constants.Theme.tooltipContentInset : Constants.Theme.tooltipCloseButtonContentTop
         return [scrollView.topAnchor.constraint(equalTo: topAnchor, constant: top + pointerInset.top)]
+    }
+
+    /// Centers the glyph on the capitals of the first text row's first line, which starts at the content inset.
+    private var closeButtonTop: CGFloat {
+        guard let font = firstLineFont else { return Constants.Theme.tooltipCloseButtonInset }
+        let lineCenter = Constants.Theme.tooltipContentInset + font.ascender - font.capHeight / 2
+        return max(0, lineCenter - Constants.Theme.tooltipCloseButtonSize / 2)
+    }
+
+    private var firstLineFont: UIFont? {
+        guard let row = firstTextRow else { return nil }
+        guard let text = row.attributedText, text.length > 0 else { return row.font }
+        return text.attribute(.font, at: 0, effectiveRange: nil) as? UIFont ?? row.font
     }
 
     private var leadingPointerInset: CGFloat {
