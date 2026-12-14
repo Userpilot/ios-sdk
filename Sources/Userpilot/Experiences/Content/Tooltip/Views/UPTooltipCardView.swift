@@ -168,7 +168,7 @@ internal final class UPTooltipCardView: UIView {
         closeButton.isHidden = !theme.isDismissButtonEnabled
         closeButton.setupView(theme: theme)
 
-        bindContent(TooltipContent(step: step), theme: theme, sharesCloseButtonLine: hasCloseButton)
+        bindContent(TooltipContent(step: step), theme: theme)
 
         // Must precede `applyContentInsets()`, which reads the progress row's
         // final hidden state to decide where the scroll view ends.
@@ -277,10 +277,7 @@ internal final class UPTooltipCardView: UIView {
 
             scrollView.leadingAnchor.constraint(
                 equalTo: leadingAnchor,
-                constant: Constants.Theme.tooltipContentInset + leadingPointerInset),
-            scrollView.trailingAnchor.constraint(
-                equalTo: trailingAnchor,
-                constant: -(Constants.Theme.tooltipContentInset + trailingPointerInset))
+                constant: Constants.Theme.tooltipContentInset + leadingPointerInset)
         ]
         contentInsetConstraints += closeButtonRowConstraints() + bottomConstraints()
 
@@ -319,11 +316,18 @@ internal final class UPTooltipCardView: UIView {
             equalTo: progressView.topAnchor, constant: -Constants.Theme.tooltipActionSpacing)]
     }
 
-    /// The first text row shares the close button's line. Without one, the content starts below the button.
+    /// Keep the entire scroll view beside the fixed hit target, or below it for button-only content.
     private func closeButtonRowConstraints() -> [NSLayoutConstraint] {
-        let top = closeButton.isHidden || firstTextRow != nil
-            ? Constants.Theme.tooltipContentInset : Constants.Theme.tooltipCloseButtonContentTop
-        return [scrollView.topAnchor.constraint(equalTo: topAnchor, constant: top + pointerInset.top)]
+        let top = scrollView.topAnchor.constraint(
+            equalTo: topAnchor, constant: Constants.Theme.tooltipContentInset + pointerInset.top)
+        if hasCloseButton, firstTextRow != nil {
+            let trailing = scrollView.trailingAnchor.constraint(equalTo: closeButton.leadingAnchor)
+            trailing.priority = UILayoutPriority(999) // Allow the zero-width measurement pass.
+            return [top, trailing]
+        }
+        let trailing = scrollView.trailingAnchor.constraint(
+            equalTo: trailingAnchor, constant: -(Constants.Theme.tooltipContentInset + trailingPointerInset))
+        return [hasCloseButton ? scrollView.topAnchor.constraint(equalTo: closeButton.bottomAnchor) : top, trailing]
     }
 
     /// Centers the glyph on the capitals of the first text row's first line, which starts at the content inset.

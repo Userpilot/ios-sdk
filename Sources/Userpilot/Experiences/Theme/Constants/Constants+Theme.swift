@@ -142,12 +142,6 @@ extension Constants {
         /// How far the glyph sits from the card's top and trailing edges.
         static let tooltipCloseGlyphEdgeInset: CGFloat = 12
         static let tooltipCloseButtonInset = tooltipCloseGlyphEdgeInset - tooltipCloseButtonGlyphInset
-        /// The content's top inset when the close button shows and no text row can share its line.
-        static let tooltipCloseButtonContentTop = tooltipCloseButtonInset + tooltipCloseButtonSize
-        /// Trailing space the first text row leaves so it wraps before the close glyph, plus an 8pt gap.
-        static let tooltipCloseButtonTextReserve =
-            tooltipCloseGlyphEdgeInset + tooltipCloseButtonSize - 2 * tooltipCloseButtonGlyphInset + 8
-            - tooltipContentInset
         /// The `2 of 3` counter's row.
         static let tooltipStepsCounterHeight: CGFloat = 20
         /// The dots' row, as tall as a dot.
