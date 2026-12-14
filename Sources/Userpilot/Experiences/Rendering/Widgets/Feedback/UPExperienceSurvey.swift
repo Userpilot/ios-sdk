@@ -18,24 +18,36 @@ internal struct UPExperienceSurvey: View {
     let width: CGFloat
     let region: ExperienceRenderRegion
 
+    var availableHeight: CGFloat = .greatestFiniteMagnitude
+    @SwiftUI.Environment(\.sizeCategory) private var category
+
+    private var headerTitle: UPExperienceHeaderTitle? {
+        let candidate = UPExperienceHeaderTitle.survey(model: model)
+        return candidate?.fitting(width: width, availableHeight: availableHeight, style: state.currentStyle,
+                                  category: category)
+    }
+
     var body: some View {
-        Group {
+        let title = region == .footer ? nil : headerTitle
+        return Group {
             if let survey = model.surveyContent, let theme = model.surveyTheme {
                 // The body holds only questions, so its spacing is the gap between list questions.
                 VStack(spacing: region == .content ? UPExperienceLayout.questionSpacing : UPExperienceLayout.spacing) {
                     if region == .header {
-                        UPExperienceClose(action: state.userClose)
+                        UPExperienceHeader(title: title, width: width, close: state.userClose)
                     }
                     // A list survey shows every question at once; a step survey shows the current one.
                     if region == .content, survey.type == .list {
                         ForEach(survey.modules.filter { $0.type != .completed }, id: \.id) { step in
                             UPExperienceSurveyQuestion(
-                                state: state, answerModel: state.answerModel(for: step), step: step, width: width)
+                                state: state, answerModel: state.answerModel(for: step), step: step, width: width,
+                                showsTitle: title?.questionID != step.id)
                             .background(frameReader(step.id))
                         }
                     } else if region == .content, let step = survey.modules[safe: model.currentStep] {
                         UPExperienceSurveyQuestion(
-                            state: state, answerModel: state.answerModel(for: step), step: step, width: width)
+                            state: state, answerModel: state.answerModel(for: step), step: step, width: width,
+                            showsTitle: title?.questionID != step.id)
                         .background(frameReader(step.id))
                         // A new question is a new view, so pickers and focus don't carry over.
                         .id(step.id)

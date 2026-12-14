@@ -18,12 +18,18 @@ internal struct UPExperienceSections: View {
     let loader: ImageLoading
     let width: CGFloat
     let region: ExperienceRenderRegion
+    var skipsFirstBodyLine = false
     let action: () -> Void
 
     private var sections: [[Line]] {
         // Buttons go to the pinned footer; everything else scrolls in the body.
-        step.sections.map { section in
-            section.lines.filter { ($0.type == .button) == (region == .footer) }
+        var skip = skipsFirstBodyLine && region == .content
+        return step.sections.map { section in
+            section.lines.filter { line in
+                guard (line.type == .button) == (region == .footer) else { return false }
+                if skip { skip = false; return false }
+                return true
+            }
         }.filter { !$0.isEmpty }
     }
 

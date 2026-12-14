@@ -12,7 +12,7 @@ import SwiftUI
 import UIKit
 
 extension ExperienceRenderState {
-    /// The header region holds the close control.
+    /// Close enables the fixed header, which may also hold the leading title.
     var hasHeader: Bool { showsCloseControl }
 
     /// Above the header: the close symbol sits `edge` below the card edge, as the last item sits above it.

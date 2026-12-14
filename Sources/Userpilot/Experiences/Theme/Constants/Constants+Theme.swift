@@ -94,7 +94,7 @@ extension Constants {
         static let tooltipCornerRadius: CGFloat = 12
         /// The card's padding.
         static let tooltipContentInset: CGFloat = 16
-        /// The tooltip's close button occupies its own row above the content.
+        /// The tooltip keeps this trailing hit area clear while its content scrolls.
         static let tooltipCloseButtonSize: CGFloat = 48
         static let tooltipCloseGlyphSize: CGFloat = 24
         static let tooltipCloseGlyphStroke: CGFloat = 2

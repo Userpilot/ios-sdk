@@ -64,7 +64,7 @@ final class UPExperienceTooltipCardTests: XCTestCase {
         XCTAssertGreaterThan(scaled.height, authored.height)
     }
 
-    func testCloseUsesItsOwnRowAndLeavesTheEntireTitleWidth() {
+    func testInlineCloseAddsItsHitLaneToNaturalWidthAndWrapsAtThePlacementCap() {
         let card = UPExperienceTooltipCard()
         func size(_ title: String, close: Bool) -> CGSize {
             var theme = ExperienceTheme()
@@ -72,14 +72,14 @@ final class UPExperienceTooltipCardTests: XCTestCase {
             return sizeOfTitle(title, card: card, theme: theme)
         }
 
-        XCTAssertLessThan(size("I", close: false).width, 48)
-        XCTAssertEqual(size("I", close: true).width, 48)
-        for title in ["Your reports", String(repeating: "A full width heading ", count: 8)] {
-            let without = size(title, close: false)
-            let withClose = size(title, close: true)
-            XCTAssertEqual(withClose.width, without.width)
-            XCTAssertEqual(withClose.height - without.height, 48 - 16, accuracy: 1)
-        }
+        let without = size("Your reports", close: false)
+        let withClose = size("Your reports", close: true)
+        XCTAssertEqual(withClose.width - without.width, 48 - 16, accuracy: 1)
+        XCTAssertLessThan(withClose.height - without.height, 48 - 16)
+
+        let title = String(repeating: "One ", count: 80)
+        XCTAssertEqual(size(title, close: true).width, 240)
+        XCTAssertGreaterThan(size(title, close: true).height, size(title, close: false).height)
     }
 
     func testNumericCounterContributesItsSingleLineWidthAndHeightAtTheRenderedTextSize() throws {
@@ -140,6 +140,40 @@ final class UPExperienceTooltipCardTests: XCTestCase {
         XCTAssertEqual(next.contentOffset.y, -next.adjustedContentInset.top, accuracy: 1)
     }
 
+    func testScrolledTextAndLinksStayBesideTheFixedCloseHitAreaInBothDirections() throws {
+        let card = UPExperienceTooltipCard()
+        let window = mount(card)
+        defer { window.isHidden = true }
+        var theme = ExperienceTheme()
+        theme.dismissContent = DismissContentStyle(color: nil, colorType: nil, enabled: true)
+        let link = Mark(type: Constants.Theme.textLink, attrs: MarkAttributes(
+            fontSize: nil, href: "https://example.com/help", color: nil))
+        let line = Line(type: .paragraph, attrs: nil, content: [Content(text: "Read more", marks: [link])])
+        let blankTitle = Line(type: .heading, attrs: nil, content: [Content(text: " ", marks: nil)])
+        let step = Step(id: 12, order: 0, sections: [Section(lines: [blankTitle] + Array(repeating: line, count: 18))],
+                        buttonAction: nil, mobileTheme: theme)
+        card.frame = CGRect(x: 0, y: 100, width: 220, height: 100)
+        card.maximumWidth = card.bounds.width
+        for rtl in [false, true] {
+            card.setupView(step: step, theme: theme, isRTL: rtl, stepIndex: 0, stepCount: 1)
+            card.layoutIfNeeded()
+            let scroll = try XCTUnwrap(bodyScrollView(in: card))
+            let frame = scroll.convert(scroll.bounds, to: card)
+            XCTAssertEqual(frame.minY, 16, accuracy: 1)
+            XCTAssertEqual(frame.minX, rtl ? 48 : 16, accuracy: 1)
+            XCTAssertEqual(card.bounds.width - frame.maxX, rtl ? 16 : 48, accuracy: 1)
+            scroll.setContentOffset(CGPoint(x: 0, y: 60), animated: false)
+            card.layoutIfNeeded()
+            let link = try XCTUnwrap(visibleLink(in: scroll, viewport: frame, card: card))
+            let bodyPoint = link.convert(CGPoint(x: link.bounds.midX, y: link.bounds.midY), to: card)
+            let bodyHit = try XCTUnwrap(card.hitTest(bodyPoint, with: nil))
+            XCTAssertTrue(bodyHit.isDescendant(of: link), "Tapped \(bodyHit) at \(bodyPoint); link \(link)")
+            let closePoint = CGPoint(x: rtl ? 24 : card.bounds.width - 24, y: 24)
+            let hit = try XCTUnwrap(card.hitTest(closePoint, with: nil))
+            XCTAssertFalse(hit.isDescendant(of: scroll))
+        }
+    }
+
     func testShortStep_fitsTheCardWithoutScrolling() {
         let card = UPExperienceTooltipCard()
         let window = mount(card)
@@ -188,6 +222,12 @@ final class UPExperienceTooltipCardTests: XCTestCase {
         parent.view.addSubview(card)
         card.attach(to: parent, textScaling: false)
         return window
+    }
+
+    private func visibleLink(in view: UIView, viewport: CGRect, card: UIView) -> UITextView? {
+        if let link = view as? UPExperienceLinkText.LinkTextView,
+            viewport.contains(link.convert(link.bounds, to: card)) { return link }
+        return view.subviews.lazy.compactMap { self.visibleLink(in: $0, viewport: viewport, card: card) }.first
     }
 
     private func bodyScrollView(in view: UIView) -> UIScrollView? {

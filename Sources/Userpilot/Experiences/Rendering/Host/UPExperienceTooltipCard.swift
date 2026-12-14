@@ -121,7 +121,7 @@ internal final class UPExperienceTooltipCard: UIView {
     private func card(width: CGFloat, measuring: Bool) -> AnyView {
         guard let content else { return AnyView(EmptyView()) }
         let card = UPExperienceTooltip(
-            content: content, width: max(1, width - 2 * Constants.Theme.tooltipContentInset), page: page,
+            content: content, width: width, firstTextFont: firstTextFont, page: page,
             showsClose: showsClose, closeColor: closeColor, progress: progress,
             measuring: measuring, scrolls: scrollsBody,
             action: { [weak self] in self?.onAction?($0) }, close: { [weak self] in self?.onClose?() })
@@ -130,6 +130,10 @@ internal final class UPExperienceTooltipCard: UIView {
             .environment(\.layoutDirection, isRTL ? .rightToLeft : .leftToRight)
             .environment(\.sizeCategory, textSize)
             .ignoringHostSafeArea())
+    }
+
+    private var firstTextFont: UIFont? {
+        (content?.title ?? content?.body.first)?.firstTextFont(style: style, category: textSize)
     }
 
     private var textSize: ContentSizeCategory {
@@ -155,6 +159,11 @@ internal final class UPExperienceTooltipCard: UIView {
                 italic: button.isButtonItalic, category: category)
             let label = (button.buttonLabel as NSString).size(withAttributes: [.font: font]).width
             widths.append(label + UPExperienceLayout.buttonPadding * 2)
+        }
+        // Every scrolling row stays outside the pinned hit target, including links and the CTA.
+        // Progress occupies the full footer width below it.
+        if showsClose, firstTextFont != nil {
+            widths = widths.map { $0 + Constants.Theme.tooltipCloseButtonSize - Constants.Theme.tooltipContentInset }
         }
         if let progress, style.counter {
             let label = UPExperienceProgress.counterText(current: progress.index, count: progress.stepsCount)

@@ -22,6 +22,10 @@ internal struct UPTextRun: Equatable {
 }
 
 internal extension Line {
+    var hasVisibleText: Bool {
+        content?.contains { $0.text?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false } == true
+    }
+
     /// The legacy text rules: headings are bold, titled and sized by level; paragraphs take the
     /// `textStyle` mark's size and colour; a link mark on any line is blue, underlined and tappable.
     func textRuns(style: UPExperienceStyle) -> [UPTextRun] {

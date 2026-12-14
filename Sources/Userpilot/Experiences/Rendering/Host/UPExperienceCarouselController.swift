@@ -135,21 +135,20 @@ private struct UPExperienceCarouselPage: View {
     var body: some View {
         GeometryReader { geometry in
             VStack(spacing: 0) {
-                // The header only holds the close button; its symbol sits as far below the top as the
-                // last item sits above the bottom, as on sheets and dialogs.
+                // Top-aligned text can share the pinned header. Lower-aligned content stays in the scrolling body.
                 if theme.isDismissButtonEnabled {
-                    region(.header, width: geometry.size.width)
+                    region(.header, width: geometry.size.width, height: geometry.size.height)
                         .padding(.top, UPExperienceLayout.closeTopPadding)
                         .padding(.bottom, UPExperienceLayout.spacing)
                 }
                 // Body scrolls on its own and sits at the theme's alignment in the space left over.
                 GeometryReader { contentGeometry in
                     ScrollView(.vertical) {
-                        region(.content, width: geometry.size.width)
+                        region(.content, width: geometry.size.width, height: geometry.size.height)
                             .frame(minHeight: contentGeometry.size.height, alignment: alignment)
                     }
                 }
-                region(.footer, width: geometry.size.width)
+                region(.footer, width: geometry.size.width, height: geometry.size.height)
                     .padding(.vertical, UPExperienceLayout.spacing)
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
@@ -166,10 +165,10 @@ private struct UPExperienceCarouselPage: View {
         .accessibilityAction(named: Text("Previous step")) { state.selectFlowStep(index - 1) }
     }
 
-    private func region(_ region: ExperienceRenderRegion, width: CGFloat) -> some View {
+    private func region(_ region: ExperienceRenderRegion, width: CGFloat, height: CGFloat) -> some View {
         UPExperienceFlow(state: state, model: model,
                          width: max(1, width - UPExperienceLayout.contentMargin * 2),
-                         region: region, stepIndex: index)
+                         region: region, availableHeight: height, stepIndex: index)
             .padding(.horizontal, UPExperienceLayout.contentMargin)
     }
 }

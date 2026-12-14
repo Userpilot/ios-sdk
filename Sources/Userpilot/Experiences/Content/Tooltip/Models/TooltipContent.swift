@@ -20,8 +20,10 @@ internal struct TooltipContent {
 
     init(step: Step) {
         let lines = step.sections.flatMap { $0.lines }
-        title = lines.first { $0.type == .heading }
-        body = lines.filter { $0.type == .paragraph }
+        title = lines.first { $0.type == .heading && $0.hasVisibleText }
+        let paragraphs = lines.filter { $0.type == .paragraph }
+        // Leading blank rows have no first line for the close glyph. Preserve authored breaks after text starts.
+        body = title == nil ? Array(paragraphs.drop(while: { !$0.hasVisibleText })) : paragraphs
         button = lines.first { $0.type == .button }
         buttonAction = step.buttonAction
     }

@@ -232,6 +232,22 @@ final class SurveyValidationFeedbackTests: XCTestCase {
             in: container, within: CGRect(x: 0, y: 400, width: 300, height: 100)))
     }
 
+    func testPinnedQuestionFocusSkipsTheProgressIndicatorAndCloseButton() {
+        let header = UIView()
+        let progress = element(in: header, top: 0)
+        let close = element(in: header, top: 8)
+        close.accessibilityTraits = .button
+        let title = element(in: header, top: 16)
+        title.accessibilityTraits = [.header, .staticText]
+        header.accessibilityElements = [progress, close, title]
+
+        XCTAssertIdentical(UPExperienceHostingController.firstAccessibilityElement(
+            in: header, within: .infinite, traits: .header), title)
+        header.accessibilityElements = [progress, close]
+        XCTAssertNil(UPExperienceHostingController.firstAccessibilityElement(in: header, within: .infinite,
+                                                                             traits: .header))
+    }
+
     // MARK: - Helpers
 
     private func started(_ type: SurveyType) throws -> (ExperienceRenderState, SurveyContent) {

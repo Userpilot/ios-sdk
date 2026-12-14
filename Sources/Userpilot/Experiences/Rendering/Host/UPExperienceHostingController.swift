@@ -41,6 +41,7 @@ internal final class UPExperienceHostingController: UIViewController, UPExperien
     private var cardWidth: NSLayoutConstraint?
     /// The width the SwiftUI roots lay out in; a sheet's card is wider, as it runs edge to edge.
     private var contentWidth: CGFloat = 0
+    private var availableCardHeight: CGFloat = 0
     /// How far the card sits above its place while the keyboard is up (see `keyboardChanged`).
     private var keyboardMove: CGFloat = 0
     private var hasFinishedDismissing = false
@@ -214,19 +215,6 @@ internal final class UPExperienceHostingController: UIViewController, UPExperien
             backdropView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             backdropView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
         ])
-    }
-
-    private func makeContentController(_ region: ExperienceRenderRegion) -> UIHostingController<UPExperienceRootView> {
-        let controller = UIHostingController(rootView: rootView(region, width: max(1, view.bounds.width)))
-        objc_setAssociatedObject(controller, &ScreenNameTracker.untrackedScreenKey, true, .OBJC_ASSOCIATION_RETAIN)
-        controller.view.backgroundColor = .clear
-        // iOS 16+ reports its own size changes; older versions rely on the layout pass re-measuring.
-        if #available(iOS 16.0, *) { controller.sizingOptions = .preferredContentSize }
-        // The keyboard is handled here (`keyboardChanged`). SwiftUI's own keyboard safe area would also grow a
-        // region that overlaps the keyboard, mid-rotation for example, and the card would be measured that tall.
-        if #available(iOS 16.4, *) { controller.safeAreaRegions = .container }
-        addChild(controller)
-        return controller
     }
 
     private func updateAppearance() {
@@ -426,6 +414,19 @@ private extension UPExperienceHostingController {
 }
 
 private extension UPExperienceHostingController {
+    func makeContentController(_ region: ExperienceRenderRegion) -> UIHostingController<UPExperienceRootView> {
+        let controller = UIHostingController(rootView: rootView(region, width: max(1, view.bounds.width)))
+        objc_setAssociatedObject(controller, &ScreenNameTracker.untrackedScreenKey, true, .OBJC_ASSOCIATION_RETAIN)
+        controller.view.backgroundColor = .clear
+        // iOS 16+ reports its own size changes; older versions rely on the layout pass re-measuring.
+        if #available(iOS 16.0, *) { controller.sizingOptions = .preferredContentSize }
+        // The keyboard is handled here (`keyboardChanged`). SwiftUI's own keyboard safe area would also grow a
+        // region that overlaps the keyboard, mid-rotation for example, and the card would be measured that tall.
+        if #available(iOS 16.4, *) { controller.safeAreaRegions = .container }
+        addChild(controller)
+        return controller
+    }
+
     /// Replacing the root value flushes the new step before measuring; the hosted view identity stays intact.
     func refreshSurveyStepContent() {
         guard let controller = contentController, case .survey(let model) = state.content,
@@ -443,7 +444,7 @@ private extension UPExperienceHostingController {
     /// Dialogs and sheets keep more room at their top and bottom edges than full-screen content.
     func rootView(_ region: ExperienceRenderRegion, width: CGFloat) -> UPExperienceRootView {
         UPExperienceRootView(
-            state: state, width: width, region: region,
+            state: state, width: width, availableHeight: availableCardHeight, region: region,
             edgeSpacing: style == .fullScreen ? UPExperienceLayout.spacing : UPExperienceLayout.cardEdgeSpacing,
             // A sheet keeps its content inside the safe area (`updateSize`); its width changes with these, so a new
             // root picks them up.
@@ -477,7 +478,8 @@ private extension UPExperienceHostingController {
     func focusContent() {
         DispatchQueue.main.async { [weak self] in
             guard let self, !self.state.isClosing else { return }
-            UIAccessibility.post(notification: .layoutChanged, argument: self.contentController?.view)
+            UIAccessibility.post(notification: .layoutChanged,
+                                 argument: self.pinnedQuestionTitle() ?? self.contentController?.view)
         }
     }
 
@@ -538,9 +540,12 @@ private extension UPExperienceHostingController {
         }
         setHeight(cardWidth, style == .bottomSheet ? view.bounds.width : width)
         let widthChanged = abs(contentWidth - width) > 0.5
-        // A new width (rotation, split view) re-wraps text, so the SwiftUI roots get the new width.
-        if widthChanged {
+        // Resizing can change both how the title wraps and whether it fits beside the close button.
+        let cardLimit = style == .fullScreen
+            ? availableHeight : availableHeight * UPExperienceLayout.cardMaxHeightFraction
+        if widthChanged || abs(availableCardHeight - cardLimit) > 0.5 {
             contentWidth = width
+            availableCardHeight = cardLimit
             controller.rootView = rootView(.content, width: width)
             headerController?.rootView = rootView(.header, width: width)
             footerController?.rootView = rootView(.footer, width: width)
@@ -552,7 +557,7 @@ private extension UPExperienceHostingController {
         let total = contentSize + headerSize + footerSize
         // Dialogs and sheets hug their content, up to 80% of the space; beyond that the body scrolls.
         let height = style == .fullScreen
-            ? availableHeight : min(total, availableHeight * UPExperienceLayout.cardMaxHeightFraction)
+            ? availableHeight : min(total, cardLimit)
         setHeight(contentHeight, contentSize)
         setHeight(headerHeight, headerSize)
         setHeight(footerHeight, footerSize)
@@ -652,17 +657,29 @@ extension UPExperienceHostingController {
         // Once the scroll has been laid out.
         DispatchQueue.main.async { [weak self, weak content] in
             guard let self, let content, !self.state.isClosing else { return }
-            let target = Self.firstAccessibilityElement(
+            let target = self.pinnedQuestionTitle(id: id) ?? Self.firstAccessibilityElement(
                 in: content, within: UIAccessibility.convertToScreenCoordinates(frame, in: content))
             UIAccessibility.post(notification: .layoutChanged, argument: target ?? content)
         }
     }
 
+    /// The first question can live outside the scrolling body. Only move focus there when its actual title is pinned.
+    private func pinnedQuestionTitle(id: Int? = nil) -> NSObject? {
+        guard UIAccessibility.isVoiceOverRunning, case .survey(let model) = state.content,
+            let questionID = UPExperienceHeaderTitle.survey(model: model)?.questionID,
+            id == nil || id == questionID, let header = headerController?.view else { return nil }
+        return Self.firstAccessibilityElement(in: header, within: .infinite, traits: .header)
+    }
+
     /// The topmost accessibility element whose center lies in `frame` (screen coordinates), searched through
     /// `container`'s elements and theirs. SwiftUI gives no handle on a question's elements, only where they are.
-    static func firstAccessibilityElement(in container: NSObject, within frame: CGRect) -> NSObject? {
+    static func firstAccessibilityElement(in container: NSObject, within frame: CGRect,
+                                          traits: UIAccessibilityTraits = []) -> NSObject? {
         accessibilityChildren(of: container).compactMap { child -> NSObject? in
-            guard child.isAccessibilityElement else { return firstAccessibilityElement(in: child, within: frame) }
+            guard child.isAccessibilityElement else {
+                return firstAccessibilityElement(in: child, within: frame, traits: traits)
+            }
+            guard child.accessibilityTraits.contains(traits) else { return nil }
             let box = child.accessibilityFrame
             return frame.contains(CGPoint(x: box.midX, y: box.midY)) ? child : nil
         }

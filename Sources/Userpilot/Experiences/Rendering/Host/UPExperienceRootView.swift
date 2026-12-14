@@ -10,8 +10,7 @@
 
 import SwiftUI
 
-/// The part of a card a view draws: the fixed header (close and progress), the scrolling body, or the fixed footer
-/// (actions).
+/// The fixed header (title, close and progress), scrolling content or fixed footer actions.
 internal enum ExperienceRenderRegion { case header, content, footer }
 
 /// The card for one experience region: its content for the flow, survey or NPS, inside the card's margins and
@@ -19,6 +18,7 @@ internal enum ExperienceRenderRegion { case header, content, footer }
 internal struct UPExperienceRootView: View {
     @ObservedObject var state: ExperienceRenderState
     let width: CGFloat
+    var availableHeight: CGFloat = .greatestFiniteMagnitude
     var region: ExperienceRenderRegion = .content
     /// Room above the close symbol and below the footer; dialogs and sheets keep more than full-screen content.
     var edgeSpacing: CGFloat = UPExperienceLayout.spacing
@@ -67,8 +67,12 @@ internal struct UPExperienceRootView: View {
     private var content: some View {
         let contentWidth = max(1, width - UPExperienceLayout.contentMargin * 2)
         switch state.content {
-        case .flow(let model): UPExperienceFlow(state: state, model: model, width: contentWidth, region: region)
-        case .survey(let model): UPExperienceSurvey(state: state, model: model, width: contentWidth, region: region)
+        case .flow(let model):
+            UPExperienceFlow(state: state, model: model, width: contentWidth,
+                             region: region, availableHeight: availableHeight)
+        case .survey(let model):
+            UPExperienceSurvey(state: state, model: model, width: contentWidth,
+                             region: region, availableHeight: availableHeight)
         case .nps(let model): UPExperienceNPS(state: state, model: model, width: contentWidth, region: region)
         case .thankYou(let survey, let theme):
             UPExperienceThankYou(state: state, survey: survey, theme: theme, region: region)

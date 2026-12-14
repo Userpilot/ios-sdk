@@ -16,6 +16,8 @@ internal struct UPExperienceFlow: View {
     let model: ExperienceViewModel
     let width: CGFloat
     let region: ExperienceRenderRegion
+    var availableHeight: CGFloat = .greatestFiniteMagnitude
+    @SwiftUI.Environment(\.sizeCategory) private var category
     var stepIndex: Int?
 
     // Carousel pages pass their own index; a slideout follows the current step.
@@ -26,20 +28,26 @@ internal struct UPExperienceFlow: View {
             ? model.carouselTheme[safe: index] ?? ExperienceTheme() : model.slideOutTheme
     }
 
+    private var headerTitle: UPExperienceHeaderTitle? {
+        let candidate = UPExperienceHeaderTitle.flow(step: model.flowContent?.steps[safe: index], theme: theme,
+                                                     carousel: model.flowContent?.type == .carousel)
+        let style = model.isFlowSegment ? theme.flowStepExperienceStyle : theme.experienceStyle
+        return candidate?.fitting(width: width, availableHeight: availableHeight, style: style, category: category)
+    }
+
     var body: some View {
         VStack(spacing: UPExperienceLayout.spacing) {
             if region == .header, theme.isDismissButtonEnabled {
                 // Without an authored color, the close icon contrasts with the background.
-                UPExperienceClose(
-                    color: theme.closeColor,
-                    action: state.userClose)
+                UPExperienceHeader(title: headerTitle, width: width, color: theme.closeColor, close: state.userClose)
             }
             if region != .header, let step = model.flowContent?.steps[safe: index] {
                 // A tap on a neighbouring page that is still sliding out is ignored (`flowAction(expectedStep:)`).
                 let shownStep = index
                 UPExperienceSections(
                     state: state, step: step, theme: theme, loader: model.imageLoader,
-                    width: width, region: region, action: { state.flowAction(expectedStep: shownStep) }
+                    width: width, region: region, skipsFirstBodyLine: region == .content && headerTitle != nil,
+                    action: { state.flowAction(expectedStep: shownStep) }
                 )
                 // A new step is a new view, so no state carries over from the previous one.
                 .id(index)

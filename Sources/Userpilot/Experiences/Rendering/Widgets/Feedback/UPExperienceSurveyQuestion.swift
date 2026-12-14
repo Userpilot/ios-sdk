@@ -17,16 +17,15 @@ internal struct UPExperienceSurveyQuestion: View {
     @ObservedObject var answerModel: SurveyAnswerModel
     let step: SurveyStep
     let width: CGFloat
+    var showsTitle = true
     @SwiftUI.Environment(\.experienceStyle) private var style
 
     var body: some View {
         // Title, description just under it, then the answer control.
         VStack(alignment: .leading, spacing: 0) {
             // Required questions are marked with a red asterisk.
-            UPExperienceText(
-                text: step.question ?? "", size: CGFloat(Constants.Theme.surveyTitleTextSize), bold: true,
-                suffix: step.isRequired == true ? " *" : "")
-            if let subtitle = step.subheader, !subtitle.isEmpty {
+            if showsTitle { UPExperienceHeaderTitle.questionText(step) }
+            if let subtitle = step.subheader, !subtitle.isEmpty, showsTitle || step.question?.isEmpty == false {
                 UPExperienceText(text: subtitle, size: CGFloat(Constants.Theme.surveyDescriptionTextSize))
                     .padding(.top, UPExperienceLayout.titleSpacing)
             }

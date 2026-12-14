@@ -85,15 +85,13 @@ source of eligibility, payload decoding and business behavior.
   hug their content up to 80% of the space.
 - A centre dialog takes 90% of the safe area's width, 70% in landscape, up to 600 points (`dialogWidthFraction`,
   `dialogLandscapeWidthFraction`, `dialogMaxWidth`), the same rule as Android.
-- On sheets and dialogs the close symbol (or the NPS chip) sits 24 below the card's top edge, where
-  Android draws its cross, and the footer keeps the same 24 below its action (`cardEdgeSpacing`, passed
-  to `UPExperienceRootView` as `edgeSpacing`). Full-screen content keeps 16 (`spacing`; the carousel
-  header uses `closeTopPadding`). A close header's top padding (`headerTopPadding(edge:)`) takes away
-  the room the 44-point target (`touchTargetSize`) leaves above the 16-point symbol (`closeGlyphSize`,
-  its point size; the drawn xmark is about 13 points across, the size Android draws its cross),
-  `closeTargetInset`.
-- The close target reaches `closeTargetInset` into the side margin, so the symbol's trailing edge lines
-  up with the content edge below it while the whole 44-point target stays tappable.
+- On a top-aligned Flow or survey page, the close symbol aligns with the first line of the opening
+  text. The scrollable content below keeps its normal side margins. NPS, thank-you and media-first
+  pages keep a separate close row. On a vertically centered or bottom-aligned carousel page, the
+  close control stays in the top corner. See [Experience close button](SDKBusinessCases.md#experience-close-button).
+- The regular close control keeps a 44-point target. Sheets and dialogs keep 24 points below their
+  footer action and full-screen content keeps 16. The tooltip has its own close target and scroll
+  insets, described in [Tooltip card layout](SDKBusinessCases.md#tooltip-card-layout).
 - Rating scales keep one row up to five cells and split longer ones over two rows, the fuller one on top
   (NPS: 6 + 5); numbers are regular 16 and the low/high labels 12. Cells are 44 points tall and share the
   row's width, so on phones up to 375 points wide an NPS cell is narrower than 44 (about 35 on a

@@ -17,6 +17,7 @@ internal struct UPExperienceTooltip: View {
 
     let content: TooltipContent
     let width: CGFloat
+    let firstTextFont: UIFont?
     let page: Page
     let showsClose: Bool
     let closeColor: UIColor?
@@ -28,13 +29,17 @@ internal struct UPExperienceTooltip: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if showsClose {
-                UPExperienceClose(color: closeColor, isTooltip: true, action: close)
-                    .accessibility(sortPriority: 1)
+            ZStack(alignment: .topTrailing) {
+                viewport
+                    .padding(.leading, inset)
+                    .padding(.trailing, inline ? target : inset)
+                    .padding(.top, showsClose && !inline ? target : inset)
+                if showsClose {
+                    UPExperienceClose(color: closeColor, isTooltip: true, action: close)
+                        .accessibility(sortPriority: 1)
+                        .padding(.top, firstTextFont?.closeTargetTop(textTop: inset, target: target) ?? 0)
+                }
             }
-            viewport
-                .padding(.horizontal, Constants.Theme.tooltipContentInset)
-                .padding(.top, showsClose ? 0 : Constants.Theme.tooltipContentInset)
             if let progress {
                 UPExperienceProgress(count: progress.stepsCount, current: progress.index, isTooltip: true)
                     .fixedSize(horizontal: false, vertical: true)
@@ -44,6 +49,11 @@ internal struct UPExperienceTooltip: View {
         }
         .padding(.bottom, Constants.Theme.tooltipContentInset)
     }
+
+    private var inset: CGFloat { Constants.Theme.tooltipContentInset }
+    private var target: CGFloat { Constants.Theme.tooltipCloseButtonSize }
+    private var inline: Bool { showsClose && firstTextFont != nil }
+    private var bodyWidth: CGFloat { max(1, width - inset - (inline ? target : inset)) }
 
     /// A SwiftUI scroll view accepts any proposed height. During the host's synchronous fitting pass only,
     /// the non-scrolling body supplies its ideal height. The scroll view keeps its identity across remeasurement.
@@ -93,11 +103,11 @@ internal struct UPExperienceTooltip: View {
                 .padding(.top, content.title != nil || !content.body.isEmpty ? Constants.Theme.tooltipActionSpacing : 0)
             }
         }
-        .frame(width: width, alignment: .leading)
+        .frame(width: bodyWidth, alignment: .leading)
     }
 
     private func textRow(_ line: Line) -> some View {
-        UPExperienceRichText(line: line, width: width)
-            .frame(width: width)
+        UPExperienceRichText(line: line, width: bodyWidth)
+            .frame(width: bodyWidth)
     }
 }
