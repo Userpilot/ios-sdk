@@ -20,13 +20,19 @@ internal extension UPTooltipCardView {
             let view = UPTextView()
             view.setupView(line: title, theme: theme)
             firstTextRow = view
-            rows.append(view)
+            rows.append(firstRow(view, spacingBelow: content.body.isEmpty
+                                 ? Constants.Theme.tooltipActionSpacing : Constants.Theme.distanceBetweenSections))
         }
         if !content.body.isEmpty {
             let view = UPTextContainerView()
             view.setupView(lines: content.body, theme: theme)
-            if firstTextRow == nil {
-                firstTextRow = view.arrangedSubviews.first as? UPTextView
+            if firstTextRow == nil, let paragraph = view.arrangedSubviews.first as? UPTextView {
+                firstTextRow = paragraph
+                if hasCloseButton {
+                    let spacing = content.body.count > 1 ? view.spacing : Constants.Theme.tooltipActionSpacing
+                    view.removeArrangedSubview(paragraph)
+                    view.insertArrangedSubview(firstRow(paragraph, spacingBelow: spacing), at: 0)
+                }
             }
             rows.append(view)
         }
@@ -41,5 +47,20 @@ internal extension UPTooltipCardView {
         if content.button != nil, rows.count > 1 {
             sectionsStackView.setCustomSpacing(Constants.Theme.tooltipActionSpacing, after: rows[rows.count - 2])
         }
+    }
+
+    /// Only the first text block wraps beside the X. Keep the next row below its touch target.
+    private func firstRow(_ text: UPTextView, spacingBelow: CGFloat) -> UIView {
+        guard hasCloseButton else { return text }
+        let clearance = UIView()
+        let row = UIStackView(arrangedSubviews: [text, clearance])
+        row.semanticContentAttribute = semanticContentAttribute
+        row.alignment = .top
+        let overlap = Constants.Theme.tooltipCloseButtonSize - Constants.Theme.tooltipContentInset
+        NSLayoutConstraint.activate([
+            clearance.widthAnchor.constraint(equalToConstant: overlap + Constants.Theme.tooltipCloseButtonInset),
+            clearance.heightAnchor.constraint(equalToConstant: max(0, overlap + closeButtonTop - spacingBelow))
+        ])
+        return row
     }
 }

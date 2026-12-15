@@ -25,6 +25,8 @@ internal final class CarouselExperienceViewController: UIViewController {
 
     /// View displaying the step progress indicator.
     @IBOutlet internal weak var viewStepsProgress: UPStepsProgressView!
+    @IBOutlet internal weak var stepsProgressHeight: NSLayoutConstraint!
+    @IBOutlet internal weak var stepsProgressBottom: NSLayoutConstraint!
 
     /// Counter-style progress indicator, `2 of 3`, in the dots' row. Shown instead of the dots
     /// (`viewStepsProgress`) only when this carousel is one step of a Flow and the step's theme sets the progress

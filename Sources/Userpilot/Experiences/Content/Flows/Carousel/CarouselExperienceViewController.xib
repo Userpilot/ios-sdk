@@ -13,6 +13,8 @@
                 <outlet property="buttonDismiss" destination="kxY-Jg-UdR" id="MTr-bf-Jjk"/>
                 <outlet property="buttonDismissContainerView" destination="nTt-J7-kXc" id="5Nv-XA-SyY"/>
                 <outlet property="collectionView" destination="P7K-pc-v5x" id="5sN-wi-Bxf"/>
+                <outlet property="stepsProgressBottom" destination="Vry-eT-zD8" id="p9m-4Z-DrT"/>
+                <outlet property="stepsProgressHeight" destination="4NV-5j-1YV" id="uhq-TN-5M2"/>
                 <outlet property="view" destination="Oby-9P-aTQ" id="4Vr-Ie-7Hu"/>
                 <outlet property="viewStepsProgress" destination="fPH-Qu-Hol" id="cps-9m-ABy"/>
             </connections>

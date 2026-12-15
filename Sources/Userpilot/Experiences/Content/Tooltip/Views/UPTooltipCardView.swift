@@ -166,6 +166,8 @@ internal final class UPTooltipCardView: UIView {
         }
 
         closeButton.isHidden = !theme.isDismissButtonEnabled
+        // Keep scrolling content out of the fixed close control's visible hit area.
+        closeButton.backgroundColor = theme.backgroundColor
         closeButton.setupView(theme: theme)
 
         bindContent(TooltipContent(step: step), theme: theme)
@@ -316,22 +318,20 @@ internal final class UPTooltipCardView: UIView {
             equalTo: progressView.topAnchor, constant: -Constants.Theme.tooltipActionSpacing)]
     }
 
-    /// Keep the entire scroll view beside the fixed hit target, or below it for button-only content.
+    /// Every row has the same outer margins. Button-only content starts below the close control.
     private func closeButtonRowConstraints() -> [NSLayoutConstraint] {
-        let top = scrollView.topAnchor.constraint(
-            equalTo: topAnchor, constant: Constants.Theme.tooltipContentInset + pointerInset.top)
-        if hasCloseButton, firstTextRow != nil {
-            let trailing = scrollView.trailingAnchor.constraint(equalTo: closeButton.leadingAnchor)
-            trailing.priority = UILayoutPriority(999) // Allow the zero-width measurement pass.
-            return [top, trailing]
-        }
+        let top = hasCloseButton && firstTextRow == nil
+            ? scrollView.topAnchor.constraint(equalTo: closeButton.bottomAnchor)
+            : scrollView.topAnchor.constraint(
+                equalTo: topAnchor, constant: Constants.Theme.tooltipContentInset + pointerInset.top)
         let trailing = scrollView.trailingAnchor.constraint(
             equalTo: trailingAnchor, constant: -(Constants.Theme.tooltipContentInset + trailingPointerInset))
-        return [hasCloseButton ? scrollView.topAnchor.constraint(equalTo: closeButton.bottomAnchor) : top, trailing]
+        trailing.priority = UILayoutPriority(999) // Allow the zero-width measurement pass.
+        return [top, trailing]
     }
 
     /// Centers the glyph on the capitals of the first text row's first line, which starts at the content inset.
-    private var closeButtonTop: CGFloat {
+    var closeButtonTop: CGFloat {
         guard let font = firstLineFont else { return Constants.Theme.tooltipCloseButtonInset }
         let lineCenter = Constants.Theme.tooltipContentInset + font.ascender - font.capHeight / 2
         return max(0, lineCenter - Constants.Theme.tooltipCloseButtonSize / 2)

@@ -25,14 +25,21 @@ extension CarouselExperienceViewController: FlowLinkClickReporting {
     func setupViews() {
         isModalInPresentation = true
 
-        // The counter shares the dots' row.
+        // Keep the counter at its original center, even when a Flow switches from dots to a counter.
+        let counterInset = stepsProgressBottom.constant + stepsProgressHeight.constant / 2
         view.addSubview(viewStepsCounter)
         NSLayoutConstraint.activate([
             viewStepsCounter.leadingAnchor.constraint(equalTo: viewStepsProgress.leadingAnchor),
             viewStepsCounter.trailingAnchor.constraint(equalTo: viewStepsProgress.trailingAnchor),
-            viewStepsCounter.centerYAnchor.constraint(equalTo: viewStepsProgress.centerYAnchor),
+            viewStepsCounter.centerYAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor,
+                                                      constant: -counterInset),
             viewStepsCounter.heightAnchor.constraint(equalToConstant: Constants.Theme.stepsProgressDotsHeight)
         ])
+
+        // Match the slideout's 12pt gap above its 20pt dots row on both iPhone and iPad.
+        stepsProgressHeight.constant = Constants.Theme.stepsProgressDotsHeight
+        stepsProgressBottom.constant = Constants.Theme.buttonBottomMarginWithStepProgress
+            - Constants.Theme.stepsProgressDotsHeight - Constants.Theme.distanceBetweenSections
     }
 
     /// Setup UI locale depending on Experience content
@@ -100,6 +107,9 @@ extension CarouselExperienceViewController: FlowLinkClickReporting {
                 )
                 viewStepsProgress.setCurrentStep(stepIndex)
             }
+        } else {
+            viewStepsProgress.isHidden = true
+            viewStepsCounter.isHidden = true
         }
     }
 
