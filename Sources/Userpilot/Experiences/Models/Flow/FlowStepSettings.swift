@@ -28,24 +28,11 @@ internal struct FlowStepSettings: Codable, Equatable {
     /// event's `state`.
     let dismissAction: FlowDismissAction?
 
-    /// Replaces the theme backdrop for this step. Same fields as the theme backdrop.
-    let backdrop: FlowBackdrop?
-
     private enum CodingKeys: String, CodingKey {
-        case position, fallback, backdrop
+        case position, fallback
         case advanceOn = "advance_on"
         case dismissAction = "dismiss_action"
     }
-}
-
-// MARK: - FlowBackdrop
-
-/// A step's backdrop override; each field it sets replaces that field of the merged theme's backdrop.
-internal struct FlowBackdrop: Codable, Equatable {
-    let enabled: Bool?
-    let color: String?
-    /// 0–100, like the theme backdrop.
-    let opacity: Int?
 }
 
 // MARK: - Enums

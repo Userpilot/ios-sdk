@@ -100,41 +100,42 @@ final class ThemeHandlerFlowThemeTests: XCTestCase {
         XCTAssertNil(merged.survey)
     }
 
-    /// iOS keeps both backdrops on the 0–100 scale; only `backdropOpacity` makes the fraction.
-    func testFlowStep_settingsBackdropOverridesEveryThemeBackdrop() throws {
+    func testFlowStep_usesSDKOpacityWhenStepBackdropOmitsIt() throws {
         saveBaseTheme(flow: ExperienceTheme(backdrop: Backdrop(color: "#000000", enabled: false, opacity: 50)))
         let content = flow(
             contentTheme: ExperienceTheme(backdrop: Backdrop(color: "#CONTENT", enabled: false, opacity: 30)),
             steps: [step(
                 1,
                 .slideout,
-                stepTheme: ExperienceTheme(backdrop: Backdrop(color: "#STEP", enabled: false, opacity: 20)),
-                backdrop: FlowBackdrop(enabled: true, color: "#112233", opacity: 80)
+                stepTheme: ExperienceTheme(backdrop: Backdrop(color: "#112233", enabled: true, opacity: nil))
             )]
         )
 
         let merged = try XCTUnwrap(themeHandler.flowThemes(for: content, isFlowSegment: true).first)
 
-        assertBackdrop(merged.slideOut?.backdrop, color: "#112233", enabled: true, opacity: 80)
-        XCTAssertEqual(try XCTUnwrap(merged.slideOut?.backdropOpacity), 0.8, accuracy: 0.0001)
-        assertBackdrop(merged.tooltip?.backdrop, color: "#112233", enabled: true, opacity: 80)
-        assertBackdrop(merged.carousel?.backdrop, color: "#112233", enabled: true, opacity: 80)
+        assertBackdrop(merged.slideOut?.backdrop, color: "#112233", enabled: true, opacity: nil)
+        XCTAssertEqual(try XCTUnwrap(merged.slideOut?.backdropOpacity), ExperienceTheme().backdropOpacity)
     }
 
-    func testFlowStep_keepsThemeBackdropField_whenStepLeavesItUnset() throws {
+    func testFlowStep_mergesFlowAndBaseBackdropWhenStepHasNone() throws {
         saveBaseTheme(flow: ExperienceTheme(backdrop: Backdrop(color: "#000000", enabled: false, opacity: 50)))
-        let content = flow(steps: [step(1, .tooltip, backdrop: FlowBackdrop(enabled: true, color: nil, opacity: nil))])
+        let content = flow(
+            contentTheme: ExperienceTheme(backdrop: Backdrop(color: nil, enabled: true, opacity: nil)),
+            steps: [step(1, .tooltip, stepTheme: ExperienceTheme(button: button("#STEP")))]
+        )
 
         let merged = try XCTUnwrap(themeHandler.flowThemes(for: content, isFlowSegment: true).first)
 
         assertBackdrop(merged.tooltip?.backdrop, color: "#000000", enabled: true, opacity: 50)
     }
 
-    func testFlowTooltipSteps_eachCarryTheirOwnSettingsBackdrop() {
+    func testFlowTooltipSteps_eachCarryTheirOwnThemeBackdrop() {
         saveBaseTheme(flow: ExperienceTheme())
+        let dimmed = Backdrop(color: "#112233", enabled: true, opacity: 60)
+        let clear = Backdrop(color: "#112233", enabled: false, opacity: 0)
         let content = flow(steps: [
-            step(1, .tooltip, backdrop: FlowBackdrop(enabled: true, color: "#112233", opacity: 60)),
-            step(2, .tooltip, backdrop: FlowBackdrop(enabled: false, color: "#112233", opacity: 0))
+            step(1, .tooltip, stepTheme: ExperienceTheme(backdrop: dimmed)),
+            step(2, .tooltip, stepTheme: ExperienceTheme(backdrop: clear))
         ])
 
         let themes = themeHandler.flowThemes(for: content, isFlowSegment: true)
@@ -195,7 +196,7 @@ final class ThemeHandlerFlowThemeTests: XCTestCase {
         XCTAssertEqual(merged.carousel?.isStepsProgressEnabled, true)
     }
 
-    func testAppTheme_replacesFlowStyling_butKeepsStepSettingsBackdrop() throws {
+    func testAppTheme_replacesFlowStyling_butKeepsStepBackdrop() throws {
         saveBaseTheme(flow: ExperienceTheme(button: button("#FLOW")))
         themeHandler.setAppTheme(name: "Dark")
         _ = themeHandler.saveAppTheme(
@@ -207,8 +208,8 @@ final class ThemeHandlerFlowThemeTests: XCTestCase {
             steps: [step(
                 1,
                 .tooltip,
-                stepTheme: ExperienceTheme(button: button("#STEP")),
-                backdrop: FlowBackdrop(enabled: true, color: "#112233", opacity: 70)
+                stepTheme: ExperienceTheme(
+                    button: button("#STEP"), backdrop: Backdrop(color: "#112233", enabled: true, opacity: 70))
             )]
         )
 
@@ -248,12 +249,7 @@ final class ThemeHandlerFlowThemeTests: XCTestCase {
         themeHandler.saveTheme(ThemeContent(id: Self.baseThemeId, title: nil, themeData: baseTheme(flow: flow)))
     }
 
-    private func step(
-        _ id: Int,
-        _ type: FlowStepType,
-        stepTheme: ExperienceTheme? = nil,
-        backdrop: FlowBackdrop? = nil
-    ) -> Step {
+    private func step(_ id: Int, _ type: FlowStepType, stepTheme: ExperienceTheme? = nil) -> Step {
         Step(
             id: id,
             order: id,
@@ -261,9 +257,7 @@ final class ThemeHandlerFlowThemeTests: XCTestCase {
             buttonAction: nil,
             mobileTheme: stepTheme,
             position: id,
-            stepType: type,
-            settings: FlowStepSettings(
-                position: nil, advanceOn: nil, fallback: nil, dismissAction: nil, backdrop: backdrop)
+            stepType: type
         )
     }
 

@@ -277,7 +277,7 @@ final class TooltipFlowStepEventsTests: XCTestCase {
         XCTAssertTrue(sut.isFlowRunEnded)
     }
 
-    func testEachFlowTooltipStep_dimsWithItsOwnSettingsBackdrop() throws {
+    func testEachFlowTooltipStep_dimsWithItsOwnThemeBackdrop() throws {
         let sut = try startSegment(TooltipFixture.flowPayload(
             types: ["tooltip", "tooltip"],
             backdrops: [401: ["enabled": true, "color": "#112233", "opacity": 60], 402: ["enabled": false]]

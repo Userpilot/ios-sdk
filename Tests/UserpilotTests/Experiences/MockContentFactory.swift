@@ -282,20 +282,19 @@ internal enum MockContentFactory {
             "sections": [
               {
                 "lines": [
-                  { "type": "heading", "attrs": { "text_align": "left", "level": "h2" }, "content": [{ "text": "Save your cart" }] },
+                  { "type": "heading", "attrs": { "text_align": "left", "level": "h4" }, "content": [{ "text": "Save your cart" }] },
                   { "type": "paragraph", "attrs": { "text_align": "left" }, "content": [{ "text": "Tap Save to keep it for later." }] },
                   { "type": "button", "attrs": { "text_align": "center" }, "content": [{ "text": "Next" }] }
                 ]
               }
             ],
-            "theme_data": null,
+            "theme_data": { "backdrop": { "enabled": true, "color": "#000000", "opacity": 50 } },
             "button_action": { "button_action": "next", "ios_deep_link": null, "android_deep_link": null },
             "settings": {
               "position": "below",
               "advance_on": "button",
               "fallback": "skip_step",
-              "dismiss_action": "dismiss_flow_show_next_session",
-              "backdrop": { "enabled": true, "color": "#000000", "opacity": 50 }
+              "dismiss_action": "dismiss_flow_show_next_session"
             },
             "target": {
               "target_class": "UIButton",
@@ -325,8 +324,7 @@ internal enum MockContentFactory {
               "position": null,
               "advance_on": "button",
               "fallback": null,
-              "dismiss_action": "end_flow",
-              "backdrop": null
+              "dismiss_action": "end_flow"
             },
             "target": null
           },
@@ -345,14 +343,13 @@ internal enum MockContentFactory {
                 ]
               }
             ],
-            "theme_data": null,
+            "theme_data": { "backdrop": { "enabled": false, "color": "#1A1A1A", "opacity": 30 } },
             "button_action": { "button_action": "link", "ios_deep_link": "shop://carts", "android_deep_link": "shop://carts" },
             "settings": {
               "position": "bottom",
               "advance_on": "button",
               "fallback": null,
-              "dismiss_action": "dismiss_flow_never_show_again",
-              "backdrop": { "enabled": false, "color": "#1A1A1A", "opacity": 30 }
+              "dismiss_action": "dismiss_flow_never_show_again"
             },
             "target": null
           }

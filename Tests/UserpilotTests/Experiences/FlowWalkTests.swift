@@ -78,7 +78,7 @@ final class FlowWalkTests: XCTestCase {
         )
         let above = step(
             1, .tooltip,
-            settings: settings(position: .above, backdrop: FlowBackdrop(enabled: true, color: "#112233", opacity: 40)),
+            settings: settings(position: .above),
             target: target
         )
         let below = step(2, .tooltip, settings: settings(position: .below))
@@ -92,8 +92,6 @@ final class FlowWalkTests: XCTestCase {
         )
         let presentation = steps[0].presentation
         XCTAssertNil(presentation.pointerSize)
-        // The dim reads `settings.backdrop` through the merged theme, so the step keeps it as authored.
-        XCTAssertEqual(steps[0].settings?.backdrop, FlowBackdrop(enabled: true, color: "#112233", opacity: 40))
         // A step with no button advances on its target.
         XCTAssertEqual(presentation.targetTapActionId, "next")
     }
@@ -157,6 +155,7 @@ final class FlowWalkTests: XCTestCase {
         XCTAssertEqual(segments.map { $0.flowSegment()?.stepType }, [.tooltip, .modal, .slideout])
         XCTAssertEqual(segments.map { $0.flowSegment()?.stepsCount }, [3, 3, 3])
         XCTAssertEqual(segments[0].asFlowContent()?.steps.first?.presentation.preferredPlacement, .bottom)
+        XCTAssertEqual(segments[0].asFlowContent()?.steps.first?.mobileTheme?.backdrop?.opacity, 50)
     }
 
     func testSlideoutStepsPosition_picksSheetOrDialogBeforeAnyTheme() throws {
@@ -191,12 +190,8 @@ final class FlowWalkTests: XCTestCase {
         )
     }
 
-    private func settings(
-        position: FlowStepPosition? = nil, advanceOn: FlowAdvanceOn? = nil, backdrop: FlowBackdrop? = nil
-    ) -> FlowStepSettings {
-        FlowStepSettings(
-            position: position, advanceOn: advanceOn, fallback: nil, dismissAction: nil, backdrop: backdrop
-        )
+    private func settings(position: FlowStepPosition? = nil, advanceOn: FlowAdvanceOn? = nil) -> FlowStepSettings {
+        FlowStepSettings(position: position, advanceOn: advanceOn, fallback: nil, dismissAction: nil)
     }
 
     private func flow(_ steps: Step...) -> FlowContent {

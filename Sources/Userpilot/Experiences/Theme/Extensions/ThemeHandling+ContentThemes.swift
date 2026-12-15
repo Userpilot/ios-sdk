@@ -58,7 +58,7 @@ extension ThemeHandling {
         step: Step
     ) -> ThemeData {
         let flow = baseTheme?.flow
-        let stepBackdrop = step.settings?.backdrop
+        let stepBackdrop = step.mobileTheme?.backdrop
         var carousel = (flow ?? baseTheme?.carousel).mergingFlowStep(contentTheme, stepTheme, stepBackdrop)
         if (step.stepType ?? .modal) == .modal, let alignment = step.settings?.position?.modalAlignment {
             carousel.general = GeneralStyle(contentAlignment: alignment, fontFamily: carousel.fontFamily)

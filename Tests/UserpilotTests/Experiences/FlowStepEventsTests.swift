@@ -218,7 +218,7 @@ final class FlowStepEventsTests: XCTestCase {
         Step(
             id: id, order: position, sections: [], buttonAction: nil, mobileTheme: nil, position: position,
             settings: FlowStepSettings(
-                position: nil, advanceOn: nil, fallback: fallback, dismissAction: dismissAction, backdrop: nil
+                position: nil, advanceOn: nil, fallback: fallback, dismissAction: dismissAction
             )
         )
     }

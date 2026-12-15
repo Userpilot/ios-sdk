@@ -35,7 +35,7 @@ internal struct Step: Codable {
     /// Which presenter shows this Flow step. An unknown value rejects the whole Flow.
     let stepType: FlowStepType?
 
-    /// Placement, advance, fallback, dismissal and backdrop for this Flow step.
+    /// Placement, advance, fallback and dismissal for this Flow step.
     let settings: FlowStepSettings?
 
     /// The element a Flow tooltip step points at, for the user's OS. `nil` on modal and slideout steps.
@@ -129,8 +129,8 @@ internal extension Step {
     }
 
     /// Gap, edge margin and highlight are the renderer's fixed `Constants.Theme` tooltip values, never backend
-    /// values, and the pointer is always off. The step's `settings.backdrop` reaches the dim through its merged
-    /// theme only. Every step advances on a tap on its target, like its button, whatever `advance_on` says.
+    /// values, and the pointer is always off. Every step advances on a tap on its target, like its button,
+    /// whatever `advance_on` says.
     /// The backend sends a button line even when the author turned the button off, which it marks with
     /// `advance_on: target_tap` only, so such a step drops that line.
     func asTooltipStep() -> Step {

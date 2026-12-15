@@ -23,21 +23,15 @@ extension Optional where Wrapped == ExperienceTheme {
             backdrop: (self?.backdrop).merging(global: globalTheme?.backdrop, step: stepTheme?.backdrop)
         )
     }
-}
 
-extension Optional where Wrapped == ExperienceTheme {
-    /// `merging` over this base, then the step's `settings.backdrop` above every backdrop layer.
-    /// Both use the 0–100 opacity scale, so its fields copy as they are.
+    /// A Flow step replaces the whole backdrop, so omitted opacity uses the SDK default, not the Flow's.
     func mergingFlowStep(
         _ contentTheme: ExperienceTheme?,
         _ stepTheme: ExperienceTheme?,
-        _ stepBackdrop: FlowBackdrop?
+        _ stepBackdrop: Backdrop?
     ) -> ExperienceTheme {
         var merged = merging(globalTheme: contentTheme, stepTheme: stepTheme)
-        let settingsBackdrop = stepBackdrop.map {
-            Backdrop(color: $0.color, enabled: $0.enabled, opacity: $0.opacity)
-        }
-        merged.backdrop = merged.backdrop.merging(global: nil, step: settingsBackdrop)
+        if let stepBackdrop { merged.backdrop = stepBackdrop }
         return merged
     }
 }

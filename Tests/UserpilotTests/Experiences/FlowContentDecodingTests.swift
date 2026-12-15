@@ -28,9 +28,13 @@ final class FlowContentDecodingTests: XCTestCase {
             position: .below,
             advanceOn: .button,
             fallback: .skipStep,
-            dismissAction: .dismissFlowShowNextSession,
-            backdrop: FlowBackdrop(enabled: true, color: "#000000", opacity: 50)
+            dismissAction: .dismissFlowShowNextSession
         ))
+        let heading = try XCTUnwrap(tooltip.sections.first?.lines.first?.attrs?.level)
+        XCTAssertEqual(heading, .headerFour)
+        XCTAssertEqual(heading.fontSize(), 16)
+        XCTAssertEqual(tooltip.mobileTheme?.backdrop?.enabled, true)
+        XCTAssertEqual(tooltip.mobileTheme?.backdrop?.opacity, 50)
         let target = try XCTUnwrap(tooltip.target)
         XCTAssertEqual(target.targetClass, "UIButton")
         XCTAssertEqual(target.targetText, "Save")
@@ -45,7 +49,9 @@ final class FlowContentDecodingTests: XCTestCase {
         let slideout = flow.steps[2]
         XCTAssertEqual(slideout.settings?.position, .bottom)
         XCTAssertEqual(slideout.settings?.dismissAction, .dismissFlowNeverShowAgain)
-        XCTAssertEqual(slideout.settings?.backdrop, FlowBackdrop(enabled: false, color: "#1A1A1A", opacity: 30))
+        XCTAssertEqual(slideout.mobileTheme?.backdrop?.enabled, false)
+        XCTAssertEqual(slideout.mobileTheme?.backdrop?.color, "#1A1A1A")
+        XCTAssertEqual(slideout.mobileTheme?.backdrop?.opacity, 30)
         XCTAssertEqual(slideout.buttonAction?.buttonAction, "link")
         XCTAssertEqual(slideout.buttonAction?.deepLink, "shop://carts")
     }
@@ -55,7 +61,7 @@ final class FlowContentDecodingTests: XCTestCase {
 
         XCTAssertNil(flow.steps[1].target)
         XCTAssertEqual(flow.steps[1].settings, FlowStepSettings(
-            position: nil, advanceOn: .button, fallback: nil, dismissAction: .endFlow, backdrop: nil
+            position: nil, advanceOn: .button, fallback: nil, dismissAction: .endFlow
         ))
         XCTAssertNil(flow.steps[2].target)
     }
@@ -93,9 +99,9 @@ final class FlowContentDecodingTests: XCTestCase {
             editingStep: { step in
                 step["step_type"] = NSNull()
                 step["settings"] = [
-                    "position": NSNull(), "advance_on": NSNull(), "fallback": NSNull(), "dismiss_action": NSNull(),
-                    "backdrop": ["enabled": NSNull(), "color": NSNull(), "opacity": NSNull()]
+                    "position": NSNull(), "advance_on": NSNull(), "fallback": NSNull(), "dismiss_action": NSNull()
                 ]
+                step["theme_data"] = ["backdrop": NSNull()]
                 step["target"] = [
                     "target_class": NSNull(), "target_text": NSNull(), "selector": NSNull(), "bounds": NSNull()
                 ]
@@ -105,10 +111,8 @@ final class FlowContentDecodingTests: XCTestCase {
 
         XCTAssertNil(flow.stepsCount)
         XCTAssertNil(step.stepType)
-        XCTAssertEqual(step.settings, FlowStepSettings(
-            position: nil, advanceOn: nil, fallback: nil, dismissAction: nil,
-            backdrop: FlowBackdrop(enabled: nil, color: nil, opacity: nil)
-        ))
+        XCTAssertEqual(step.settings, Self.emptySettings)
+        XCTAssertNil(step.mobileTheme?.backdrop)
         try assertEmptyTarget(step.target)
 
         let nullBlocks = try decodeFlow(contract(step: 1) { step in
@@ -212,7 +216,7 @@ final class FlowContentDecodingTests: XCTestCase {
     // MARK: - Helpers
 
     private static let emptySettings = FlowStepSettings(
-        position: nil, advanceOn: nil, fallback: nil, dismissAction: nil, backdrop: nil
+        position: nil, advanceOn: nil, fallback: nil, dismissAction: nil
     )
 
     private static func setting(_ key: String, to value: String) -> (inout [String: Any]) -> Void {

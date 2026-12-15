@@ -162,7 +162,7 @@ final class FlowRunTests: XCTestCase {
         Step(
             id: id, order: id, sections: [], buttonAction: nil, mobileTheme: nil, position: position,
             settings: fallback.map {
-                FlowStepSettings(position: nil, advanceOn: nil, fallback: $0, dismissAction: nil, backdrop: nil)
+                FlowStepSettings(position: nil, advanceOn: nil, fallback: $0, dismissAction: nil)
             }
         )
     }

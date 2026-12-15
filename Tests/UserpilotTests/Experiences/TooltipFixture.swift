@@ -97,7 +97,7 @@ enum TooltipFixture {
     /// Flow 40 as one screen reply on `Home`, with steps 401, 402, … at positions `firstPosition`, …, or at
     /// `positions` when given. A tooltip step targets `target_<id>`, advances as `advanceOn` says, and runs
     /// `fallbacks[id]` when that target is never found. `backdrops[id]` becomes that step's
-    /// `settings.backdrop`. Mirrors Android's `ExperiencesPublisherTooltipFlowTest` payload.
+    /// `theme_data.backdrop`. Mirrors Android's `ExperiencesPublisherTooltipFlowTest` payload.
     static func flowPayload(
         types: [String],
         stepsCount: Int? = nil,
@@ -112,16 +112,16 @@ enum TooltipFixture {
             let id = 401 + index
             let isTooltip = type == "tooltip"
             let target: Any = isTooltip ? ["selector": ["accessibility_identifier": "target_\(id)"]] : NSNull()
-            var settings: [String: Any] = [
+            let settings: [String: Any] = [
                 "advance_on": isTooltip ? advanceOn : "button",
                 "fallback": fallbacks[id].map { $0 as Any } ?? NSNull(),
                 "dismiss_action": dismissAction
             ]
-            settings["backdrop"] = backdrops[id]
+            let theme: Any = backdrops[id].map { ["backdrop": $0] as Any } ?? NSNull()
             return [
                 "id": id, "order": index, "position": positions?[safe: index] ?? firstPosition + index,
                 "step_type": type,
-                "sections": [[String: Any]](), "button_action": NSNull(), "theme_data": NSNull(),
+                "sections": [[String: Any]](), "button_action": NSNull(), "theme_data": theme,
                 "target": target,
                 "settings": settings
             ]

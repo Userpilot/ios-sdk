@@ -146,12 +146,14 @@ internal enum HeaderType: String, Codable {
     case headerOne = "h1"
     case headerTwo = "h2"
     case headerThree = "h3"
+    case headerFour = "h4"
 
     func fontSize() -> Int {
         switch self {
         case .headerOne: return 28
         case .headerTwo: return 24
         case .headerThree: return 20
+        case .headerFour: return 16
         }
     }
 }
