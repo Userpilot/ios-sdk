@@ -118,12 +118,18 @@ extension SlideOutDialogViewController {
 }
 
 // MARK: - SlideOutContainerViewDelegate
-extension SlideOutDialogViewController: SlideOutContainerViewDelegate {
+extension SlideOutDialogViewController: SlideOutContainerViewDelegate, FlowLinkClickReporting {
+
+    func reportLinkClick(_ link: FlowLinkCTA) {
+        guard !isClosing else { return }
+        experienceViewModel.reportCTAClick(.link(link))
+    }
 
     /// Reports the dismissal at the tap, before the dismiss animation; later taps do nothing.
     func onClose() {
         guard !isClosing else { return }
         isClosing = true
+        experienceViewModel.reportCTAClick(.dismiss)
         experienceViewModel.onDismissStep()
         dismissDialog { [weak self] in
             self?.experienceViewModel.onExperienceDismissalCompleted()
@@ -135,6 +141,7 @@ extension SlideOutDialogViewController: SlideOutContainerViewDelegate {
     func onAction(_ action: ButtonAction?) {
         guard let action, !isClosing else { return }
         isClosing = true
+        experienceViewModel.reportCTAClick(.button)
         experienceViewModel.onExperienceCompleted(action)
         dismissDialog { [weak self] in
             self?.experienceViewModel.onExperienceDismissalCompleted()

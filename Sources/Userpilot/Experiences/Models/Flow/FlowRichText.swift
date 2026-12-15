@@ -17,6 +17,8 @@ internal struct Line: Codable {
     let type: LineType
     let attrs: Attributes?
     let content: [Content]?
+    /// Indexed in the original step, before the renderer selects lines. Never encoded.
+    var linkCTAs: [Int: FlowLinkCTA] = [:]
 
     private enum CodingKeys: String, CodingKey {
         case type, attrs, content
@@ -111,14 +113,30 @@ internal struct Mark: Codable {
 
 // MARK: - MarkAttributes
 
-internal struct MarkAttributes: Codable {
-    let fontSize: String?
-    let href: String?
-    let color: String?
+internal struct MarkAttributes: Codable, Equatable {
+    // Link numbering compares every authored attribute, including keys the renderer doesn't use.
+    private let values: [String: Any]
 
-    private enum CodingKeys: String, CodingKey {
-        case fontSize = "font_size"
-        case href, color
+    var fontSize: String? { values["font_size"] as? String }
+    var href: String? { values["href"] as? String }
+    var color: String? { values["color"] as? String }
+    var ctaID: String? { values["cta_id"] as? String }
+    var hasCTAID: Bool { values["cta_id"] != nil }
+
+    init() {
+        values = [:]
+    }
+
+    init(from decoder: Decoder) throws {
+        values = try [String: AnyCodable](from: decoder).mapValues(\.value)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        try values.mapValues(AnyCodable.init).encode(to: encoder)
+    }
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        NSDictionary(dictionary: lhs.values).isEqual(to: rhs.values)
     }
 }
 

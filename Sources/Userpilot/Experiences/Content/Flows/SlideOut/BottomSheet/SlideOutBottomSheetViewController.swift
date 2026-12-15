@@ -132,12 +132,18 @@ extension SlideOutBottomSheetViewController {
 }
 
 // MARK: - SlideOutContainerViewDelegate
-extension SlideOutBottomSheetViewController: SlideOutContainerViewDelegate {
+extension SlideOutBottomSheetViewController: SlideOutContainerViewDelegate, FlowLinkClickReporting {
+
+    func reportLinkClick(_ link: FlowLinkCTA) {
+        guard !isClosing else { return }
+        experienceViewModel.reportCTAClick(.link(link))
+    }
 
     /// Reports the dismissal at the tap, before the dismiss animation; later taps do nothing.
     func onClose() {
         guard !isClosing else { return }
         isClosing = true
+        experienceViewModel.reportCTAClick(.dismiss)
         experienceViewModel.onDismissStep()
         dismissBottomSheet { [weak self] in
             self?.experienceViewModel.onExperienceDismissalCompleted()
@@ -150,6 +156,7 @@ extension SlideOutBottomSheetViewController: SlideOutContainerViewDelegate {
     func onAction(_ action: ButtonAction?) {
         guard let action, !isClosing else { return }
         isClosing = true
+        experienceViewModel.reportCTAClick(.button)
         experienceViewModel.onExperienceCompleted(action)
         dismissBottomSheet { [weak self] in
             self?.experienceViewModel.onExperienceDismissalCompleted()

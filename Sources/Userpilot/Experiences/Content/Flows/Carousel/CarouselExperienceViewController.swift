@@ -105,7 +105,7 @@ internal final class CarouselExperienceViewController: UIViewController {
 
     /// Handle screen rotation
     override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
-        let index = collectionView.currentIndex
+        let index = collectionView.centeredItemIndex ?? experienceViewModel.currentStep
         super.viewWillTransition(to: size, with: coordinator)
         coordinator.animate(alongsideTransition: { [weak self] _ in
             guard let self else { return }
@@ -121,7 +121,7 @@ internal final class CarouselExperienceViewController: UIViewController {
     // Override the preferredStatusBarStyle based on the current style
     override var preferredStatusBarStyle: UIStatusBarStyle {
         guard
-            let theme = experienceViewModel.carouselTheme[safe: collectionView.currentIndex]
+            let theme = experienceViewModel.carouselTheme[safe: experienceViewModel.currentStep]
         else { return .lightContent }
         return theme.isLightTheme ? .darkContent : .lightContent
     }
@@ -132,6 +132,8 @@ internal final class CarouselExperienceViewController: UIViewController {
     /// - Parameter sender: The button triggering the close action.
     @IBAction func onCloseButtonClicked(_ sender: UIButton) {
         guard !isClosing else { return }
+        syncVisibleStep()
+        experienceViewModel.reportCTAClick(.dismiss)
         closeExperience()
     }
 

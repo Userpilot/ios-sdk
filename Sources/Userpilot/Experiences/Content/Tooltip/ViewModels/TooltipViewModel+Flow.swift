@@ -35,4 +35,10 @@ internal extension TooltipViewModel {
     var isCurrentStepShown: Bool {
         shownStepIndex == currentStepIndex
     }
+
+    func reportCTAClick(_ control: FlowCTAClickEvent.Control) {
+        guard isCurrentStepShown, !isFlowRunEnded, let flowContent, let step = currentTooltipStep,
+              let event = FlowCTAClickEvent(control, content: flowContent, step: step) else { return }
+        publishEvent(event)
+    }
 }

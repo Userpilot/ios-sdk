@@ -19,21 +19,9 @@ internal extension UICollectionView {
         return dequeueReusableCell(withReuseIdentifier: T.identifier, for: indexPath) as? T
     }
 
-    var currentIndex: Int {
-        return self.indexPathsForVisibleItems.first?.item ?? 0
-    }
-
-    func scrollToNextItem() {
-        // Get the current index path of the visible item
-        guard let visibleIndexPath = self.indexPathsForVisibleItems.first else { return }
-
-        let nextItem = visibleIndexPath.item + 1
-        let nextIndexPath = IndexPath(item: nextItem, section: visibleIndexPath.section)
-
-        // Ensure that the next item is within the bounds of the data source
-        if nextItem < self.numberOfItems(inSection: visibleIndexPath.section) {
-            self.scrollToItem(at: nextIndexPath, at: .centeredHorizontally, animated: true)
-        }
+    /// UIKit maps the viewport center to the logical item even when the layout flips for RTL.
+    var centeredItemIndex: Int? {
+        indexPathForItem(at: CGPoint(x: bounds.midX, y: bounds.midY))?.item
     }
 }
 

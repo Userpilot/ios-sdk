@@ -50,8 +50,8 @@ internal final class ExperienceViewModel: BaseExperienceViewModel, FlowStepRepor
     private(set) var currentStep = 0
     private var furthestStep = 0
 
-    /// The first step's seen goes out once, on the first appearance.
-    private var didSendSeenContentEvent = false
+    /// A carousel can return to an earlier page or skip a page during a swipe.
+    private var seenPages = Set<Int>()
 
     /// closure to observe the binding state of the content
     var bindData: ((Bool) -> Void)?
@@ -135,11 +135,11 @@ internal final class ExperienceViewModel: BaseExperienceViewModel, FlowStepRepor
     /// Reports seen on the first appearance only; a later `viewDidAppear` reports nothing.
     func onExperienceSeen() {
         guard
-            !didSendSeenContentEvent,
+            !seenPages.contains(0),
             let flowContent,
             let step = flowContent.steps.first
         else { return }
-        didSendSeenContentEvent = true
+        seenPages.insert(0)
 
         if let flowSegment {
             reportFlowStep(FlowStepEvents.shown(flowSegment, step))
@@ -170,13 +170,20 @@ internal final class ExperienceViewModel: BaseExperienceViewModel, FlowStepRepor
      - Parameter step: The current step number.
      */
     func onStepChanged(_ step: Int) {
+        guard flowSegment == nil, let flowContent, flowContent.steps.indices.contains(step) else { return }
         currentStep = step
-        guard flowSegment == nil, step > furthestStep else { return }
+        // A skipped page can first appear on the way back. Page zero belongs to onExperienceSeen.
+        if step > 0 { seenPages.insert(step) }
+        guard step > furthestStep else { return }
         furthestStep = step
-
-        guard let flowContent else { return }
-
         report(FlowContentEvents.paged(flowContent, page: step))
+    }
+
+    func reportCTAClick(_ control: FlowCTAClickEvent.Control) {
+        guard seenPages.contains(currentStep), let flowContent,
+              let step = flowContent.steps[safe: currentStep],
+              let event = FlowCTAClickEvent(control, content: flowContent, step: step) else { return }
+        publishEvent(event)
     }
 
     /// The user's or the host app's close. Standalone content reports the furthest step and the Flow dismissed; a

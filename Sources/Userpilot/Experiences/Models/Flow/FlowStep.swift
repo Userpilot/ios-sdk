@@ -101,10 +101,12 @@ extension Step {
                 forKey: .target, in: container, debugDescription: "Tooltip step needs a non-empty selector"
             )
         }
+        let id = try container.decode(Int.self, forKey: .id)
+        let sections = try container.decode([Section].self, forKey: .sections)
         self.init(
-            id: try container.decode(Int.self, forKey: .id),
+            id: id,
             order: try container.decode(Int.self, forKey: .order),
-            sections: try container.decode([Section].self, forKey: .sections),
+            sections: FlowLinkCTA.index(sections, stepID: id),
             buttonAction: try container.decodeIfPresent(ButtonAction.self, forKey: .buttonAction),
             mobileTheme: try container.decodeIfPresent(ExperienceTheme.self, forKey: .mobileTheme),
             position: try container.decodeIfPresent(Int.self, forKey: .position),

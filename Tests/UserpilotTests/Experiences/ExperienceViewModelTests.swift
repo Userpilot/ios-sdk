@@ -167,6 +167,29 @@ final class ExperienceViewModelTests: XCTestCase {
         XCTAssertEqual(events.last?.eventPayload["step_id"] as? Int, 102)
     }
 
+    func testCTAClickUsesVisibleSeenPageWithoutChangingDismissalHistory() throws {
+        let flow = Self.makeFlowContent(steps: [Self.makeStep(id: 101), Self.makeStep(id: 102)])
+        var events: [ExperienceEvent] = []
+        userpilot.experiencesPublisher.onGetActiveMobileContent = { .flow(content: flow) }
+        userpilot.experiencesPublisher.onPublishInternalSDKEvent = { events.append($0) }
+        viewModel.onStart()
+        viewModel.reportCTAClick(.dismiss)
+        viewModel.onExperienceSeen()
+        viewModel.onStepChanged(1)
+        viewModel.onStepChanged(0)
+        viewModel.reportCTAClick(.link(FlowLinkCTA(stepID: 102, position: 1, stampedID: "stale")))
+        viewModel.reportCTAClick(.dismiss)
+        viewModel.onDismissStep()
+
+        let clicks = events.filter { $0.eventName == "clicked_mobile_content_cta" }
+        XCTAssertEqual(clicks.count, 1)
+        let click = try XCTUnwrap(clicks.first)
+        XCTAssertEqual(click.eventPayload["step_id"] as? Int, 101)
+        XCTAssertEqual(click.eventPayload["section_type"] as? String, "dismiss")
+        XCTAssertEqual(click.eventPayload["element_id"] as? String, "nth-1")
+        XCTAssertEqual(events.last?.eventPayload["step_id"] as? Int, 102)
+    }
+
     private static func makeFlowContent(
         type: ContentType = .carousel,
         localeCode: String = "en",

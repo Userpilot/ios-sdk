@@ -293,7 +293,8 @@ internal final class TooltipViewController: UIViewController, AnchoredPresentabl
 
     /// Close button: always a dismissal, never a completion. A step's close counts once it was seen.
     private func onClose() {
-        guard canTakeUserAction else { return }
+        guard !hasReachedTerminalState, canTakeUserAction else { return }
+        viewModel.reportCTAClick(.dismiss)
         endAsDismissal(reason: .closeButton)
     }
 

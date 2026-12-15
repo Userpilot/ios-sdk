@@ -41,21 +41,22 @@ internal extension TooltipViewController {
     /// that navigated away would strand its own Flow. The segment's last step, or the
     /// Flow's last, closes the overlay and the publisher continues the walk or reloads.
     /// A step takes no action before it was seen.
-    func handleAction(_ action: ButtonAction?) {
+    func handleAction(_ action: ButtonAction?, fromButton: Bool = true) {
         guard !hasReachedTerminalState, canTakeUserAction else { return }
 
         guard viewModel.completesSegment else {
-            advance(to: viewModel.currentStepIndex + 1)
+            advance(to: viewModel.currentStepIndex + 1, fromButton: fromButton)
             return
         }
 
+        if fromButton { viewModel.reportCTAClick(.button) }
         completeTooltip(deepLink: action?.deepLink, isLink: action?.isLink == true)
     }
 
     /// A target tap advances like the step's button, never inheriting the button's deep link.
     /// Internal access lets `applyStepConfiguration` wire it.
     func onTargetTapped() {
-        handleAction(nil)
+        handleAction(nil, fromButton: false)
     }
 
     /// Moves the segment to `index`, its next step in the same presentation.
@@ -66,7 +67,7 @@ internal extension TooltipViewController {
     /// page 1 -> 2 before the user has read step 1. A timestamp rather
     /// than "wait for the next target to resolve", which would leave the button
     /// dead for as long as a step stays parked waiting for a scroll.
-    func advance(to index: Int) {
+    func advance(to index: Int, fromButton: Bool = false) {
         guard !hasReachedTerminalState,
               !viewModel.completesSegment,
               index > viewModel.currentStepIndex,
@@ -78,6 +79,7 @@ internal extension TooltipViewController {
             return
         }
         lastAdvanceAt = now
+        if fromButton { viewModel.reportCTAClick(.button) }
 
         // Stop the previous ladder before starting the next, or the segment leaks a
         // parked scroll observer per step for the life of the process.
@@ -173,6 +175,13 @@ internal extension TooltipViewController {
         } else {
             abandonPresentation()
         }
+    }
+}
+
+extension TooltipViewController: FlowLinkClickReporting {
+    func reportLinkClick(_ link: FlowLinkCTA) {
+        guard !hasReachedTerminalState, !isParked, canTakeUserAction else { return }
+        viewModel.reportCTAClick(.link(link))
     }
 }
 

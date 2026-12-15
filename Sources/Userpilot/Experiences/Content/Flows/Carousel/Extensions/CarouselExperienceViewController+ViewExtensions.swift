@@ -14,7 +14,12 @@
 import Foundation
 import UIKit
 
-extension CarouselExperienceViewController {
+extension CarouselExperienceViewController: FlowLinkClickReporting {
+
+    func reportLinkClick(_ link: FlowLinkCTA) {
+        guard !isClosing else { return }
+        experienceViewModel.reportCTAClick(.link(link))
+    }
 
     /// Configures general views constraints.
     func setupViews() {
@@ -102,25 +107,21 @@ extension CarouselExperienceViewController {
     /// dismisses. A closing carousel ignores the tap: it neither reports nor pages.
     func onActionButtonClicked(_ action: ButtonAction?) {
         guard let action, !isClosing else { return }
-        guard isLastStep(), claimCloseReport() else { return }
+        let index = experienceViewModel.currentStep
+        guard experienceViewModel.carouselStepsCount == 1 || index == collectionView.centeredItemIndex else { return }
+        if index < experienceViewModel.carouselStepsCount - 1 {
+            experienceViewModel.reportCTAClick(.button)
+            collectionView.scrollToItem(at: IndexPath(item: index + 1, section: 0),
+                                        at: .centeredHorizontally, animated: true)
+            onNewStepViewed(index + 1)
+            return
+        }
+        guard claimCloseReport() else { return }
+        experienceViewModel.reportCTAClick(.button)
         experienceViewModel.onExperienceCompleted(action)
         dismiss(animated: true, completion: { [weak self] in
             self?.experienceViewModel.onExperienceDismissalCompleted()
         })
-    }
-
-    /// Checks if the current step is the last step in the carousel.
-    /// - Returns: A boolean indicating if the current step is the last one.
-    func isLastStep() -> Bool {
-        let index = collectionView.currentIndex
-        if index == experienceViewModel.carouselStepsCount - 1 {
-            return true
-        } else {
-            // Scroll to the next item and trigger a new step view event.
-            collectionView.scrollToNextItem()
-            onNewStepViewed(index + 1)
-            return false
-        }
     }
 
     /// Handles the event when a new step is viewed.

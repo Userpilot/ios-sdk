@@ -13,7 +13,19 @@
 import Foundation
 import UIKit
 
+internal protocol FlowLinkClickReporting: AnyObject {
+    func reportLinkClick(_ link: FlowLinkCTA)
+}
+
 internal final class UPTextView: UILabel {
+    private struct TextLink {
+        let range: NSRange
+        let url: URL
+        let cta: FlowLinkCTA?
+    }
+
+    private var links: [TextLink] = []
+    private lazy var linkTap = UITapGestureRecognizer(target: self, action: #selector(handleLabelTap(_:)))
 
     // MARK: - Initializers
 
@@ -46,16 +58,17 @@ internal final class UPTextView: UILabel {
      - Parameters:
        - line: The `Line` object containing the text content and styling information.
        - theme: The `ExperienceTheme` that provides styling attributes for the text.
-       - experienceContentProtocol: A listener for handling link clicks.
      */
     func setupView(
         line: Line,
         theme: ExperienceTheme
     ) {
         let attributedString = NSMutableAttributedString()
+        links.removeAll()
+        removeGestureRecognizer(linkTap)
 
         // Process each content item in the line
-        line.content?.forEach { content in
+        line.content?.enumerated().forEach { index, content in
             guard let text = content.text else { return }
             let start = attributedString.length
             attributedString.append(NSAttributedString(string: text))
@@ -71,13 +84,15 @@ internal final class UPTextView: UILabel {
 
             // Apply additional marks (link, bold, italic)
             if let linkMark = content.marks?.first(where: { $0.type == Constants.Theme.textLink }) {
-                applyLinkStyle(to: attributedString, mark: linkMark, range: NSRange(start..<end))
+                applyLinkStyle(to: attributedString, mark: linkMark, range: NSRange(start..<end),
+                               cta: line.linkCTAs[index])
             }
         }
 
         // Set text alignment based on the line attributes
         textAlignment = line.attrs?.textAlign?.textAlignment() ?? .center
         attributedText = attributedString
+        if !links.isEmpty { addGestureRecognizer(linkTap) }
     }
 
     // MARK: - Private Helper Methods
@@ -126,7 +141,8 @@ internal final class UPTextView: UILabel {
     private func applyLinkStyle(
         to attributedString: NSMutableAttributedString,
         mark: Mark,
-        range: NSRange
+        range: NSRange,
+        cta: FlowLinkCTA?
     ) {
         if let link = mark.attrs?.href, let url = URL(string: link) {
             attributedString.addAttribute(.link, value: url, range: range)
@@ -136,24 +152,13 @@ internal final class UPTextView: UILabel {
             attributedString.addAttribute(.foregroundColor,
                                           value: UIColor.blue,
                                           range: range)
-            isUserInteractionEnabled = true
-
-            // Add tap gesture for the link
-            let tapGesture = LinkTapGestureRecognizer(target: self, action: #selector(handleLabelTap(_:)))
-            tapGesture.range = range
-            tapGesture.link = URL(string: mark.attrs?.href ?? "")
-            addGestureRecognizer(tapGesture)
+            links.append(TextLink(range: range, url: url, cta: cta))
         }
     }
 
     /// Handles link tap.
-    @objc private func handleLabelTap(_ gesture: LinkTapGestureRecognizer) {
-        guard
-            gesture.state == .ended,
-            let attributedText = attributedText,
-            let range = gesture.modifiedRange,
-            let link = gesture.link
-        else { return }
+    @objc private func handleLabelTap(_ gesture: UITapGestureRecognizer) {
+        guard gesture.state == .ended, let attributedText, attributedText.length > 0 else { return }
 
         // Create text system objects
         let layoutManager = NSLayoutManager()
@@ -167,49 +172,27 @@ internal final class UPTextView: UILabel {
         textContainer.maximumNumberOfLines = numberOfLines
         textContainer.lineBreakMode = lineBreakMode
 
-        // Calculate the bounding rect of the rendered text
-        let textBoundingRect = layoutManager.usedRect(for: textContainer)
-
-        // Get the location of the tap
+        // Align each wrapped line as UILabel does, then convert the tap to text-container coordinates.
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = textAlignment
+        textStorage.addAttribute(.paragraphStyle, value: paragraph,
+                                 range: NSRange(location: 0, length: textStorage.length))
+        let textRect = textRect(forBounds: bounds, limitedToNumberOfLines: numberOfLines)
         var location = gesture.location(in: self)
+        location.x -= bounds.minX
+        location.y -= textRect.minY
 
-        // Adjust x-origin based on alignment
-        switch textAlignment {
-        case .center:
-            location.x -= (bounds.width - textBoundingRect.width) / 2
-        case .right where UIView.userInterfaceLayoutDirection(for: semanticContentAttribute) == .rightToLeft,
-             .natural where UIView.userInterfaceLayoutDirection(for: semanticContentAttribute) == .rightToLeft:
-            location.x -= (bounds.width - textBoundingRect.width)
-        default:
-            break // left aligned or default
+        // TextKit returns the nearest glyph even for a tap in the padding around a link.
+        let glyph = layoutManager.glyphIndex(for: location, in: textContainer)
+        guard glyph < layoutManager.numberOfGlyphs,
+              layoutManager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1),
+                                         in: textContainer).contains(location) else { return }
+        let characterIndex = layoutManager.characterIndexForGlyph(at: glyph)
+
+        guard let link = links.first(where: { NSLocationInRange(characterIndex, $0.range) }) else { return }
+        if let cta = link.cta {
+            (findViewController() as? FlowLinkClickReporting)?.reportLinkClick(cta)
         }
-
-        // Get tapped character index
-        let characterIndex = layoutManager.characterIndex(
-            for: location,
-            in: textContainer,
-            fractionOfDistanceBetweenInsertionPoints: nil
-        )
-
-        // Validate index in range
-        if characterIndex >= range.location,
-           characterIndex <= range.location + range.length {
-            UIApplication.shared.open(link)
-        }
-    }
-
-}
-
-// Custom Gesture Recognizer to hold the link
-private final class LinkTapGestureRecognizer: UITapGestureRecognizer {
-    var range: NSRange?
-    var link: URL?
-
-    var safeLength: Int {
-        return range?.length ?? 0
-    }
-
-    var modifiedRange: NSRange? {
-        return NSRange(location: range?.location ?? 0, length: safeLength)
+        UIApplication.shared.open(link.url)
     }
 }

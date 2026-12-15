@@ -50,7 +50,8 @@ extension CarouselExperienceViewController: UICollectionViewDataSource,
                                         andImageLoader: experienceViewModel.imageLoader,
                                         withLocale: experienceViewModel.isRTL)
         stepCollectionViewCell.actionButtonClicked = { [weak self] action in
-            self?.onActionButtonClicked(action)
+            guard let self, indexPath.item == self.experienceViewModel.currentStep else { return }
+            self.onActionButtonClicked(action)
         }
         return stepCollectionViewCell
     }
@@ -61,14 +62,24 @@ extension CarouselExperienceViewController: UICollectionViewDataSource,
         layout collectionViewLayout: UICollectionViewLayout,
         sizeForItemAt indexPath: IndexPath) -> CGSize {
         // Return the full width of the screen with the height of the collection view
-        return CGSize(width: UIScreen.main.bounds.width, height: collectionView.frame.size.height)
+        return collectionView.bounds.size
     }
 
-    /// Called when the user finishes scrolling and the scrolling stops.
-    ///
-    /// - Parameter scrollView: The scroll view that stopped scrolling.
     func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
-        let step = Int(scrollView.contentOffset.x / collectionView.frame.width)
-        onNewStepViewed(step)
+        syncVisibleStep()
+    }
+
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        if !decelerate { syncVisibleStep() }
+    }
+
+    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
+        syncVisibleStep()
+    }
+
+    func syncVisibleStep() {
+        guard !isClosing, let page = collectionView.centeredItemIndex,
+              page != experienceViewModel.currentStep else { return }
+        onNewStepViewed(page)
     }
 }
