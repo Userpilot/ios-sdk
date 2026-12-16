@@ -348,6 +348,8 @@ The dedicated automated classes are iOS `SocketManagerStressTests` and Android `
 | SOC-006 | Request reconnect inside close completion for 25 cycles | Completion observes local teardown; reconnect succeeds without reentrant transport ownership. |
 | SOC-007 | Submit 100 pushes from four background producers; return mixed success/error replies in reverse order, with duplicate replies | Every request resolves once with its own payload/completion. An error followed by a late success cannot resolve twice. |
 | SOC-008 | Repeat terminal failure signals and reconnect for 25 cycles | One teardown per failed connection; a replacement clears failed state and can deliver another push. |
+| SOC-009 | Identify, open the WebSocket after 12 seconds and acknowledge the join 9 seconds later | The SDK sends one join when the transport opens and delivers the queued identify after the acknowledgement. |
+| SOC-010 | Hold the WebSocket handshake open, or open it and withhold the join reply | A stalled handshake fails after 30 seconds. A sent join with no reply fails 10 seconds after the transport opens. Each failure releases the attempt. |
 
 Concurrent producers have no guaranteed global submission order. Tests wait for all producers, then establish an explicit final boundary before asserting the final connection state. They use queue barriers, coroutine scheduling and completion signals rather than sleeps. iOS Phoenix remains on main; Android uses its coroutine mailbox with a controlled test dispatcher and real background callers. These checks exercise SDK ownership and response handling, not real network reliability.
 
