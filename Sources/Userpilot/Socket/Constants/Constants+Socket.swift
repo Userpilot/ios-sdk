@@ -25,9 +25,6 @@ extension Constants {
         static let appPropertiesKey = "app_properties"
         static let sdkVersionKey = "sdk_version"
 
-        /// Maximum time to open the WebSocket before the channel join starts.
-        static let connectTimeout: TimeInterval = 30
-
         /// Phoenix push timeout (matches vendored `Defaults.timeoutInterval`).
         static let pushTimeout: TimeInterval = 10.0
     }

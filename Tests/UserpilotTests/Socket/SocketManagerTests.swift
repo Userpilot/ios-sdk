@@ -138,127 +138,6 @@ final class SocketManagerTests: XCTestCase {
         XCTAssertNotNil(socketParams.last??[Constants.Socket.appPropertiesKey] as? String)
     }
 
-    func testSlowHandshakeLeavesFullJoinWindowAndDeliversPendingIdentify() throws {
-        let clock = useManualSocketClock()
-        userpilot.storage.userId = ""
-        userpilot.container.register(SocketManaging.self, value: try XCTUnwrap(socketManager))
-        let analytics = AnalyticsPublisher(container: userpilot.container)
-        analytics.testPublish(Event(type: .identify("new-user")))
-        drainMainQueue()
-        let transport = try XCTUnwrap(transports.last)
-
-        clock.advance(by: 12)
-        drainMainQueue()
-        XCTAssertEqual(transport.readyState, .connecting)
-        XCTAssertTrue(transport.sentPushes.isEmpty)
-
-        transport.open()
-        drainMainQueue()
-        transport.open() // A duplicate transport notification must not submit a second join.
-        drainMainQueue()
-        XCTAssertEqual(transport.sentPushes.map(\.event), [ChannelEvent.join])
-        let join = try XCTUnwrap(transport.lastSentPush(event: ChannelEvent.join))
-        clock.advance(by: 9)
-        drainMainQueue()
-        XCTAssertFalse(socketManager.isSocketOpened)
-        XCTAssertNil(transport.lastSentPush(event: Constants.Event.identifyEvent))
-
-        transport.reply(to: join, status: Constants.Socket.successKey)
-        drainMainQueue()
-        analytics.testSettle()
-        let identify = try XCTUnwrap(transport.lastSentPush(event: Constants.Event.identifyEvent))
-        transport.reply(to: identify, status: Constants.Socket.successKey)
-        drainMainQueue()
-        analytics.testSettle()
-        XCTAssertTrue(analytics.mockGetEventsToFlush().isEmpty)
-        clock.advance(by: 30) // Neither completed deadline can end this connection.
-        drainMainQueue()
-        XCTAssertTrue(socketManager.isSocketOpened)
-        XCTAssertEqual(transport.disconnectCallCount, 0)
-    }
-
-    func testHandshakeTimeoutReleasesAttemptWithoutSendingJoin() throws {
-        let clock = useManualSocketClock()
-        let logger = recordSocketErrors()
-        socketManager.registerCallback(subscription)
-        socketManager.connect()
-        drainMainQueue()
-        let transport = try XCTUnwrap(transports.last)
-
-        clock.advance(by: 29)
-        drainMainQueue()
-        XCTAssertTrue(socketManager.isJoiningSocket)
-        XCTAssertEqual(subscription.closeCount, 0)
-        clock.advance(by: 1)
-        drainMainQueue()
-        XCTAssertTrue(socketManager.didCloseFromError)
-        XCTAssertTrue(transport.sentPushes.isEmpty)
-        XCTAssertEqual(transport.disconnectCallCount, 1)
-        XCTAssertEqual(subscription.closeCount, 1)
-        XCTAssertEqual(logger.loggedErrors.filter { $0.contains("timed out") }, ["⏱️ WebSocket connection timed out"])
-        _ = try openAndJoinSocket()
-        XCTAssertEqual(transports.count, 2)
-        XCTAssertTrue(socketManager.isSocketOpened)
-    }
-
-    func testJoinWithoutReplyTimesOutTenSecondsAfterTransportOpens() throws {
-        let clock = useManualSocketClock()
-        let logger = recordSocketErrors()
-        socketManager.registerCallback(subscription)
-        socketManager.connect()
-        drainMainQueue()
-        let transport = try XCTUnwrap(transports.last)
-        clock.advance(by: 12)
-        drainMainQueue()
-        transport.open()
-        drainMainQueue()
-        let join = try XCTUnwrap(transport.lastSentPush(event: ChannelEvent.join))
-        clock.advance(by: 9)
-        drainMainQueue()
-        XCTAssertEqual(subscription.closeCount, 0)
-        clock.advance(by: 1)
-        drainMainQueue()
-        XCTAssertEqual(subscription.closeCount, 1)
-        XCTAssertTrue(socketManager.didCloseFromError)
-        XCTAssertEqual(logger.loggedErrors.filter { $0.contains("timed out") }, ["⏱️ SOCKET channel join timed out"])
-        transport.reply(to: join, status: Constants.Socket.successKey)
-        drainMainQueue()
-        XCTAssertEqual(subscription.openCount, 0)
-    }
-
-    func testLateTransportOpenAfterUserSwitchCannotJoinOrExpireReplacement() throws {
-        let clock = useManualSocketClock()
-        socketManager.registerCallback(subscription)
-        socketManager.connect()
-        drainMainQueue()
-        let oldTransport = try XCTUnwrap(transports.first)
-        let oldSocket = try XCTUnwrap(oldTransport.delegate as? Socket)
-        let oldOpenCallbacks = oldSocket.stateChangeCallbacks.open.copy().map(\.callback)
-        clock.advance(by: 12)
-        drainMainQueue()
-        socketManager.close()
-        drainMainQueue()
-        userpilot.storage.userId = "user-2"
-        socketManager.connect()
-        drainMainQueue()
-        let replacement = try XCTUnwrap(transports.last)
-
-        oldOpenCallbacks.forEach { $0.call(nil) }
-        clock.advance(by: 18) // The original handshake deadline elapsed; the new one has time left.
-        drainMainQueue()
-        XCTAssertTrue(oldTransport.sentPushes.isEmpty)
-        XCTAssertTrue(replacement.sentPushes.isEmpty)
-        XCTAssertTrue(socketManager.isJoiningSocket)
-        replacement.open()
-        drainMainQueue()
-        let join = try XCTUnwrap(replacement.lastSentPush(event: ChannelEvent.join))
-        replacement.reply(to: join, status: Constants.Socket.successKey)
-        drainMainQueue()
-        XCTAssertTrue(socketManager.isSocketOpened)
-        XCTAssertEqual(subscription.openCount, 1)
-        XCTAssertEqual(subscription.closeCount, 1)
-    }
-
     func testIncomingMessagesIgnoresInvalidAndPublishesValidMessages() throws {
         socketManager.registerCallback(subscription)
         let transport = try openAndJoinSocket()
@@ -568,23 +447,10 @@ final class SocketManagerTests: XCTestCase {
                 transport: { _ in transport },
                 paramsClosure: { params }
             )
+            socket.timeout = 60.0
             socket.heartbeatInterval = 60.0
             return socket
         }
-    }
-
-    private func useManualSocketClock() -> ManualSocketClock {
-        let previous = TimerQueue.main
-        let clock = ManualSocketClock()
-        TimerQueue.main = clock
-        addTeardownBlock { TimerQueue.main = previous }
-        return clock
-    }
-
-    private func recordSocketErrors() -> MockLogger {
-        userpilot.config.logger = userpilot.mockLogger
-        socketManager = makeSocketManager()
-        return userpilot.mockLogger
     }
 
     /// Yields one main-queue turn.

@@ -12,27 +12,6 @@
 import Foundation
 @testable import Userpilot
 
-/// Drives the handshake and real Phoenix push deadlines on the test's main thread.
-final class ManualSocketClock: TimerQueue {
-    private var now: TimeInterval = 0
-    private var scheduled: [(deadline: TimeInterval, work: DispatchWorkItem)] = []
-
-    override func queue(timeInterval: TimeInterval, execute: DispatchWorkItem) {
-        scheduled.append((now + timeInterval, execute))
-        scheduled.sort { $0.deadline < $1.deadline }
-    }
-
-    func advance(by interval: TimeInterval) {
-        let end = now + interval
-        while let next = scheduled.first, next.deadline <= end {
-            scheduled.removeFirst()
-            now = next.deadline
-            if !next.work.isCancelled { next.work.perform() }
-        }
-        now = end
-    }
-}
-
 final class RecordingSocketSubscriptionDelegate: SocketSubscriptionDelegate {
     struct SentEvent {
         let event: String

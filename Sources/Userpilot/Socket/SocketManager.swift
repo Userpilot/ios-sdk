@@ -69,7 +69,7 @@ internal final class SocketManager: SocketManaging {
     /// SDK lifecycle includes settings lookup and local teardown, which Phoenix's channel state cannot represent.
     /// Failed connections stay distinguishable after their Phoenix objects have been released.
     private enum Phase {
-        case idle, fetchingSettings, connecting, joining, open, closing, failed
+        case idle, fetchingSettings, joining, open, closing, failed
     }
 
     /// Main owns these fields. Closures capture only id, so they cannot retain the transport.
@@ -79,7 +79,6 @@ internal final class SocketManager: SocketManaging {
         let token: String
         var socket: Socket?
         var channel: Channel?
-        var connectTimeout: DispatchWorkItem?
         var pendingPushes = Set<UUID>()
 
         init(userID: String, token: String) {
@@ -145,7 +144,7 @@ internal final class SocketManager: SocketManaging {
     /// Includes settings lookup: it is already an owned, cancellable connection attempt.
     var isJoiningSocket: Bool {
         let value = phase
-        return value == .fetchingSettings || value == .connecting || value == .joining
+        return value == .fetchingSettings || value == .joining
     }
 
     var didCloseFromError: Bool { phase == .failed }
@@ -262,7 +261,7 @@ internal final class SocketManager: SocketManaging {
         }
     }
 
-    /// Reserve the transport before dialing. Phoenix starts its join timer when join() is called.
+    /// Creates exactly one socket/channel pair. The channel's join timeout covers initial opening.
     private func openConnection(_ connection: Connection) {
         Self.assertOnMain()
         let url = Environment.getSocketURL(storage: storage)
@@ -284,47 +283,17 @@ internal final class SocketManager: SocketManaging {
         let channel = socket.channel(Constants.Socket.channelTopic)
         connection.socket = socket
         connection.channel = channel
-        phase = .connecting
-        observe(socket, channel: channel, id: connection.id)
-        startConnectTimeout(connection)
-        socket.connect()
-    }
-
-    private func startConnectTimeout(_ connection: Connection) {
-        let id = connection.id
-        let timeout = DispatchWorkItem { [weak self] in
-            self?.receive(id) { manager, current in
-                guard manager.phase == .connecting else { return }
-                manager.logger.error("⏱️ WebSocket connection timed out")
-                manager.finishConnection(current, failed: true)
-            }
-        }
-        connection.connectTimeout = timeout
-        TimerQueue.main.queue(timeInterval: Constants.Socket.connectTimeout, execute: timeout)
-    }
-
-    private func didOpenTransport(_ connection: Connection) {
-        guard phase == .connecting, connection.socket?.isConnected == true else { return }
-        guard matchesIdentity(connection) else {
-            finishConnection(connection, failed: false)
-            return
-        }
-        connection.connectTimeout?.cancel()
-        connection.connectTimeout = nil
         phase = .joining
-        logger.info("✅ SOCKET opened")
-        guard let join = connection.channel?.join() else {
+        observe(socket, channel: channel, id: connection.id)
+        guard let join = channel.join() else {
             finishConnection(connection, failed: true)
             return
         }
         observeJoin(join, id: connection.id)
+        socket.connect()
     }
 
-}
-
-// MARK: - Phoenix callbacks
-
-extension SocketManager {
+    // MARK: - Phoenix callbacks
 
     /// Logs lifecycle and, like main, the Phoenix wire traffic (pushes and replies with their payloads)
     /// while SDK logging is enabled. Without a Phoenix logger, pushes skip rendering their payload to text.
@@ -336,7 +305,7 @@ extension SocketManager {
             }
         }
         socket.onOpen { [weak self] in
-            self?.receive(id) { $0.didOpenTransport($1) }
+            self?.receive(id) { manager, _ in manager.logger.info("✅ SOCKET opened") }
         }
         socket.onClose { [weak self] in
             self?.receive(id) { manager, connection in
@@ -430,8 +399,6 @@ extension SocketManager {
     /// Synchronous local teardown in this vendored Phoenix version; callbacks are quarantined first.
     private static func dispose(_ connection: Connection) {
         assertOnMain()
-        connection.connectTimeout?.cancel()
-        connection.connectTimeout = nil
         connection.pendingPushes.removeAll()
         connection.socket?.releaseCallbacks()
         if let channel = connection.channel {
